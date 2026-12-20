@@ -8,54 +8,105 @@ const customIcons={
 };
 const ic=(k,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">'+(customIcons[k]||icons[k]||'')+'</svg>';
 const button=(id,text,cls='',label='')=>'<button data-do="'+id+'" class="'+cls+'" '+(label?'aria-label="'+esc(label)+'"':'')+'>'+text+'</button>';
-const link=(href,title)=>'<a href="'+esc(href)+'" rel="noreferrer noopener" target="_blank">'+esc(title)+ic('ExternalLink',16)+'</a>';
-let data,mode='all',planCity='',planCount=0,saved=[],annual=false,groups=[],offset={x:0,y:0,z:1},expanded=false;
+const link=(href,title)=>!/^https:\/\//i.test(href||'')?'':'<a href="'+esc(href)+'" rel="noreferrer noopener" target="_blank">'+esc(title)+ic('ExternalLink',16)+'</a>';
+let data,mode='all',selectedCity='',saved=[],groups=[],offset={x:0,y:0,z:1},expanded=false;
 const dialog=$('dialog'),map=$('#map');
 try{const v=JSON.parse(localStorage.getItem('tv-free-saves'));if(Array.isArray(v))saved=v}catch{}
 function modal(title,body,k=''){
  dialog.className=k;
  dialog.innerHTML='<div class="bar"><h2 id="detailTitle">'+esc(title)+'</h2>'+button('close',ic('X',22),'square','Close')+'</div><div class="inside">'+body+'</div>';
- if(!dialog.open)dialog.showModal();
+ if(!dialog.open)dialog.showModal();else if(!k||k!=='details')dialog.querySelector('.bar button').focus({preventScroll:true});
  dialog.scrollTop=0
 }
 function plans(city='',localCount=0){
- planCity=city;planCount=localCount;
  const n=data.active-data.examples.length;
  modal('Terrivant Professional',(city?'<p class="places">'+esc(city)+'</p>':'')+
  '<h3>'+(localCount?localCount+' locked '+(localCount===1?'project':'projects')+' here':n.toLocaleString('en-US')+' more East Bay projects')+'</h3>'+
- '<p>Free access includes two complete project files. Professional covers all '+data.active+' active projects in '+data.regions.length+' communities.</p>'+
- '<ul>'+['Bid notices, awards and published contacts','Search by city, trade, project stage or deadline','Follow-ups, saved searches and CSV exports'].map(x=>'<li>'+ic('Check',17)+x+'</li>').join('')+'</ul>'+
- '<div class="period" role="group" aria-label="Pricing period">'+['Monthly','Annual'].map((v,i)=>button('period:'+i,v,!!i===annual?'on':'')).join('')+'</div><div class="price">'+(annual?'$490 <span>per year</span>':'$49 <span>per month</span>')+'</div>'+
- '<p class="muted">Proposed prices. Enrollment is closed, and no payment is required to use this preview.</p>'+button('close','Back to projects','primary wide'),'plans')
+ '<p>Preview two project files for free. Professional covers '+data.active+' project records across '+data.regions.length+' communities. Only current, sourced calls appear as open bids.</p>'+
+ '<ul>'+['Filter by trade, stage and location','Check bid notices and published contacts','Track follow-ups and save searches'].map(x=>'<li>'+ic('Check',17)+x+'</li>').join('')+'</ul>'+
+ '<div class="price">$99 <span>per month</span></div>'+
+ '<a class="primary wide" href="/account">Check subscription availability</a>'+
+ '<a class="outline wide" href="/app">Open the member explorer</a>'+
+ '<p class="muted">Sign in to check access, billing options and your email preferences.</p>','plans')
 }
+function menu(){
+ modal('Explore Terrivant','<nav class="drawerNav" aria-label="Explore Terrivant">'+
+ [['/','Map and projects','Map'],['/signals','Bid watch','Activity'],['/directory','Contractor directory','Building2'],['/app','Member explorer','PanelsTopLeft'],['/account','Account and email alerts','Bell']].map(([url,title,icon])=>'<a href="'+url+'">'+ic(icon,21)+title+'</a>').join('')+
+ button('areas',ic('MapPin',21)+'Browse by area')+button('about',ic('ShieldCheck',21)+'How we verify')+
+ button('plans',ic('CreditCard',21)+'Professional · $99/month')+'</nav>','menuSheet')
+}
+const lockedIn=r=>Math.max(0,r.total-data.examples.filter(m=>m.city===r.city).length);
+function cities(only=null){
+ const sorted=data.regions.filter(r=>!only||only.includes(r.city)).sort((a,b)=>a.city.localeCompare(b.city));
+ const n=sorted.reduce((v,r)=>v+lockedIn(r),0);
+ modal(only?'Projects in this area':'Browse by area',
+ '<p class="muted">'+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+' locked '+(n===1?'project':'projects')+'</p>'+
+ (only?'':'<label class="filterTown">'+ic('Search',18)+'<input type="search" aria-label="Find a community" placeholder="Find a community" id="town"></label>')+
+ '<div class="townList">'+sorted.map(r=>button('town:'+data.regions.indexOf(r),'<strong>'+esc(r.city)+'</strong>'+
+ '<span>'+(r.total>lockedIn(r)?(r.total-lockedIn(r))+' free':'')+(lockedIn(r)?ic('lock',15)+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
+ '<p hidden id="noTown">No matching community.</p>'+
+ (only?button('areas','See all communities','outline wide'):'')+
+ button('plans','View Professional · $99/month','primary wide'),'townSheet');
+ if(!only)$('#town').oninput=e=>{
+  const q=e.target.value.toLowerCase().trim();
+  let hits=0;
+  dialog.querySelectorAll('.town').forEach((el,i)=>{
+   el.hidden=!sorted[i].city.toLowerCase().includes(q);
+   if(!el.hidden)hits++
+  });
+  $('#noTown').hidden=!!hits
+ }
+}
+// These two interpretations describe work in the source scope. They do not
+// imply a separate invitation, a subcontractor deadline or a named prime.
+function fitFor(r){
+ if(r.city==='Berkeley'&&r.ref==='27-11815-C')return {
+  tags:['Concrete','Paving','Drainage'],
+  step:'Request the current planholder list and ask bidding primes who is pricing the ramps, gutter work and warning surfaces. Confirm their quote cutoff.'
+ };
+ if(r.city==='Orinda'&&r.ref==='0672-6U6265')return {
+  tags:['Dewatering','Pipe work','Striping'],
+  step:'Review the latest addenda and pipe ramming requirements. Ask the prime about separate pricing for dewatering, concrete and striping.'
+ };
+ return {tags:[],step:''}
+}
+const tags=r=>'<span class="trades">'+fitFor(r).tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</span>';
 function sheet(j,keep=false){
  const r=data.examples[j],b=r.bids[0],state=bidState(b),old=dialog.scrollTop;
- const contact=b?.contact;
+ const contact=b?.contact,fit=fitFor(r);
  modal(r.name,areaImage(r,true)+'<div class="line">'+ic('MapPin')+esc(r.address)+(r.address.includes(r.city)?'':', '+esc(r.city))+'</div><p>'+esc(r.scope)+'</p>'+
  (r.flag?'<p class="warn">'+esc(r.flag)+'</p>':'')+
  '<section class="evidence"><h3>'+esc(bidLabels[state])+'</h3>'+
  (b?'<div class="meta">'+esc(b.agency)+(b.ref?' &nbsp; / &nbsp; '+esc(b.ref):'')+'</div>'+bidSchedule(b).map(([t,d])=>'<div class="date"><span>'+t+'</span><b>'+bidDate(d)+'</b></div>').join('')+
- '<p>'+esc(b.note)+'</p><p class="muted">Checked '+bidDay(b.checked)+'. Review the latest addenda before pricing.</p>'+
- '<div class="links">'+link(b.source,'Official notice')+(b.detail&&b.detail!==b.source&&b.detail!==r.source?link(b.detail,'Supporting document'):'')+(b.addenda?link(b.addenda,'Bid documents'):'')+'</div>'+
- (state==='open'?button('calendar:'+j,ic('CalendarPlus')+'Save bid dates','outline'):''):'<p>No verified bid notice is on file.</p>')+'</section>'+
+  '<div class="links">'+link(b.source,'Official notice')+(b.detail&&b.detail!==b.source&&b.detail!==r.source?link(b.detail,'Supporting document'):'')+(b.addenda?link(b.addenda,'Bid documents'):'')+'</div>'+
+ (state==='open'?button('calendar:'+j,ic('CalendarPlus')+'Save bid dates','outline'):'')+
+ '<p>'+esc(b.note)+'</p><p class="muted">Checked '+bidDay(b.checked)+'. Review the latest addenda before pricing.</p>':'<p>No verified bid notice is on file.</p>')+'</section>'+
+ (fit.step?'<section class="fit"><h3>Subcontractor scope</h3>'+tags(r)+
+ '<p>'+esc(state==='open'?fit.step:'Confirm the current procurement status with the issuing agency before preparing a quote.')+'</p>'+
+ '<p class="muted">These trade matches come from the scope. No separate subcontractor invitation or quote deadline has been confirmed.</p><a href="/directory">Browse the contractor directory</a></section>':'')+
  (contact?bidPerson(contact,esc):'')+
  '<h3>Project record</h3><p>'+esc([r.publisher,r.date||'Undated',r.ref].filter(Boolean).join(' · '))+'</p>'+(b?.source===r.source?'':link(r.source,'Original source'))+
- '<p class="muted">Map pins show communities. The image illustrates the area and does not document site conditions.</p>'+button('save:'+j,ic(saved.includes(r.ref)?'BookmarkCheck':'Bookmark')+(saved.includes(r.ref)?'Saved on this device':'Save project'),'primary wide'),'details');
+ '<p class="muted">Pins mark communities. The image illustrates the surrounding area.</p>'+button('save:'+j,ic(saved.includes(r.ref)?'BookmarkCheck':'Bookmark')+(saved.includes(r.ref)?'Saved on this device':'Save project'),'primary wide'),'details');
  if(keep)dialog.scrollTop=old
 }
-const matchRow=(r,q)=>[r.city,r.name,r.address,r.ref,r.type,r.publisher,r.scope].join(' ').toLowerCase().includes(q);
-const showRow=(r,q)=>(mode==='all'||saved.includes(r.ref))&&matchRow(r,q);
+const matchRow=(r,q)=>[r.city,r.name,r.address,r.ref,r.type,r.publisher,r.scope,...fitFor(r).tags].join(' ').toLowerCase().includes(q);
+const showRow=(r,q)=>(mode==='all'||saved.includes(r.ref))&&(selectedCity?r.city===selectedCity:matchRow(r,q));
 const query=()=>$('#find').value.trim().toLowerCase();
-const areasVisible=q=>mode==='all'?data.regions.filter(r=>r.city.toLowerCase().includes(q)):[];
+const areasVisible=q=>mode==='all'?data.regions.filter(r=>selectedCity?r.city===selectedCity:r.city.toLowerCase().includes(q)):[];
 function display(scroll=true){
  const q=query(),onlySaved=mode==='saved';
  const ex=data.examples.map((r,i)=>({...r,i})).filter(r=>showRow(r,q));
- const n=areasVisible(q).reduce((s,r)=>s+r.total-data.examples.filter(e=>e.city===r.city).length,0);
- $('.title h1').textContent=onlySaved?'Saved projects':q?'Search results':'East Bay projects';
+ const areas=areasVisible(q),n=areas.reduce((s,r)=>s+lockedIn(r),0);
+ const town=areas.length===1?areas[0]:null;
+ $('.title h1').textContent=onlySaved?'Saved projects':q?town?town.city:'Search results':'East Bay projects';
  $('#count').innerHTML=onlySaved?ex.length+' saved on this device':ex.length+' free'+(n?'<span class="divide"></span>'+ic('lock',15)+n+' locked':'');
  $('#listtools').innerHTML=q||onlySaved?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
- $('#actions').innerHTML=button('saved',ic(onlySaved?'BookmarkCheck':'Bookmark',20)+'<span>Saved'+(saved.length?' ('+saved.length+')':'')+'</span>',onlySaved?'saved on':'saved','Saved projects')+
- (data.full?'<a href="/" class="return" aria-label="Workspace" title="Workspace">'+ic('PanelsTopLeft',20)+'<span>Workspace</span></a>':'')+button('plans','View plans','plan');
+ $('.saved').innerHTML=ic(onlySaved?'BookmarkCheck':'Bookmark',20)+'<span>Saved'+(saved.length?' ('+saved.length+')':'')+'</span>';
+ $('.saved').classList.toggle('on',onlySaved);
+ $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
+ $('.login').textContent=data.full?'Account':'Sign in';
+ $('.plan').textContent=data.full?'Explorer':'View plan';
+ $('.plan').dataset.do=data.full?'app':'plans';
  $('.saved').setAttribute('aria-pressed',String(onlySaved));
  $('#results').innerHTML=ex.map(r=>{
   const b=r.bids[0],state=bidState(b),on=saved.includes(r.ref);
@@ -63,11 +114,13 @@ function display(scroll=true){
   return '<article data-site="'+r.i+'">'+button('show:'+r.i,areaImage(r,r.i===0)+
   '<span class="caption"><span class="placeName">'+esc(r.city)+'</span><span class="slash">/</span>'+esc(r.type)+'</span>'+
   '<strong>'+esc(name)+'</strong><span class="when '+state+'">'+ic(state==='open'?'Calendar':'FileText',17)+esc(state==='open'?'Bids due '+bidDate(b.due):bidLabels[state])+'</span>'+
-  '<span class="agency">'+esc(r.publisher)+(b?'<span>Checked '+bidDay(b.checked)+'</span>':'')+'</span>','record')+
+  tags(r)+'<span class="agency">'+esc(r.publisher)+(b?'<span>Checked '+bidDay(b.checked)+'</span>':'')+'</span>','record')+
   button('save:'+r.i,ic(on?'BookmarkCheck':'Bookmark',20),'save'+(on?' marked':''),on?'Remove saved '+r.name:'Save '+r.name)+'</article>'
- }).join('')+(ex.length?'':'<p class="empty">'+(onlySaved&&!q?'Use the bookmark on a project to save it here.':n?'Only locked projects match this area.':'No projects match this search.')+'</p>')+
+ }).join('')+(ex.length?'':'<p class="empty">'+(onlySaved&&!q?'Use the bookmark on a project to save it here.':n?'This area has no free samples. Sign in to check your access.':'No matching city or free file. Try a city, trade or bid number.')+'</p>')+
  (!onlySaved&&n?button('plans',ic('lock',22)+'<span><strong>'+n+' locked '+(n===1?'project':'projects')+'</strong><small>Explore Professional access</small></span>','locked'):'')+
+ '<div class="quickLinks"><a href="/signals">'+ic('Activity',18)+'Bid watch</a><a href="/directory">'+ic('Building2',18)+'Directory</a><a href="/account">'+ic('Bell',18)+'Email alerts</a></div>'+
  '<p class="foot">Locations are grouped by community. Check the original notice for changes before bidding.</p>';
+ $('#results').setAttribute('aria-busy','false');
  if(scroll)$('.list').scrollTop=0;
  draw()
 }
@@ -81,7 +134,7 @@ function bounds(){
  const q=query();
  if(data&&(q||mode==='saved')){
   const picks=data.examples.filter(r=>showRow(r,q)).map(r=>r.city);
-  const points=data.regions.filter(r=>picks.includes(r.city)||mode==='all'&&r.city.toLowerCase().includes(q)).map(r=>r.point);
+  const points=areasVisible(q).concat(data.regions.filter(r=>picks.includes(r.city))).map(r=>r.point).filter(Array.isArray);
   if(points.length){
    const mid=i=>(Math.max(...points.map(p=>p[i]))+Math.min(...points.map(p=>p[i])))/2;
    mx=mid(0);my=mid(1)
@@ -101,19 +154,23 @@ function draw(){
   const mid=(markers[0].x+markers[1].x)/2;
   markers[0].x=mid-23;markers[1].x=mid+23
  }
- const left=areasVisible(q).map(r=>({...r,...locate(r.point),n:r.total-data.examples.filter(m=>m.city===r.city).length})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
+ const left=areasVisible(q).filter(r=>Array.isArray(r.point)).map(r=>({...r,...locate(r.point),n:lockedIn(r)})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
  groups=[];
  const occupied=markers.map(m=>[m.x,m.y]);
  // On wider maps leave room directly below the two free markers for labels.
  for(const [i,m] of markers.entries())occupied.push([m.x,m.y+(small&&i===1?-21:19)]);
  const candidates=[[0,0],[0,-44],[0,44],[59,0],[-59,0],[-54,-40],[54,40],[54,-40],[-54,40]];
- const bottom=H-(small?56:72);
+ const bottom=H-(small?65:80);
  for(const r of left){
   if((offset.z>1||expanded||W/H<.76||W/H>2.12)&&(r.x<-30||r.x>W+30||r.y<-22||r.y>H+22))continue;
-  const nearest=groups.slice().sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
+  let nearest,distance=Infinity;
+  for(const candidate of groups){
+   const d=(candidate.x-r.x)**2+(candidate.y-r.y)**2;
+   if(d<distance){nearest=candidate;distance=d}
+  }
   const near=nearest&&Math.abs(nearest.x-r.x)<(small?76:92)&&Math.abs(nearest.y-r.y)<(small?48:61);
   const free=(x,y)=>!occupied.some(([u,v])=>Math.abs(u-x)<(small?59:63)&&Math.abs(v-y)<(small?37:41));
-  const place=candidates.map(([dx,dy])=>[r.x+dx,r.y+dy]).find(([a,b])=>a>28&&a<W-28&&b>22&&b<H-23&&!(b>bottom&&a<(small?249:303))&&!(b<(small?197:221)&&a>W-(small?79:99))&&free(a,b));
+  const place=candidates.map(([dx,dy])=>[r.x+dx,r.y+dy]).find(([a,b])=>a>28&&a<W-28&&b>22&&b<H-23&&!(b>bottom&&a<(small?249:303))&&!(b<222&&a>W-(small?80:99))&&free(a,b));
   if(near||!place&&nearest){
    nearest.n+=r.n;nearest.cities.push(r.city);continue
   }
@@ -133,13 +190,19 @@ function draw(){
   const sides=g.item?[[0,20],[0,-40],[-6,20],[6,20],[-6,-40],[6,-40]]:[[0,20],[0,-40]];
   for(const [dx,d] of sides){
    const a=g.x+dx,b=g.y+d;
-   if(a<w||a+w>=W||b<3||b+18>=H||b>bottom-11&&a<290||b<(small?187:203)&&a+w>W-70||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue;
+   if(a<w||a+w>=W||b<3||b+18>=H||b>bottom-11&&a<290||b<207&&a+w>W-70||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue;
    boxes.push([a-w,b,a+w,b+18]);html+='<span class="place" '+pos(a,b)+'>'+esc(label)+'</span>';break
   }
  }
  $('#pins').innerHTML=html
 }
-let drag=null;
+let drag=null,queued=false;
+// Coalesce trackpad wheel and touch movement into one layout per frame.
+function scheduleDraw(){
+ if(queued)return;
+ queued=true;
+ requestAnimationFrame(()=>{queued=false;draw()})
+}
 const pointers=new Map();
 const gesture=()=>{
  const [a,b]=pointers.values();
@@ -157,7 +220,7 @@ function zoom(f,x=map.clientWidth/2,y=map.clientHeight/2){
  offset.x+=x-after.x-(x-before.x)*after.scale/before.scale;
  offset.y+=y-after.y-(y-before.y)*after.scale/before.scale;
  if(offset.z===1&&before.scale>before.fit)offset.x=offset.y=0;
- constrain();draw()
+ constrain();scheduleDraw()
 }
 map.addEventListener('pointerdown',e=>{
  if(e.button!==0||e.target.closest('button'))return;
@@ -168,11 +231,11 @@ map.addEventListener('pointermove',e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const n=gesture(),rect=map.getBoundingClientRect();
  if(drag.d&&n.d)zoom(n.d/drag.d,drag.x-rect.left,drag.y-rect.top);
- offset.x+=n.x-drag.x;offset.y+=n.y-drag.y;constrain();drag=n;draw()
+ offset.x+=n.x-drag.x;offset.y+=n.y-drag.y;constrain();drag=n;scheduleDraw()
 });
 for(const name of ['lostpointercapture','pointerup','pointercancel'])map.addEventListener(name,e=>{pointers.delete(e.pointerId);drag=gesture()});
 map.addEventListener('wheel',e=>{
- if(!expanded&&map.clientWidth<610&&!e.ctrlKey)return;
+ if(!expanded&&matchMedia('(max-width:799px)').matches&&!e.ctrlKey)return;
  e.preventDefault();
  const rect=map.getBoundingClientRect();
  zoom(Math.exp(-Math.min(135,Math.max(-135,e.deltaY))*.0025),e.clientX-rect.left,e.clientY-rect.top)
@@ -181,6 +244,8 @@ const reset=()=>{offset={x:0,y:0,z:1};draw()};
 function enlarge(){
  expanded=!expanded;
  document.body.classList.toggle('expandMap',expanded);
+ $('header').inert=expanded;
+ $('.list').inert=expanded;
  $('.mapView').innerHTML=button('enlarge',ic(expanded?'X':'expand',19),'square',expanded?'Close expanded map':'Expand map');
  $('.mapView button').focus({preventScroll:true});reset()
 }
@@ -192,40 +257,73 @@ for(const event of ['pointerover','pointerout','focusin','focusout'])document.ad
  const t=e.target.closest('article,.freepin');
  if(t&&!t.contains(e.relatedTarget))light(t.dataset.site??t.dataset.do.split(':')[1],event==='pointerover'||event==='focusin')
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded&&!dialog.open)enlarge()});
+document.addEventListener('keydown',e=>{
+ if(!data||dialog.open)return;
+ if(e.key==='Escape'&&expanded){enlarge();return}
+ if(!map.contains(e.target)||e.metaKey||e.altKey||e.ctrlKey)return;
+ const pan={ArrowLeft:[95,0],ArrowRight:[-95,0],ArrowUp:[0,95],ArrowDown:[0,-95]}[e.key];
+ if(pan){
+  e.preventDefault();offset.x+=pan[0];offset.y+=pan[1];constrain();
+  $('.mapView button').focus({preventScroll:true});scheduleDraw()
+ }
+ if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();zoom(e.key==='-'?1/1.36:1.36)}
+});
 document.addEventListener('click',e=>{
  const target=e.target.closest('[data-do]');if(!target||!data)return;
  const [a,k]=target.dataset.do.split(':'),i=Number(k);
- if(a==='plans')plans();
- if(a==='period'){annual=!!i;plans(planCity,planCount);dialog.querySelector('.on').focus()}
+ if(a==='plans'){const areas=areasVisible(query());const one=areas.length===1&&query()?areas[0]:null;one?plans(one.city,lockedIn(one)):plans()}
+ if(a==='menu')menu();
+ if(a==='app')location.assign('/app');
+ if(a==='areas')cities();
+ if(a==='town'){
+  const area=data.regions[i];if(!area)return;
+  dialog.close();mode='all';selectedCity=area.city;$('#find').value=area.city;
+  if(expanded)enlarge();
+  offset={x:0,y:0,z:2};display();
+  window.scrollTo(0,0);$('.areas').focus({preventScroll:true})
+ }
  if(a==='show')sheet(i);
  if(a==='save'){
   const r=data.examples[i];saved=saved.includes(r.ref)?saved.filter(x=>x!==r.ref):[...saved,r.ref];
   try{localStorage.setItem('tv-free-saves',JSON.stringify(saved))}catch{}
-  display(false);if(dialog.open)sheet(i,true)
+  display(false);
+  if(dialog.open){
+   sheet(i,true);
+   dialog.querySelector('[data-do="save:'+i+'"]').focus({preventScroll:true})
+  }else ($('.save[data-do="save:'+i+'"]')||$('.saved')).focus({preventScroll:true})
  }
  if(a==='calendar'){
   if(bidState(data.examples[i].bids[0])!=='open'){sheet(i,true);return}
   const url=URL.createObjectURL(new Blob([bidIcs(data.examples[i].bids[0])],{type:'text/calendar'})),el=document.createElement('a');el.href=url;el.download='Terrivant-dates.ics';el.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
- if(a==='group')plans(groups[i].cities.join(' · '),groups[i].n);
+ if(a==='group'&&groups[i])cities(groups[i].cities);
  if(a==='about')modal('How we verify projects','<h3>Planning and bidding</h3><p>We match projects to public records using the address, project name and contract number. Planning approval alone does not establish an open bid.</p><h3>Deadlines</h3><p>Open calls need a sourced future deadline and a check within the last seven days. Mandatory visits and prequalification may restrict who can submit. Always check the latest addenda.</p><h3>Location and imagery</h3><p>Map markers represent communities. Lock counts combine nearby areas as you zoom out. Images are generated illustrations of the neighborhood or landscape, not survey photos.</p>');
  if(a==='close')dialog.close();
  if(a==='saved'||a==='reset'){
-  mode=a==='saved'&&mode!=='saved'?'saved':'all';$('#find').value='';
-  if(expanded)enlarge();reset();display();window.scrollTo(0,0)
+  mode=a==='saved'&&mode!=='saved'?'saved':'all';selectedCity='';$('#find').value='';
+  if(expanded)enlarge();offset={x:0,y:0,z:1};display();window.scrollTo(0,0)
  }
  if(a==='fit')reset();
  if(a==='zoom')zoom(i===1?1.36:1/1.36);
  if(a==='enlarge')enlarge()
 });
-$('#find').oninput=()=>{if(data){reset();display()}};
+$('#find').oninput=()=>{selectedCity='';if(data){offset={x:0,y:0,z:1};display()}};
+$('#find').onkeydown=e=>{if(e.key==='Enter')$('#find').blur()};
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()
+});
 new ResizeObserver(()=>{if(data){constrain();draw()}}).observe(map);
 async function init(){
  try{
-  const res=await fetch('/preview.json',{cache:'no-store'});if(!res.ok)throw Error();
+  const res=await fetch('/api/preview',{cache:'no-store'});if(!res.ok)throw Error();
   const first=!data;
-  data=await res.json();
+  const next=await res.json();
+  if(!Array.isArray(next.examples)||!Array.isArray(next.regions)||!Number.isSafeInteger(next.active)||
+     !next.regions.every(r=>typeof r.city==='string'&&Number.isSafeInteger(r.total))||
+     !next.examples.every(r=>next.regions.some(m=>m.city===r.city&&Array.isArray(m.point))))throw Error();
+  data=next;
   saved=saved.filter(ref=>data.examples.some(r=>r.ref===ref));
   if(first){
    $('.controls').innerHTML=button('zoom:1',ic('Plus',21),'square','Zoom in')+button('zoom:0',ic('Minus',21),'square','Zoom out')+button('fit',ic('fit',20),'square','Fit map');
@@ -235,7 +333,10 @@ async function init(){
    $('.legendLock').insertAdjacentHTML('afterbegin',ic('lock',15))
   }
   display(first)
- }catch{$('#results').innerHTML='<p>Records could not load. <a href="/">Try again</a></p>'}
+ }catch{if(!data){
+  $('#results').setAttribute('aria-busy','false');
+  $('#results').innerHTML='<p>Records could not load. <a href="/">Try again</a></p>'
+ }}
 }
 init();
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

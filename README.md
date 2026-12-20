@@ -1,3 +1,21 @@
 # Terrivant
 
-Public East Bay project preview. Serve this directory as a static website. The two sample records and aggregate counts are a December 20, 2026 snapshot. Open bid labels expire automatically. Confirm deadlines with the issuing agency.
+Terrivant serves an East Bay project map, a trade partner directory, a source monitor and private subscriber workspaces on Vercel. Two public records are identified by agency reference. Only verified members or the authenticated owner receive the explorer bundle and full feed.
+
+## Operations
+
+Run `npm ci` and `npm test` with Node 24 or newer. Serve `public/` with Vercel Functions. An encrypted inventory lives outside the static output. The signed review importer accepts newer revisions from the private editorial service. It cannot grant user access. The monitor checks 14 sources twice hourly and retains the last good results on failures. Review /api/health and /signals for freshness. A board listing by itself never proves subcontractor eligibility. Source links and issuer addenda take priority.
+
+To rebuild an inventory after a member module or catalog change, supply the original approved private client source files in a client subdirectory and feed.json, matches.json and initial.json in a private input folder outside this repo. Run `node scripts/seal.mjs /path/to/private/input` with TV_STORAGE_KEY set through your secret manager. Never commit raw inventory, signed checkout URLs, customer data or credentials.
+
+## Deployment settings
+
+Use separate environments for production and testing. The production app uses APP_URL, TV_BRIDGE, TV_SESSION, TV_STORAGE_KEY, CRON_SECRET and private BLOB_READ_WRITE_TOKEN. The signed-in owner can open /api/start via the private editorial gateway. Sessions expire after 12 hours. No email provider is needed for owner access. A short-lived TV_SANDBOX_CHECKOUT, if supplied, is visible exclusively to that owner and never provisions an entitlement.
+
+Email sign-in and opt-in alerts require RESEND_API_KEY and ALERT_FROM on a verified sender domain. The daily worker processes verified active subscriptions at 7 a.m. Pacific with retries, a provider idempotency key and a signed one-click unsubscribe. Email is optional. Free users can save their filter on their device.
+
+## Payments and Billing
+
+Stripe's hosted Checkout plan uses one flat USD 99 monthly subscription, automatic Stripe Tax, a verified customer binding, flexible billing, and a hosted customer portal. Checkout uses a single account-bound customer and stable idempotency keys. The server checks the subscription's latest paid invoice and period, exact price, customer, ownership and status after webhooks and returns. Only confirmed active subscriptions unlock the workspace. Test credentials cannot enable production checkout.
+
+In a dedicated test environment use a restricted Stripe key, a matching recurring price and webhook secret in STRIPE_SECRET_KEY, STRIPE_PRICE_ID and STRIPE_WEBHOOK_SECRET. Use a separate live configuration only after launch approval. Point Stripe at /api/webhook for checkout.session.completed, customer.subscription events, customer.deleted, invoice.paid, invoice.payment_failed, invoice.payment_action_required, invoice.voided and invoice.marked_uncollectible. Use the default customer portal with payment method changes, invoice history and cancellation at period end. Configure tax registrations for applicable jurisdictions separately. Verify renewal, failed invoices, cancellation, stale events, access expiration and email receipt in a sandbox before activating live checkout.

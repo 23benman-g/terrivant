@@ -1,0 +1,159 @@
+import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
+import { billing,billingReady } from '../lib/billing.mjs'
+import { deliver,mailReady } from '../lib/digest.mjs'
+import { inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
+import { validProfile } from '../lib/profile.mjs'
+import { origin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
+export const config={api:{bodyParser:false}}
+const defaultProfile=()=>({name:'My workspace',company:'My company',trade:'General construction',role:'Estimator',digest:true,updates:true,eastBay:{saved:[],seen:[],pipe:{},notes:{},searches:[],due:{},pins:{},hidden:[]}})
+const timeZone='America/Los_Angeles'
+const short=v=>typeof v==='string'&&v.length<=90&&!/[<>\x00-\x1f]/.test(v)
+const getRaw=async req=>{
+ const chunks=[]
+ let size=0
+ for await(const chunk of req){if((size+=chunk.length)>1100000)throw RangeError();chunks.push(Buffer.from(chunk))}
+ return Buffer.concat(chunks)
+}
+async function digest(){
+ const now=Date.now()
+ const hour=new Intl.DateTimeFormat('en-US',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(now)
+ if(!mailReady()||hour!=='07')return {configured:mailReady(),sent:0}
+ const accounts=[]
+ for(const a of await prefs()){
+  if(a.enabled&&a.email&&await allowed({id:a.id}))accounts.push({...a,unsubscribe:stopLink(a.id)})
+ }
+ const mark=async(id,lastDay)=>{
+  const key='alerts/'+id,r=await read(key)
+  if(r.value&&!await write(key,{...r.value,lastDay},r.revision))throw Error('Conflict')
+ }
+ return deliver({accounts,now,records:visible(await signals(),true).records,mark})
+}
+export default async function handler(req,res){
+ const send=(code,value,type='application/json; charset=utf-8')=>{
+  res.statusCode=code;res.setHeader('Content-Type',type)
+  res.end(type.startsWith('application/json')?JSON.stringify(value):value)
+ }
+ res.setHeader('Cache-Control','private, no-store')
+ res.setHeader('Vercel-CDN-Cache-Control','no-store')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Referrer-Policy','no-referrer')
+ const err=(code,error)=>send(code,{error})
+ const redirect=loc=>{res.statusCode=303;res.setHeader('Location',loc);res.end()}
+ try{
+  const url=new URL(req.url,origin),action=req.query?.action||url.pathname.split('/').pop()
+  const get=req.method==='GET',post=req.method==='POST'
+  const user=session(req)
+  if(action==='health'&&get){
+   const snap=inventory(),n=active(snap.feed).length
+   const obj=await read('market/monitor'),f=await reviewed()
+   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,email:mailReady(),billing:billingReady()})
+  }
+  if(action==='preview'&&get){
+   let feed,full=false
+   try{[feed,full]=await Promise.all([reviewed(),allowed(user)])}catch{feed=inventory().feed}
+   return send(200,preview(feed,full))
+  }
+  if(action==='signals'&&get){
+   let data
+   try{data=await signals()}catch{data=initial();data.unavailable=true}
+   const full=await allowed(user),result=visible(data,full)
+   if(full)for(const r of result.records)r.catalogId=inventory().matches[r.id]
+   return send(200,{...result,unavailable:!!data.unavailable})
+  }
+  if(action==='start'&&get){
+   const state=random()
+   res.setHeader('Set-Cookie',cookie('state',state,600))
+   return redirect(gateway+'/owner-launch?state='+state)
+  }
+  if(action==='return'&&get){
+   if(!verifyLaunch(req,url))return redirect('/account?expired=1')
+   res.setHeader('Set-Cookie',[cookie('state','',0),token({id:'owner',owner:true})])
+   return redirect('/app')
+  }
+  if(['monitor','daily'].includes(action)){
+   if(!get||!process.env.CRON_SECRET||!equal(req.headers.authorization,'Bearer '+process.env.CRON_SECRET))return err(401,'Scheduler only.')
+   if(action==='daily')return send(200,await digest())
+   const snap=await refresh(),ok=snap.sources.filter(s=>s.ok).length
+   return send(ok?200:503,{at:snap.at,healthy:ok,total:snap.sources.length,count:snap.records.length})
+  }
+  if(action==='import'&&post){
+   const at=req.headers['x-tv-time'],sig=req.headers['x-tv-mac']
+   if(!process.env.TV_BRIDGE||!/^\d{13}$/.test(at)||Math.abs(Date.now()-Number(at))>120000)return err(401,'Signed feed required.')
+   const raw=(await getRaw(req)).toString()
+   if(!equal(mac('feed/'+at+'/'+raw,process.env.TV_BRIDGE),sig))return err(401,'Invalid source.')
+   const doc=JSON.parse(raw),key='market/reviewed',prior=await read(key)
+   if(!Number.isSafeInteger(doc.revision)||!Array.isArray(doc.rows)||!Array.isArray(doc.checks)||doc.rows.some(r=>!Number.isInteger(r.id)||!inventory().anchors[r.city]))return err(422,'Check feed.')
+   if(doc.revision<(prior.value?.revision??inventory().feed.revision))return err(409,'Newer revision exists.')
+   if(doc.revision!==prior.value?.revision&&!await write(key,doc,prior.revision))return err(409,'Concurrent update.')
+   return send(200,{revision:doc.revision,active:active(doc).length})
+  }
+  if(action==='stop'&&(get||post)){
+   const id=stopId(url)
+   if(!id)return err(400,'Check the unsubscribe link.')
+   const page=message=>send(200,'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Terrivant alerts</title><link rel="stylesheet" href="/pages.css"><main><h1>Terrivant alerts</h1>'+message+'</main></html>','text/html; charset=utf-8')
+   if(get)return page('<form method="post"><button>Unsubscribe from daily emails</button></form>')
+   const key='alerts/'+id,prev=await read(key)
+   if(prev.value&&!await write(key,{...prev.value,enabled:false},prev.revision))return err(409,'Please retry.')
+   return page('<p>Daily emails are off.</p><a href="/account">Manage account</a>')
+  }
+  if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
+  if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
+  const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(action==='login'&&post){
+   const sent=await login(body.email,req.headers['x-vercel-forwarded-for']||req.headers['x-real-ip']||req.socket?.remoteAddress)
+   return sent?send(202,{ok:true}):err(503,'Check the email address or try again later.')
+  }
+  if(action==='verify'&&post){
+   const account=await verify(body.code)
+   if(!account)return err(401,'This link expired or has already been used.')
+   res.setHeader('Set-Cookie',token(account));return send(200,{ok:true})
+  }
+  if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
+  if(action==='account'&&get){
+   const sandbox=user?.owner&&process.env.TV_SANDBOX_CHECKOUT?JSON.parse(process.env.TV_SANDBOX_CHECKOUT):null
+   const testURL=sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
+   const row=user?.email?await db('billing_get',{user_id:user.id}):null
+   const profile=user?(await read('alerts/'+user.id)).value:null
+   return send(200,{email:user?.email,owner:!!user?.owner,testURL,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+  }
+  if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
+  if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
+  if(!user||!await allowed(user))return err(user?403:401,'Professional access required.')
+  if(action==='explorer'&&get)return send(200,inventory().html,'text/html; charset=utf-8')
+  if(action==='explorer-js'&&get)return send(200,inventory().js,'text/javascript; charset=utf-8')
+  if(action==='alerts'&&post){
+   if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
+   const key='alerts/'+user.id,prev=await read(key)
+   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,lastDay:prev.value?.lastDay}
+   return await write(key,next,prev.revision)?send(200,{ok:true}):err(409,'Reload to save your changes.')
+  }
+  if(action==='feed'&&get){
+   const [doc,flags]=await Promise.all([reviewed(),read('flags/'+user.id)])
+   return send(200,{...doc,flags:flags.value||{}})
+  }
+  if(action==='flags'&&post){
+   const {id,category}=body,key='flags/'+user.id
+   if(!Number.isInteger(id)||id<0||!(inventory().base[id]||(await reviewed()).rows.some(r=>r.id===id))||![null,'Project stage','Address or pin','Contact details','Funding or timing','Duplicate record','Broken source'].includes(category))return err(422,'Invalid flag.')
+   const prev=await read(key),flags=prev.value||{}
+   if(category===null)delete flags[id];else flags[id]={category,at:new Date().toISOString()}
+   return await write(key,flags,prev.revision)?send(200,{flags,ok:true,revision:(await reviewed()).revision}):err(409,'Refresh first.')
+  }
+  if(action==='workspace'){
+   const key='workspace/'+user.id,owner=mac(key),record=await read(key)
+   const value=record.value||{revision:0,profile:defaultProfile()}
+   if(get)return send(200,{...value,owner})
+   if(req.method!=='PUT'||!equal(body.owner,owner))return err(403,'Sign-in changed.')
+   if(raw.length>512000)return err(413,'Workspace too large.')
+   if(!validProfile(body.profile))return err(422,'Check your saved changes.')
+   if(value.revision!==body.revision)return err(409,'A newer version is available.')
+   const next={revision:value.revision+1,profile:body.profile,updatedAt:new Date().toISOString()}
+   return await write(key,next,record.revision)?send(200,next):err(409,'Another tab saved changes.')
+  }
+  return err(404,'Page not found.')
+ }catch(e){
+  if(e instanceof SyntaxError)return err(400,'Invalid request.')
+  if(e instanceof RangeError)return err(413,'Request too large.')
+  console.error('Terrivant operation failed',e.name,req.query?.action)
+  return err(503,'Temporarily unavailable. Please retry.')
+ }
+}

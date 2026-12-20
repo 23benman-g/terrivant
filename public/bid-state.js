@@ -1,6 +1,6 @@
 // A recorded date is not enough to call an opportunity open. Recheck after
 // seven days even when the published deadline has not elapsed.
-const bidLabels={open:'Open for bids',restricted:'Eligibility restricted',award:'Contract awarded',forecast:'Forecast only',notice:'Check notice',closed:'Deadline passed',cancelled:'Cancelled',rejected:'Bids rejected',results:'Bids received',stale:'Recheck required',unknown:'No bid confirmed'};
+const bidLabels={open:'Open for bids',restricted:'Eligibility restricted',qualification:'Qualifications due',award:'Contract awarded',forecast:'Forecast only',notice:'Check notice',closed:'Deadline passed',cancelled:'Cancelled',rejected:'Bids rejected',results:'Bids received',stale:'Recheck required',unknown:'No bid confirmed'};
 const pacificDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'});
 const bidState=(b,now=Date.now())=>{
  if(!b||!bidLabels[b.kind]||!b.source)return 'unknown';
@@ -10,6 +10,7 @@ const bidState=(b,now=Date.now())=>{
  if(due<=now)return 'closed';
  const day=pacificDate.format(now);
  if(!Number.isFinite(checked)||day<b.checked||Date.parse(day)-checked>=7*86400000)return 'stale';
+ if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification';
  if(b.kind==='restricted'||Date.parse(b.walk)<=now)return 'restricted';
  return 'open'
 };

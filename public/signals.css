@@ -1,0 +1,44 @@
+:root{--cols:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1fr) 136px}
+#ranges{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--rule);margin-bottom:24px}
+#ranges button{padding:15px 10px;justify-content:center;gap:11px;position:relative;color:#475968}
+#ranges button[aria-pressed=true]{box-shadow:inset 0 -3px var(--ochre);color:var(--navy);background:#f7f5f0}
+#ranges button:hover{background:#f7f5f0}
+#ranges strong{font:520 1.8rem/1 var(--serif);color:var(--pine);padding-top:4px}
+#access{margin-left:auto;color:var(--pine);min-height:40px}
+#access:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
+#context,#warning{font-size:.91rem;line-height:1.5;color:var(--slate);margin-bottom:19px}
+#warning{color:#893e1c;background:#fcf3e7;border-left:3px solid var(--ochre);padding:10px 13px}
+#boards{margin-bottom:20px}
+summary{cursor:pointer;color:var(--pine);font-size:.94rem;font-weight:570;padding:8px 0}
+#sourceList{border-top:1px solid var(--rule)}
+#sourceList article{padding-block:16px}
+.stageLine{font-size:.95rem;font-weight:590;line-height:1.48;margin-bottom:4px}
+.small{font-size:.865rem;color:var(--slate);margin-top:5px;line-height:1.48}
+.warning{color:#954321;font-weight:570}
+.timing{font-size:.95rem;font-variant-numeric:tabular-nums;font-weight:560}
+.timing time{display:block;margin-top:2px}
+.current{display:flex;align-items:center;gap:7px}
+.current::before{content:"";width:7px;height:7px;background:#297352;border-radius:50%}
+#results .message{border-bottom:1px solid var(--rule)}
+@media(max-width:850px){
+ #results{border-top:1px solid var(--pine)}
+ #ranges button{gap:8px;padding:12px 6px;font-size:.94rem}
+}
+@media(max-width:720px){
+ #ranges{grid-template-columns:1fr 1fr;margin-bottom:16px}
+ #ranges button{justify-content:start;padding:10px 4px 10px 11px;gap:6px;font-size:.875rem}
+ #ranges button:nth-child(-n+2){border-bottom:1px solid var(--rule)}
+ #ranges strong{font-size:1.44rem;min-width:27px}
+ #review{font-size:.77rem}
+ .columns+div article>div+div,#sourceList article>div+div{margin-top:10px}
+ .stageLine{margin-bottom:0}
+ .note{margin:4px 0}
+ .small{margin-top:3px}
+ #access{font-size:.855rem}
+ .tools{padding-bottom:0}
+ #context{font-size:.865rem}
+}
+@media(max-width:370px){
+ #ranges button{padding-left:6px;font-size:.8rem}
+ #access{font-size:.79rem}
+}

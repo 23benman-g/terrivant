@@ -1,0 +1,9 @@
+node_modules/
+.env*
+.vercel/
+coverage/
+*.log
+feed.json
+initial.json
+matches.json
+client/

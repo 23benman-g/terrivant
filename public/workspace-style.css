@@ -1,0 +1,249 @@
+/* The project desk uses the same typography and cartography as the preview. */
+:root{--ink:var(--carbon);--low:var(--slate);--hair:var(--rule);--p:var(--pine);--navy:#163c32;--soft:#edf3ed;--shade:var(--wash);--sea:#a7d4b7;--mast:72px;font-variant-numeric:lining-nums}
+body{line-height:1.46;color:var(--carbon)}
+.mast,aside .brandbt,.publicMode .mast{background:#fff;border-bottom:1px solid var(--rule);color:var(--carbon)}
+#app .mast h1,.sectionintro h2,.planIntro h2,.entry h1,.wide>h2,.content h1,.pinfo>h2,.publicMode .pinfo>h2,.companytitle h2,.plans h3,.intro h2,.deal h3,.empty h3,.identity h2{
+ font:500 2rem/1.1 var(--serif);letter-spacing:-.033em;text-wrap:pretty
+}
+#app .mast h1{padding-top:5px}
+.mast .btn,.mast .updateLink,.mast .bell,.mast .dataBtn,.publicMode .mast .dataBtn,.mast .btn .ic,.mast .updateLink time{color:var(--slate);border-color:var(--rule)}
+.mast .headerActions button:hover,.mast .dataBtn:hover,.publicMode .mast .dataBtn:hover{background:var(--wash);color:var(--pine)}
+.mast .updateLink .ic{color:var(--pine)}
+.mast .updateLink:after{border-color:var(--rule)}
+.mast .unread:after{background:#ac5331;border-color:white}
+.mast .ava,.ava{background:#e2ece2;color:#193f34}
+.mast button:focus-visible,aside .brandbt:focus-visible{outline-color:#1f6349}
+aside,aside .bottomside{background:#f6f7f3}
+aside .worklabel{color:#57635b;letter-spacing:.13em;font-weight:560}
+aside .nav,aside .nav .ic,aside .userline,aside .userline strong{color:#33443b}
+aside .nav:hover,aside .userline:hover,aside .smanage:hover{background:#ebeee7}
+aside .nav.chosen,aside .nav.chosen:hover{background:#e3eae0;color:#113c2d;box-shadow:inset 3px 0 var(--pine);font-weight:570}
+aside .nav,aside .nav.chosen{border-radius:1px}
+aside .ssearch,aside .nav.ssearch.add,aside .userline small,aside .nav .count{color:var(--slate)}
+.btn,a.btn,.btn.primary,.finder,.toolbar .btn,.block,.company,.deal,.bucket,.field input,.field select,textarea,.sel,.pinfo .scrolltabs,.plans section,.planPage .plans section,.tabs,.notes,.summaryCheck,.identity,.advice,.empty,.tile{border-radius:3px}
+.btn.primary,.publicMode .btn.primary{background:var(--pine);border-color:var(--pine);color:white}
+.btn.primary:hover,.publicMode .btn.primary:hover{background:#205441;color:white}
+.publicMode .toolbar .finder,.publicMode .toolbar .btn{background:#fff;border-color:#bcc6bf}
+.publicMode .toolbar .finder:focus-within,.publicMode .toolbar .btn:hover{border-color:var(--pine);background:var(--wash)}
+.publicMode .toolbar .finder input::placeholder,.publicMode .toolbar .finder>.ic,.publicMode .toolbar .finder kbd{color:#5a685e}
+.publicMode .toolbar .btn.primary,.publicMode .toolbar .btn.primary:hover{background:var(--pine);color:white;border-color:var(--pine)}
+.publicMode .toolbar .btn.on,.publicMode .sideResults>.citytag,.publicMode .switcher .toggled,.publicMode .switcher .toggled:hover,.publicMode .switcher button:hover{background:#e9efe7;color:var(--pine);border-color:#8eaa9b}
+.publicMode .lens{color:var(--slate);font-weight:460}
+.publicMode .lens.selected,.publicMode .lens:hover{color:var(--pine);font-weight:580}
+.publicMode .evidenceBar{border-color:var(--rule)}
+.publicMode .vSplit .sideResults .cards{padding:0 var(--g) 35px}
+.publicMode .sideResults .resbar{min-height:56px;height:60px;border-bottom:1px solid var(--rule)}
+.publicMode .sideResults .resbar .resn b{font-weight:560;letter-spacing:-.025em}
+.publicMode .sideResults .resbar .sort{color:var(--slate)}
+.publicMode .switcher,.publicMode .mapbtn,.publicMode .mapTools div,.publicMode .mapTools>.square{border-radius:4px;border-color:#b9c5bc;box-shadow:0 1px 5px #1020181a}
+.publicMode .switcher button{border-radius:2px;color:#304336}
+.publicMode .researchCard,.publicMode .researchCard:hover,.publicMode .researchCard.sel{border-radius:0;border-color:var(--rule);box-shadow:none}
+.publicMode .vSplit .researchCard{border-width:0 0 1px;margin:0}
+.publicMode .vSplit .researchCard .maincard{padding:18px 0 4px}
+.publicMode .vSplit .researchCard .researchFoot{margin:0;border:0;padding:2px 0 9px}
+.publicMode .researchCard .researchFoot button{font-size:.86rem;font-weight:490;color:var(--slate)}
+.publicMode .researchCard .researchFoot button:hover{color:var(--pine)}
+.publicMode .vSplit .researchCard .bookmark{top:8px;right:0}
+.publicMode .researchCard .when{color:var(--slate);font-variant-numeric:tabular-nums;font-size:.835rem}
+.publicMode .researchCard .loc{font-size:.905rem;color:var(--slate)}
+.publicMode .researchCard .bidTag{font-size:.888rem;margin-top:7px;font-weight:530}
+.publicMode .researchCard h3{font:490 1.57rem/1.11 var(--serif);letter-spacing:-.033em;margin:8px 0 3px;max-width:100%;text-wrap:pretty}
+.publicMode .researchCard .status .badge{font-size:.845rem;letter-spacing:.008em;font-weight:550;background:none;padding:0;color:var(--spruce)}
+.publicMode .researchCard .status .badge.b1,.publicMode .researchCard .status .badge.b3{color:var(--ochre)}
+.publicMode .researchCard .status .badge.b5{color:#655f59}
+.publicMode .researchCard .status .badge:before{display:none}
+.publicMode .researchCard .coverPhoto,.pinner>.coverPhoto{aspect-ratio:2.45/1;margin-bottom:11px;border-radius:2px}
+.pinner>.coverPhoto{margin:0}
+.publicMode .researchCard:has(.coverPhoto) .bookmark{background:white;top:28px;right:10px;border-radius:2px}
+.publicMode .researchCard .status{margin-right:34px}
+.publicMode .vList .researchCard .maincard{padding:20px 20px 10px}
+.publicMode .vList .researchCard .researchFoot{margin:0 20px}
+.publicMode .vList .researchCard.sel{border-color:#8fac99}
+.publicMode.compactView .researchCard h3{font-size:1.32rem}
+.publicMode.compactView .researchCard .coverPhoto{display:none}
+.publicMode.compactView .researchCard:has(.coverPhoto) .bookmark{background:none;top:5px;right:4px}
+.publicMode #map .zone,.publicMode #map .zone.grouped,.publicMode #map .zone.grouped:not(.lit):not(:hover),.publicMode #map .zone:not(.lit):not(:hover){
+ background:white;color:#183126;border:1px solid #799185;box-shadow:0 1px 5px #192f202b;min-width:35px;height:32px;border-radius:4px;font-size:.91rem;font-weight:600
+}
+.publicMode #map .zone.lit,.publicMode #map .zone:hover,.publicMode #map .zone.grouped:hover{background:var(--pine);color:white;border-color:white;box-shadow:0 0 0 3px #234f3b33,0 2px 6px #192f2040}
+.publicMode #map .zone b{font-size:.84rem;font-weight:590;line-height:17px;color:#20382c;text-shadow:0 0 3px white,1px 1px 1px white,-1px -1px 1px white,1px -1px 1px white,-1px 1px 1px white}
+.publicMode #map .zone.below{top:calc(100% + 4px)}
+.publicMode #map.blueprint .zone b{text-shadow:0 1px 2px black;color:white}
+.publicMode .mapnotice{font-size:.818rem;color:var(--carbon)}
+.publicMode .pinfo>h2{font-size:2.05rem;margin:12px 0 7px}
+.publicMode .recordTop .leadScope,.publicMode .bidItem p{font-size:1rem;line-height:1.52}
+.publicMode .bidItem{background:#f7f8f5;border-color:var(--rule);border-left-color:#95a196}
+.publicMode .bidItem:has(.open){border-left-color:var(--spruce)}
+.publicMode .bidItem:has(.restricted){border-left-color:var(--ochre)}
+.publicMode .bidItem h4{font-size:1.065rem;letter-spacing:-.014em}
+.publicMode .bidItem p.bCaution,.publicMode .bidItem .bMeta,.bidPanel .bDatum,.bidPanel .smallRef{font-size:.891rem}
+.publicMode .bidItem p,.publicMode .pinfo .loc,.publicMode .bidItem .bMeta,.publicMode .bidItem .bDatum,.publicMode .recordTop .caseRef{color:var(--slate)}
+.publicMode .bDatum b{color:var(--carbon)}
+.publicMode .bidPanel .smallRef,.publicMode .bidPanel summary,.publicMode .bidTag.open{color:var(--spruce)}
+.publicMode .planIntro h2{font-size:2.25rem}
+.publicMode .plans h3,.empty h3{font-size:1.6rem}
+.publicMode .bottom .chosen{color:var(--spruce)}
+@media(min-width:800px) and (max-width:1024px){#app aside .brand img.brandmark{content:url(assets/terrivant-ink.svg?v=8);width:41px}}
+@media(max-width:799px){
+ #app .mast h1{font-size:1.58rem}
+ .mast .headerActions{gap:6px}
+ .mast .dataBtn,.publicMode .mast .dataBtn{font-size:.88rem}
+ .publicMode .evidenceBar .lens{font-size:.885rem}
+ .publicMode .vSplit #map{flex-basis:clamp(200px,31dvh,338px)}
+ .publicMode .sideResults .resbar{height:48px;min-height:48px}
+ .publicMode .vList .resbar{height:auto;min-height:55px}
+ .publicMode .vSplit .sideResults .cards{padding:0 17px 20px}
+ .publicMode .vSplit .researchCard .maincard{padding:14px 0 2px}
+ .publicMode .vSplit .researchCard .researchFoot{padding-bottom:6px}
+ .publicMode .researchCard h3{font-size:1.42rem}
+ .publicMode .researchCard .researchFoot button,.publicMode .researchCard .confidence,.publicMode .researchCard .when,.publicMode .researchCard .status .badge{font-size:.825rem}
+ .publicMode .pinfo>h2{font-size:1.78rem}
+ .publicMode #map .zone b{font-size:.8rem}
+ .publicMode #map .zone,.publicMode #map .zone:not(.lit):not(:hover),.publicMode #map .zone.grouped:not(.lit):not(:hover){min-width:31px;height:29px;font-size:.84rem}
+ .publicMode .mapnotice{font-size:.75rem}
+}
+@media(max-width:370px){.publicMode .evidenceBar{gap:9px}.publicMode .evidenceBar .lens{font-size:.815rem}#app .mast .brand img.brandmark{width:121px}}
+
+:root{--navy:#142d49;--soft:#edf1f6;--sea:#edb281}
+#app aside,#app aside .bottomside,#app aside .brandbt{background:#12283f;color:white;border-color:#32475d}
+#app aside .brandbt{border-bottom:1px solid #405369}
+#app aside .workspace{background:transparent}
+#app aside :is(.nav,.nav .ic,.userline,.userline strong,.smanage){color:#edf1f6}
+#app aside :is(.worklabel,.userline small,.nav .count){color:#afc0d0}
+#app aside .sep{background:#415061}
+#app aside :is(.nav,.userline,.smanage):hover{background:#263f59}
+#app aside .nav.chosen{background:#28435e;color:white;box-shadow:inset 3px 0 var(--gold)}
+#app aside .nav.chosen .ic{color:var(--gold)}
+#app aside .ava,.mast .ava{background:#f3d6b8;color:#182f46}
+#app aside :focus-visible{outline-color:var(--gold)}
+#app .mast,.publicMode .sideResults .resbar{background:#f7f4ee}
+#app .mast h1{font-weight:530;color:#132b44}
+.publicMode .sideResults .resbar .resn b{font-weight:650}
+.publicMode .sideResults .resbar .sort{color:#173d64}
+.publicMode .toolbar .btn.primary,.publicMode .btn.primary:hover,.btn.primary:hover{background:#a5401d;border-color:#a5401d}
+.publicMode .toolbar .btn.primary:hover{background:#853517;border-color:#853517}
+.publicMode .lens.selected{box-shadow:inset 0 -3px var(--clay)}
+.publicMode .switcher .toggled,.publicMode .switcher .toggled:hover{background:#1c3958;color:white}
+.publicMode .switcher .toggled .ic{color:inherit}
+.publicMode .researchCard{transition:background-color .18s,box-shadow .18s}
+.publicMode .researchCard .status .badge{font:650 .71rem/1.45 var(--sans);letter-spacing:.085em;text-transform:uppercase}
+.publicMode .researchCard .researchFoot button:last-child{color:#234d77;font-weight:580}
+.publicMode .researchCard .researchFoot button:last-child:hover{text-decoration:underline;text-underline-offset:4px}
+.publicMode .researchCard .researchFoot button:last-child:after{content:'›';font:500 19px/1 var(--sans);color:var(--clay)}
+.publicMode #map .pins button.zone:is(.grouped,:not(.lit),.lit){background:#193956;color:white;border:2px solid white;border-radius:50%;min-width:34px;height:34px;padding:0 4px;box-shadow:0 2px 6px #11273a47;font-size:13px}
+.publicMode #map .pins button.zone:is(.lit,:hover,:focus-visible){background:#b64820;box-shadow:0 0 0 5px #b648202d,0 2px 6px #18283942}
+.publicMode #map .pins .zone b{color:#142c45;font-weight:650}
+.publicMode .reach .touch a{background:#edf2f7;color:#1b446e;padding:9px 11px;border-radius:3px;min-height:42px;overflow-wrap:anywhere;max-width:100%}
+.publicMode .reach .touch a:hover{background:#dae6f2}
+.publicMode .reach .tile{background:#f4ebdf;color:#9b441f}
+@media(max-width:800px){
+ .publicMode .researchCard .researchFoot button{min-height:40px;font-size:.8rem}
+ .publicMode #map .pins button.zone:is(.grouped,:not(.lit),.lit){min-width:30px;height:30px;font-size:12px}
+}
+.publicMode #map .pins button.zone.grouped:not(.lit):not(:hover){background:#fdfaf3;color:#183957;border:1.5px solid #234564;border-radius:6px}
+.publicMode #map.blueprint .pins .zone b{color:#fff}
+.publicMode .contactLine{display:block;margin-top:8px;font:510 .89rem/1.35 var(--sans);color:#244b72;overflow-wrap:anywhere}
+.publicMode .contactLine small{color:var(--slate);font-size:.8rem}
+
+#app .mast{z-index:30;overflow:visible}
+.deskMenu{position:relative;color:var(--carbon);margin-right:14px;flex:none}
+.deskMenu summary{display:flex;gap:9px;align-items:center;justify-content:center;min-width:42px;min-height:42px;padding:0 10px;list-style:none;cursor:pointer;font-weight:580}
+.deskMenu summary::-webkit-details-marker{display:none}
+.deskMenu[open] summary,.deskMenu summary:hover{background:#173451;color:white}
+.deskMenu nav{position:absolute;top:calc(100% + 9px);left:0;display:grid;grid-template-columns:repeat(3,minmax(155px,1fr));width:min(610px,65vw);padding:21px;background:#132b44;color:white;box-shadow:0 16px 35px #0c1a3533;border-top:3px solid #e7a36e;max-height:72dvh;overflow:auto;animation:revealDesk .16s ease-out}
+.deskMenu small,.workDesk small,.sourceMemo small{display:block;text-transform:uppercase;letter-spacing:.08em;font:640 .71rem/1.5 var(--sans);color:#99431e}
+.deskMenu small{padding:4px 10px;color:#f6bc88}
+.deskMenu .deskLink{display:flex;width:100%;color:#fff;justify-content:flex-start;padding:10px;text-align:left;min-height:42px;font:500 .94rem/1.3 var(--sans)}
+.deskMenu .deskLink:hover,.deskMenu .deskLink:focus-visible{background:#294761;color:white}
+.workDesk{max-width:1140px;margin:auto;padding-bottom:52px}
+#app .workDesk h2{font:500 clamp(1.85rem,3vw,2.65rem)/1.1 var(--serif);margin:12px 0}
+.workDesk p,.sourceMemo p,.proofNote{color:var(--slate);font-size:.93rem;line-height:1.55;margin:5px 0;max-width:78ch}
+.deskTools{display:flex;gap:10px;margin:22px 0 14px}
+.deskTools input,.deskTools select{background:white;border:1px solid #aeb9c1;border-radius:3px;color:var(--carbon);min-width:0;min-height:44px;padding:0 12px;font:inherit}
+.deskTools input{flex:1}
+.deskCount{padding:12px 15px;background:#173451;color:white;font-weight:550}
+.deskRow{display:grid;grid-template-columns:23% 1fr 108px;gap:18px;align-items:start;padding:19px 14px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.deskRow:hover{background:#faf7f2}
+.deskRow strong{display:block;font-size:.97rem;margin-top:6px}
+.deskRow>div:last-child{display:grid;justify-items:start;gap:5px}
+.deskRow>div:last-child>*{min-height:34px;display:inline-flex;align-items:center}
+.deskName{display:block;text-align:left;font:520 1.45rem/1.16 var(--serif);letter-spacing:-.025em;padding:5px 0 0;color:var(--pine);white-space:normal}
+.deskName:hover{color:var(--clay);text-decoration:underline;text-underline-offset:4px}
+.sourceMemo{padding:14px 16px;background:#f7f4ee;border-left:3px solid #b65630;margin:14px 0}
+.sourceMemo strong{display:block;margin:6px 0}
+.proofNote{font-size:.84rem}
+@media(max-width:1180px){.deskMenu summary span{display:none}.deskMenu{margin-right:3px}.mast .quickphone{display:none}}
+@media(max-width:800px){
+ .deskMenu nav{position:fixed;top:calc(61px + env(safe-area-inset-top));left:10px;width:calc(100vw - 20px);grid-template-columns:1fr 1fr;padding:10px;gap:6px}
+ .deskMenu .deskLink{padding:8px;font-size:.86rem}
+ .deskMenu summary{padding:0;min-width:36px}
+ #app .mast .mobile.titleline .dataBtn,#app .mast .avatarbutton{display:none}
+ #app .mast .titleline{min-width:0;flex:1}
+ #app .mast .titleline h1{font-size:1.4rem}
+ .deskRow,.deskTools{display:flex;flex-direction:column;gap:8px}
+ .deskTools input,.deskTools select{width:100%;font-size:16px}
+ .deskRow{padding:16px 2px}
+ .deskRow>div:first-child,.deskRow>div:last-child{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+ .deskRow strong{margin:0;font-size:.88rem}
+}
+
+/* Touch scrolling never selects a listing. Keep hover feedback pointer-specific. */
+.publicMode .cards{overscroll-behavior-y:contain;scroll-padding-block:10px}
+.publicMode .cards .researchCard:is(.sel,:hover,:active),.publicMode .cards .researchCard{
+ background:#fff;box-shadow:none;border-color:var(--rule);transition:none;contain:layout paint
+}
+.publicMode .cards .researchCard h3{color:#142b44;text-wrap:wrap;overflow-wrap:anywhere;line-height:1.16}
+.publicMode .cards .researchCard .status .badge{color:#355779;letter-spacing:.06em;font-size:.735rem;font-weight:650}
+.publicMode .cards .researchCard .status .badge.b4{color:#12634f}
+.publicMode .cards .researchCard .status .badge.b5{color:#586372}
+.publicMode .cards .researchCard .researchFoot button:last-child:after{display:none}
+.publicMode .cards .researchCard .researchFoot button:last-child{color:#224c70}
+.publicMode .cards .researchCard .researchFoot button{min-height:44px}
+.publicMode .cards .researchCard button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.publicMode .cards .researchCard button:active{filter:none}
+.publicMode .cards .researchCard .maincard:is(:active,:hover){background:transparent;transform:none}
+.publicMode .cards .researchCard .bidTag{white-space:normal;line-height:1.42;overflow-wrap:anywhere;text-align:left}
+.publicMode .cards .researchCard .bookmark{min-width:42px;min-height:42px}
+.publicMode .cards .researchCard button:focus-visible{outline:2px solid #285f8d;outline-offset:-2px}
+.publicMode .toolbar .btn.primary.saveS{background:#183957;border-color:#183957}
+.publicMode .lens.selected{box-shadow:inset 0 -3px #234e70}
+@media(hover:hover) and (pointer:fine){
+ .publicMode .cards .researchCard:hover{background:#f4f8fb}
+ .publicMode .cards .researchCard:hover h3{color:#1b537b}
+}
+@media(hover:none),(pointer:coarse){
+ .publicMode .researchCard .researchFoot button:last-child:hover{text-decoration:none}
+ .publicMode .cards .researchCard button{transition:none}
+ .publicMode .cards .researchCard .bookmark:not(.marked):hover{background:transparent}
+}
+.decision{margin:16px 0 12px;background:#f1f5f8;border-top:2px solid #204463;color:#142b44}
+.decision>div,.decisionContact{padding:14px 16px}
+.decision small,.decision strong{display:block;text-align:left;overflow-wrap:anywhere}
+.decision small{font:600 .735rem/1.4 var(--sans);color:#455e74;letter-spacing:.04em;text-transform:uppercase}
+.decision strong{margin-top:4px;font:640 1rem/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.decision p{margin-top:5px;font:440 .89rem/1.5 var(--sans);color:#405467;overflow-wrap:anywhere}
+.decisionContact{width:100%;justify-content:space-between;gap:12px;border-top:1px solid #cedbe4;color:#17496d}
+.decisionContact span{min-width:0}
+.decisionContact strong{font-size:.94rem}
+.evidenceFold{border-block:1px solid var(--rule);margin:14px 0}
+.evidenceFold summary{cursor:pointer;padding:15px 0;color:#214666;font-weight:570;font-size:.92rem}
+@media(max-width:390px){
+ .publicMode .cards .researchCard .researchFoot button,.publicMode .cards .researchCard .confidence{font-size:.76rem;gap:4px;white-space:normal}
+ .publicMode .cards .researchCard .researchFoot{gap:8px;align-items:center}
+ .publicMode .cards .researchCard .when{font-size:.8rem}
+}
+
+.deskMenu a.deskLink,.accountPage a.line,aside a.nav,a.quickphone{text-decoration:none}
+.deskMenu a.deskLink,.accountPage a.line,aside a.nav{align-items:center}
+.publicMode .listingTrade{display:flex;align-items:center;gap:.4rem;color:#205441;font:540 .88rem/1.4 var(--sans);margin-top:6px}
+.publicMode .subplan{border-block:1px solid var(--rule);padding-block:18px;margin:16px 0 20px;color:#173451;overflow-wrap:anywhere}
+.publicMode .subplan>small{display:block;color:#295f50;font:650 .78rem/1.5 var(--sans);letter-spacing:.075em;text-transform:uppercase}
+.publicMode .subplan h3{margin:5px 0 8px;font:510 1.4rem/1.25 var(--serif);letter-spacing:-.02em}
+.publicMode .subplan p{margin:5px 0 0;color:#30475c;font:440 .96rem/1.5 var(--sans)}
+.publicMode .subplan .scopeRoute{margin:14px 0 10px;padding:14px;background:#f0f5f3;border-left:3px solid #2f6253}
+.publicMode .subplan .cutoff,.publicMode .subplan .otherScope{font-size:.9rem}
+.publicMode .scopeActions{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.publicMode .scopeActions>*{display:inline-flex;align-items:center;min-height:42px}
+.publicMode .subplan .smallRef{display:inline-flex;align-items:center;gap:4px;font-size:.9rem}
+@media(max-width:800px){.deskMenu nav{max-height:calc(100dvh - 95px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.deskMenu nav>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.deskMenu nav>div:last-child small{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.deskMenu nav{animation:none}}

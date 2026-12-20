@@ -110,9 +110,6 @@ body:has(dialog[open]){overflow:hidden}
 .inside ul{padding:0}
 .inside li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
 .inside li svg{color:var(--spruce)}
-.period{display:flex;gap:20px}
-.period button{padding:10px 0 6px;border-bottom:2px solid transparent}
-.period .on{color:var(--spruce);border-color:currentColor}
 .price{font:500 2.4rem var(--serif);margin:22px 0 10px}
 .price span{font:400 1rem var(--sans);color:var(--slate)}
 .wide{width:100%;margin-top:12px;min-height:47px}
@@ -132,7 +129,7 @@ body:has(dialog[open]){overflow:hidden}
  #searchbox:focus-within{border-color:var(--spruce);box-shadow:inset 0 0 0 1px var(--spruce)}
  input{height:42px;letter-spacing:-.018em}
  main{display:flex;flex-direction:column;height:auto}
- #map{height:clamp(300px,38svh,420px);border-left:none;border-bottom:1px solid var(--rule);touch-action:none}
+ #map{height:clamp(266px,34svh,370px);border-left:none;border-bottom:1px solid var(--rule);touch-action:none}
  .mapView,.controls{right:11px}.mapView{top:12px}.controls{top:60px}
  .controls .square,.mapView .square{width:35px;height:36px}
  .legend{left:11px;bottom:11px;font-size:.805rem;gap:12px;padding:6px 9px}
@@ -176,12 +173,12 @@ header .plan{background:#f7bc88;color:#15293d;font-weight:640}
 header .plan:hover{background:#ffcf9f;color:#12283f}
 .list{background:#fbf9f4}
 .heading h1{font-weight:510}
-.heading h1:before{content:"";display:block;background:#bd552c;width:48px;height:3px;margin-bottom:16px}
+
 #pins .lockpin{background:#fefdf9;color:#20374f;border-color:#78899a;border-radius:3px}
 #pins .lockpin:hover{background:#173452;color:white}
 #pins button.freepin,.placeName{color:#b24319}
 #pins button.freepin:hover,#pins button.freepin.lit{color:#162f4d}
-.record:hover strong{color:#9a411f}
+@media(hover:hover) and (pointer:fine){.record:hover strong{color:#183859;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
 .locked,.locked:hover{background:#193754;color:white;border-left:4px solid #eda66e}
 .locked:hover{background:#244968}
 .locked small{color:#f7bc88}
@@ -190,3 +187,92 @@ header .plan:hover{background:#ffcf9f;color:#12283f}
 .legendOpen svg{color:#b24319}
 .record strong{color:var(--carbon)}
 .record .agency,.record .when{color:var(--slate)}
+
+/* East Bay navigation, project scope and area index */
+[hidden]{display:none!important}
+header{gap:clamp(18px,2.2vw,34px)}
+header .brand{flex-shrink:0}
+header .brand:after{display:none}
+#searchbox{flex:1;min-width:0;max-width:570px}
+#actions{gap:clamp(16px,1.7vw,26px)}
+#actions>a:hover,#actions .menu:hover{color:#f7bc88}
+#actions .menu{display:none}
+#actions .saved{justify-content:center}
+#actions .saved.on svg{color:#f7bc88;fill:#f7bc88}
+.title{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.title h1{padding-top:.14em;overflow-wrap:anywhere}
+.areas{font-size:.9rem;gap:7px;min-height:39px;white-space:nowrap;color:var(--carbon);background:#fff;border:1px solid #bbbfbe;border-radius:3px;padding:0 13px}
+.areas:hover,.filterTown:focus-within{border-color:#283d52}
+.summary{margin-top:4px}
+.trades{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 12px}
+.trades>span{background:#ecece6;padding:4px 9px;border-radius:2px;color:#3e4f5c;font:500 .825rem/1.3 var(--sans)}
+.trades:empty{display:none}
+.quickLinks{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:18px}
+.quickLinks a{font-size:.9rem;min-height:40px;gap:6px}
+.quickLinks a:hover{text-decoration:underline;text-underline-offset:4px}
+.foot{margin-top:9px}
+.inside a.primary,.inside a.outline{text-decoration:none;font-size:.96rem;justify-content:center}
+.inside a.primary{color:#fff}
+.plans .price{margin-top:26px}
+.plans .muted{margin-top:17px}
+.filterTown{display:flex;align-items:center;gap:8px;border:1px solid #b8c3c9;padding:1px 12px;margin-bottom:10px;border-radius:3px}
+.filterTown:focus-within{outline:2px solid #283d52}
+.town,.inside .drawerNav>*{color:var(--carbon);font-size:1rem;text-decoration:none;min-height:54px;width:100%;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--rule);font-weight:490;gap:12px}
+.town{justify-content:space-between}
+.town strong{font-weight:520}
+.town span{display:flex;align-items:center;gap:6px;color:var(--slate);font-size:.915rem;font-variant-numeric:tabular-nums}
+.town span svg{margin-left:8px}
+.town:hover,.inside .drawerNav>*:hover{background:#f4f5f5;color:var(--pine)}
+.townSheet .inside{padding-top:16px}
+.townSheet .muted{font-size:1rem;color:var(--slate)}
+.townSheet #noTown{margin:18px 0}
+.fit{padding-bottom:12px}
+.fit .trades{margin-top:0}
+.inside .links a,.fit a{min-height:39px}
+dialog .bar .square{height:43px;width:43px}
+#map .place{color:#223449}
+@media(max-width:1099px){
+ #actions .desktop{display:none}
+ #actions .menu{display:flex;width:34px}
+ #actions .saved span{display:none}
+ #actions .saved{width:36px}
+}
+@media(max-width:799px){
+ header{gap:0 8px}
+ #searchbox{max-width:none}
+ #actions{gap:8px}
+ #actions .saved,#actions .menu{width:38px;min-height:42px}
+ #actions .login{display:none}
+ #actions .plan{height:37px}
+ .title{gap:10px}
+ .title h1{font-size:clamp(1.72rem,7.6vw,2.2rem)}
+ .areas{min-height:37px;padding:0 9px;font-size:.875rem;gap:4px}
+ .quickLinks a{font-size:.85rem}
+ .heading{padding-top:18px}
+ .summary{margin-top:2px}
+ .trades{margin:11px 0}
+ .trades>span{font-size:.82rem;padding:4px 8px}
+ .record:hover strong,.record:active strong{color:var(--carbon)}
+ .record:hover .coverPhoto img{transform:none}
+ .record:active{filter:none!important}
+ body:not(.expandMap) #map{touch-action:pan-y pinch-zoom}
+}
+@media(max-width:370px){
+ .brand img{width:120px}
+ #actions{gap:3px}
+ .title h1{font-size:1.57rem}
+ .areas{min-height:35px;padding:0 7px;font-size:.82rem;gap:1px}
+ .trades>span{padding:4px 6px}
+ input::placeholder{font-size:.88rem}
+}
+
+@media(min-width:800px) and (max-width:920px){
+ input::placeholder{font-size:.88rem}
+ .controls,.mapView{right:12px}
+ .mapView{top:12px}
+ .controls{top:60px}
+}
+@media(hover:none){
+ #pins button.freepin:hover,#pins button.freepin.lit{color:#b24319}
+ #pins .lockpin:hover{background:#fefdf9;color:#20374f;border-color:#78899a}
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12283f">
+  <title>Trade partner directory · Terrivant</title>
+  <meta name="description" content="Find East Bay contractors and developers by trade or office. Reach estimating teams, check published business contacts and join subcontractor bid lists.">
+  <link rel="icon" href="/assets/app-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/apple.png">
+  <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/atlas.css">
+  <link rel="stylesheet" href="/directory.css">
+  <script defer src="/icons.js"></script>
+  <script defer src="/directory.js"></script>
+</head>
+<body id="top">
+  <header>
+    <div class="mast">
+      <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg" width="174" height="30"></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Projects</a>
+        <a href="/signals">Bid watch</a>
+        <a href="/directory" aria-current="page">Directory</a>
+      </nav>
+      <a class="account" href="/account">Account</a>
+      <a class="workspace" href="/app">Workspace</a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="kicker"><span>East Bay</span><span id="review"></span></div>
+      <h1>Trade partner directory</h1>
+      <p>Find published business contacts and join bid lists. Check each project file to confirm who’s involved.</p>
+    </div>
+    <form id="filters" role="search" aria-label="Find trade partners" hidden>
+      <div class="selectors">
+        <label class="search"><span data-icon="Search"></span>
+          <input type="search" id="q" name="q" aria-label="Search companies, trades and cities" placeholder="Company, trade or city" autocomplete="off" maxlength="140">
+        </label>
+        <label class="select"><select id="role" name="role" aria-label="Role"><option value="">All roles</option></select></label>
+        <label class="select"><select id="trade" name="trade" aria-label="Listed trade"><option value="">All trades</option></select></label>
+        <label class="select"><select id="area" name="area" aria-label="Office area"><option value="">All areas</option></select></label>
+      </div>
+      <div class="tools">
+        <strong id="count" role="status"></strong>
+        <div class="options">
+          <label><input type="checkbox" name="bids" id="bids">Bid portals only</label>
+          <label><input type="checkbox" name="email" id="email">With email</label>
+          <button id="clear" type="button" hidden>Clear<span> filters</span></button>
+        </div>
+        <label class="sort"><span data-icon="ArrowDownUp"></span><select aria-label="Sort companies" id="sort" name="sort">
+          <option value="default">Bid portals first</option>
+          <option value="name">Name A–Z</option>
+          <option value="area">Area A–Z</option>
+          <option value="role">Role A–Z</option>
+          <option value="trade">Trade A–Z</option>
+        </select></label>
+      </div>
+    </form>
+    <section aria-label="Companies">
+      <div class="columns" aria-hidden="true" hidden>
+        <span>Company &amp; office</span><span>Trade &amp; inquiries</span><span>Contact</span><span>Links</span>
+      </div>
+      <div id="companies" aria-busy="true"></div>
+      <div class="more">
+        <button type="button" id="more" hidden>Show more companies</button>
+        <a href="#top" id="topLink" hidden>Back to top ↑</a>
+      </div>
+    </section>
+    <footer>
+      <p>Office areas reflect published locations. A directory listing does not establish a current license, an open bid or a contract award.</p>
+      <a href="/signals">View bid watch <span data-icon="ArrowUpRight"></span></a>
+    </footer>
+  </main>
+  <noscript>Enable JavaScript to filter companies. You can also <a href="https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/">browse Alameda County’s contractor list</a>.</noscript>
+</body>
+</html>

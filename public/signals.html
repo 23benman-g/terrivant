@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12283f">
+  <title>Bid watch · Terrivant</title>
+  <meta name="description" content="Follow East Bay construction notices, prime bid schedules and public planning records by city, trade and stage.">
+  <link rel="icon" href="/assets/app-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/apple.png">
+  <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/atlas.css">
+  <link rel="stylesheet" href="/directory.css">
+  <script defer src="/icons.js"></script>
+  <link rel="stylesheet" href="/signals.css">
+  <script defer src="/signals.js"></script>
+</head>
+<body id="top">
+  <header>
+    <div class="mast">
+      <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg" width="174" height="30"></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Projects</a>
+        <a href="/signals" aria-current="page">Bid watch</a>
+        <a href="/directory">Directory</a>
+      </nav>
+      <a class="account" href="/account">Account</a>
+      <a class="workspace" href="/app">Workspace</a>
+    </div>
+  </header>
+    <main>
+    <div class="intro">
+      <div class="kicker"><span>East Bay</span><span id="review">Checking sources…</span></div>
+      <h1>Bid watch</h1>
+      <p>Track agency notices, prime contractor schedules and public projects. One project can appear in several sources.</p>
+    </div>
+    <p id="warning" role="status" hidden></p>
+    <section id="watch" hidden>
+      <div id="ranges" role="group" aria-label="Filter by notice type"></div>
+      <form id="filters" role="search" aria-label="Find notices">
+        <div class="selectors">
+          <label class="search"><span id="glass"></span>
+            <input type="search" id="q" aria-label="Search records" placeholder="Source, trade or city" autocomplete="off" maxlength="140">
+          </label>
+          <label class="select"><select id="stage" aria-label="Project stage"><option value="">All stages</option></select></label>
+          <label class="select"><select id="trade" aria-label="Trade"><option value="">All trades</option></select></label>
+          <label class="select"><select id="city" aria-label="City or area"><option value="">All cities</option></select></label>
+        </div>
+        <div class="tools">
+          <strong id="count" role="status"></strong>
+          <div class="options">
+            <label><input type="checkbox" id="dated">With dates</label>
+            <button id="clear" type="reset" hidden>Clear filters</button>
+          </div>
+          <a href="/account" id="access">Account and alerts</a>
+        </div>
+      </form>
+      <p id="context"></p>
+      <details id="boards" hidden><summary></summary><div id="sourceList"></div></details>
+      <div class="columns" aria-hidden="true"></div>
+      <div id="results"></div>
+      <div class="more">
+        <button type="button" id="more" hidden>Show more records</button>
+        <a href="#top" id="topLink">Back to top</a>
+      </div>
+    </section>
+    <div class="message" id="error" hidden>We could not load bid watch.<button type="button" id="retry">Try again</button></div>
+    <footer>
+      <p>Always check the latest addenda, prequalification rules and site visits. A prime bid date is the contractor’s deadline. Ask the prime when trade quotes are due.</p>
+      <a href="/directory">Find contractors</a>
+    </footer>
+  </main>
+  <noscript>Enable JavaScript to display bid watch.</noscript>
+</body>
+</html>

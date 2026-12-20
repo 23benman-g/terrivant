@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12283f">
+  <title>Account and alerts · Terrivant</title>
+  <meta name="description" content="Manage your Terrivant account, subscription and daily project alerts.">
+  <link rel="icon" href="/assets/app-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/apple.png">
+  <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/atlas.css">
+  <link rel="stylesheet" href="/directory.css">
+  <link rel="stylesheet" href="/pages.css">
+  <script defer src="/account.js"></script>
+</head>
+<body id="top">
+  <header>
+    <div class="mast">
+      <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg" width="174" height="30"></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Projects</a>
+        <a href="/signals">Bid watch</a>
+        <a href="/directory">Directory</a>
+      </nav>
+      <a class="account" aria-current="page" href="/account">Account</a>
+      <a class="workspace" href="/app">Workspace</a>
+    </div>
+  </header>
+<main>
+  <div class="intro">
+    <div class="kicker"><span>East Bay</span><span>Member services</span></div>
+    <h1>Account and alerts</h1>
+    <p id="identity" role="status">Checking your account…</p>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div class="sections">
+    <div>
+      <section id="entry" hidden>
+        <h2>Sign in</h2>
+        <p>Use a one-time email link to sign in or create an account.</p>
+        <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit">Send sign-in link</button></form>
+      </section>
+      <section>
+        <h2>Your bid watch</h2>
+        <p>Choose the area and trade you want to follow. Save the filter here to return to it on this device.</p>
+        <form id="filters">
+          <div class="fields">
+            <label>Area<select id="city"><option value="">All areas</option></select></label>
+            <label>Trade<select id="trade"><option value="">All trades</option></select></label>
+          </div>
+          <label id="consent" hidden><input type="checkbox" id="enabled">Email me matching project and bid updates each morning at 7 a.m. Pacific.</label>
+          <button type="submit" id="save">Save on this device</button>
+          <a id="watch" href="/signals">View bid watch</a>
+        </form>
+        <p id="delivery"></p>
+      </section>
+      <section class="owner"><a href="/api/start" id="owner">Owner sign-in</a><button id="logout" hidden>Sign out</button></section>
+    </div>
+    <aside>
+      <div class="kicker"><span>Professional</span></div>
+      <h2>$99 <small>per month</small></h2>
+      <p>Full access for one contractor. Any applicable tax is shown at checkout.</p>
+      <ul>
+        <li>East Bay projects, trade matches and map</li>
+        <li>Bid documents, deadlines and contacts</li>
+        <li>Saved searches, notes and follow-ups</li>
+      </ul>
+      <p id="access"></p>
+      <a id="open" href="/app" hidden>Open workspace</a>
+      <button id="checkout" hidden>Subscribe for $99/month</button>
+      <button id="portal" hidden>Manage billing</button>
+      <a href="/">View the free projects</a>
+      <a id="sandbox" rel="noreferrer" target="_blank" hidden>Test Stripe Checkout in the sandbox</a>
+    </aside>
+  </div>
+</main></body></html>
