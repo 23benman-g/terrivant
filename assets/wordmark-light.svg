@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 416 72" width="416" height="72" role="img" aria-label="Terrivant"><title>Terrivant</title><g fill="none" stroke="#f7b981" stroke-width="3.65" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 39 C13 36 18 20 28 16 S44 23 48 20 Q53 17 56 17 Q61 17 66 23"/>
+<path d="M5 48 C17 45 23 24 33 24 S43 34 55 27 Q62 23 69 33"/>
+<path d="M12 55 C23 51 27 33 36 33 S46 43 58 36 Q65 32 69 41"/>
+<path d="M23 58 C29 53 32 42 39 42 S49 52 63 44"/>
+</g><g transform="translate(84 0)" fill="#fafaf6"><path d="M0 7H49L50 22H48 Q45 11 36 11H29V55 Q29 61 38 61V63H11V61 Q20 61 20 55V11H13 Q4 11 2 22H0Z"/>
+<path fill-rule="evenodd" transform="translate(44 0)" d="M8 40 Q8 58 22 58 Q30 58 35 51L37 52 Q32 64 19 64 C7 64 0 56 0 44 C0 31 9 22 20 22Q37 22 37 40ZM8 37H28 Q28 25 19 25Q10 25 8 37Z"/>
+<g id="r"><path transform="translate(83)" d="M0 63V61Q6 61 6 56V32Q6 28 0 28V26L13 22H14V31Q20 22 26 22C34 22 33 32 27 32C23 32 23 25 14 35V56Q14 61 22 61V63Z"/></g><use href="#r" x="34" xlink:href="#r"/>
+<path transform="translate(152)" d="M0 63V61Q6 61 6 56V32Q6 28 0 28V26L13 22H14V56Q14 61 20 61V63Z"/><circle cx="162" cy="10" r="4.9"/>
+<path transform="translate(173)" d="M0 23H20V25Q13 25 15 30L25 54L34 30Q36 25 29 25V23H44V25Q40 25 37 32L24 64H20L6 31Q4 25 0 25Z"/>
+<path fill-rule="evenodd" transform="translate(214)" d="M25 37V34Q25 25 18 25 Q11 25 10 32C9 39 -1 36 3 30Q7 22 20 22Q33 22 33 34V54Q33 62 39 57L40 59Q36 64 31 64Q26 64 25 58Q19 64 11 64Q0 64 0 54C0 44 15 41 25 37ZM25 40Q8 46 8 53C8 61 17 61 25 55Z"/>
+<path transform="translate(254)" d="M0 63V61Q6 61 6 56V32Q6 28 0 28V26L13 22H14V29Q21 22 29 22Q41 22 41 36V56Q41 61 47 61V63H27V61Q33 61 33 56V37C33 23 23 25 14 32V56Q14 61 20 61V63Z"/>
+<path transform="translate(302)" d="M1 27V25Q9 20 12 12H14V23H27V27H14V52Q14 64 27 56L28 58Q24 64 16 64Q6 64 6 53V27Z"/></g></svg>

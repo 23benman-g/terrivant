@@ -1,0 +1,34 @@
+@font-face{font-family:"Newsreader";src:url(/assets/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Public Sans";src:url(/assets/public-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+ --serif:"Newsreader",Georgia,"Times New Roman",serif;
+ --sans:"Public Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+ --pine:#123e34;--spruce:#1b5545;--carbon:#192720;--slate:#54645d;--rule:#d9dfdb;--wash:#f4f6f2;--ochre:#91522e;
+ font-family:var(--sans);color:var(--carbon);font-variant-numeric:lining-nums;letter-spacing:-.009em
+}
+#surface,.publicMode #map .land{
+ background:url(/assets/region.svg?v=9) center / cover no-repeat;position:absolute;inset:0;pointer-events:none;
+ width:100%;height:100%;transform:none;mask:none;will-change:auto;backface-visibility:visible
+}
+.publicMode #map,.map#map{background-color:#e9eee8}
+.coverPhoto{position:relative;display:block;width:100%;overflow:hidden;background:#e8ede7;isolation:isolate}
+.coverPhoto img{width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block}
+.coverPhoto.berkeley img{object-position:50% 63%}
+.coverPhoto small{position:absolute;bottom:0;left:0;color:white;background:linear-gradient(0deg,#0a191678,transparent);padding:26px 12px 9px;width:100%;line-height:1.2;text-shadow:0 1px 3px #0008;font:400 .75rem/1.2 var(--sans);letter-spacing:.008em;text-align:left}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* East Bay edition */
+:root{--carbon:#172942;--pine:#183859;--spruce:#255482;--slate:#515e6f;--rule:#d7d6d1;--wash:#f6f3ed;--ochre:#a44220;--clay:#b84c28;--gold:#f7b981}
+html body{color:var(--carbon)}
+button,a{transition:background-color .17s,color .17s,border-color .17s,box-shadow .17s}
+button:active:not(:disabled){filter:brightness(.9)}
+.coverPhoto img{transition:transform .6s ease}
+article:hover .coverPhoto img{transform:scale(1.035)}
+@keyframes revealDesk{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+dialog[open]{animation:revealDesk .22s ease-out}
+dialog::backdrop{background:#0d1d3394}
+.bidPerson{background:#f6f2ea;border-left:3px solid #bb572c;padding:16px;margin:16px 0;display:grid;gap:4px;overflow-wrap:anywhere}
+.bidPerson small{color:#874020;font:650 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.1em}
+.bidPerson strong{font:530 1.4rem/1.2 var(--serif);margin-top:4px}
+.bidPerson span{font:400 .92rem/1.4 var(--sans);color:var(--slate)}
+body .bidPerson a{display:flex;width:fit-content;max-width:100%;min-height:40px;align-items:center;color:var(--pine);font:550 .92rem/1.35 var(--sans);text-decoration:underline;text-underline-offset:4px}
