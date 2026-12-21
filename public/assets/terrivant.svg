@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="Terrivant"><title>Terrivant</title><g fill="none" stroke="#7de4c2" stroke-width="3.65" stroke-linecap="round" stroke-linejoin="round">
-<path d="M3 39 C13 36 18 20 28 16 S44 23 48 20 Q53 17 56 17 Q61 17 66 23"/>
-<path d="M5 48 C17 45 23 24 33 24 S43 34 55 27 Q62 23 69 33"/>
-<path d="M12 55 C23 51 27 33 36 33 S46 43 58 36 Q65 32 69 41"/>
-<path d="M23 58 C29 53 32 42 39 42 S49 52 63 44"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="Terrivant"><title>Terrivant</title><g transform="translate(5.5 5.5)"><path d="M5 5H64V20C47 16 36 24 29 35L10 64H5Z" fill="#5AB8BC"/><path d="M64 29C51 25 41 32 34 42L19 64H64Z" fill="#287C80"/></g></svg>

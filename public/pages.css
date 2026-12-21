@@ -5,30 +5,30 @@ main{max-width:1100px}
 section{padding:28px 0;border-top:1px solid var(--rule)}
 main h2{font-size:2rem;margin-bottom:12px}
 main p{color:var(--slate);line-height:1.55}
-main a{color:#1a4f69;text-decoration:underline;text-underline-offset:4px}
+main a{color:#265b5d;text-decoration:underline;text-underline-offset:4px}
 main a:hover{color:var(--pine)}
 main .owner{display:flex;gap:20px;align-items:center;font-size:.92rem}
 main button,main #open{background:var(--navy);color:#fff;border-radius:3px;justify-content:center;min-height:46px;padding:9px 17px;margin:10px 15px 10px 0;font-size:.96rem;text-decoration:none}
-main button:hover,main #open:hover{background:#245472}
+main button:hover,main #open:hover{background:#306466}
 main button:disabled{opacity:.65}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 main label{display:grid;gap:7px;font-weight:560;margin:18px 0 10px;align-items:center;min-width:0}
-main label input,main label select{border:1px solid #a7b0b8;padding:11px;background:#fff;border-radius:3px;width:100%;font-weight:400;appearance:auto;-webkit-appearance:auto}
+main label input,main label select{border:1px solid #aab5b5;padding:11px;background:#fff;border-radius:3px;width:100%;font-weight:400;appearance:auto;-webkit-appearance:auto}
 #consent{display:flex;gap:10px;align-items:flex-start;font-weight:440}
 #enabled{width:19px;height:19px;flex:none;accent-color:var(--navy)}
 #delivery{margin-top:15px;font-size:.93rem}
-aside{background:#f1f5f6;padding:clamp(24px,3vw,42px);border-top:3px solid var(--navy)}
+aside{background:#f2f5f5;padding:clamp(24px,3vw,42px);border-top:3px solid var(--navy)}
 aside h2{font-size:3rem;margin-top:13px}
 small{font:500 1rem var(--sans);letter-spacing:-.01em}
 ul{padding-left:1.1em;line-height:1.7}
 aside a{display:block;margin-top:18px}
-#access{padding-top:16px;border-top:1px solid #c6ced1}
-#notice{padding:16px;background:#ecf5ea;color:#173d2e;margin:8px 0 24px;border-left:3px solid #31725c}
+#access{padding-top:16px;border-top:1px solid #c8cfcf}
+#notice{padding:16px;background:#ecf3f3;color:#1d3637;margin:8px 0 24px;border-left:3px solid #3b6668}
 @media(max-width:780px){.sections{display:block}.fields{grid-template-columns:1fr;gap:0}main button{margin-right:12px}main h2{font-size:1.8rem}aside h2{font-size:2.5rem}.owner{padding:14px 0 28px}}
 #free .help{font-size:.875rem;line-height:1.55;margin-top:7px}
 #keys{margin-top:9px}
-#signin{background:white;border:1px solid #a7b0b8;color:var(--navy)}
-#signin:hover{background:#f1f5f6}
+#signin{background:white;border:1px solid #aab5b5;color:var(--navy)}
+#signin:hover{background:#f2f5f5}
 #profile a{margin-top:12px;min-height:42px}
 #notice,.intro p{overflow-wrap:anywhere}
 @media (max-width:910px) and (min-width:721px){
@@ -40,3 +40,5 @@ aside a{display:block;margin-top:18px}
  #keys button{width:100%;margin:4px 0}
  .mast nav{gap:6px}
 }
+/* Also applies to the standalone alert confirmation view. */
+html{background:#fff}

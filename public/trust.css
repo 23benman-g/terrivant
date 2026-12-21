@@ -8,53 +8,53 @@
 .researchCard .cardwords{padding:0}
 .researchCard .status{gap:8px}
 .researchCard h3{margin:8px 0 4px;overflow-wrap:anywhere}
-.kindTile{width:46px;height:51px;flex:none;display:grid;place-items:center;border-radius:11px;background:#edf2f7;color:#385776}
-.kindTile.House,.kindTile.Building2,.kindTile.Trees{background:#e2f4ed;color:#177356}
-.kindTile.Factory,.kindTile.Route{background:#eef0fb;color:#515b9a}
+.kindTile{width:46px;height:51px;flex:none;display:grid;place-items:center;border-radius:11px;background:#eff5f5;color:#426b6c}
+.kindTile.House,.kindTile.Building2,.kindTile.Trees{background:#e5f1f1;color:#256365}
+.kindTile.Factory,.kindTile.Route{background:#f1f8f8;color:#5c8d8f}
 .kindTile.Landmark,.kindTile.School{background:#f8f2e7;color:#946827}
 .researchCard .loc{display:block;line-height:1.5;font-size:.81rem}
 .researchCard .loc svg{vertical-align:-2px;margin-right:3px}
 .researchCard .loc span{margin:0 5px}
 .researchFoot{display:flex;align-items:stretch;justify-content:space-between;margin:0 14px;border-top:1px solid var(--hair);gap:6px}
-.researchFoot button{min-height:41px;padding:6px 0;font-weight:560;font-size:.785rem;color:#445c73;gap:6px}
+.researchFoot button{min-height:41px;padding:6px 0;font-weight:560;font-size:.785rem;color:#4b6b6c;gap:6px}
 .researchFoot button:hover{color:var(--p);text-decoration:underline}
 .researchFoot button svg,.confidence svg,.summaryCheck>svg,.concern svg,.personalNote svg{flex:none}
 .confidence{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;line-height:1.35;font-weight:620}
-.checked{color:#007455;background:#eaf7f2}
+.checked{color:#1e5456;background:#ecf5f5}
 .warn{color:#8c4c0b;background:#fef5e7}
-.neutral{color:#4e6179;background:#f2f5f8}
+.neutral{color:#557172;background:#f3f7f7}
 .confidence{background:none}
 .summaryCheck,.personalNote{display:flex;width:100%;align-items:center;justify-content:space-between;border-radius:12px;padding:13px 14px;margin:0 0 16px}
-.summaryCheck small,.personalNote small{display:block;font-size:.835rem;line-height:1.5;color:#405366;margin-top:4px}
+.summaryCheck small,.personalNote small{display:block;font-size:.835rem;line-height:1.5;color:#465f60;margin-top:4px}
 .summaryCheck .confidence{font-size:.91rem}
 .summaryCheck:hover,.personalNote:hover{box-shadow:inset 0 0 0 1px currentColor}
-.personalNote{color:var(--p);background:#eff8f5;width:auto;align-self:stretch;margin:0 19px 13px var(--g);padding:11px 14px;font-size:.91rem;flex:none}
+.personalNote{color:var(--p);background:#f0f6f7;width:auto;align-self:stretch;margin:0 19px 13px var(--g);padding:11px 14px;font-size:.91rem;flex:none}
 .personalNote small{font-size:.78rem}
-.evidenceBox{border:1px solid #d7e3e3;background:#f6faf9;border-radius:14px;padding:16px;margin-bottom:20px}
+.evidenceBox{border:1px solid #d9e1e1;background:#f7f9f9;border-radius:14px;padding:16px;margin-bottom:20px}
 .tabbody .evidenceBox h3{margin:0 0 5px;font-size:1.05rem}
 .tabbody .evidenceBox p{margin:8px 0;line-height:1.55}
-.evidenceBox .checkedFields{font-weight:630;color:#036a52}
+.evidenceBox .checkedFields{font-weight:630;color:#23494a}
 .evidenceBox .smallRef,.health .smallRef{margin:5px 10px 4px 0}
 .concern{display:flex;gap:8px;align-items:flex-start;padding:12px;background:#fff5e5;color:#764209;font-size:.9rem;line-height:1.4;margin-bottom:10px;border-radius:10px}
 .concern svg{margin-top:2px}
-.rtitle .listCheck{display:flex;align-items:center;gap:4px;color:#146f59;font-size:.785rem}
+.rtitle .listCheck{display:flex;align-items:center;gap:4px;color:#225f61;font-size:.785rem}
 #flagStatus{font-size:.9rem;margin-top:12px;color:#854712}
-.healthHead{padding:20px 21px;color:#fff;border-radius:15px;background:#102c3b;margin-bottom:11px}
+.healthHead{padding:20px 21px;color:#fff;border-radius:15px;background:#183233;margin-bottom:11px}
 .healthHead b{font-size:2.25rem;line-height:1;letter-spacing:-.04em}
-.healthHead span{font-size:.95rem;color:#c1d5dd}
+.healthHead span{font-size:.95rem;color:#c5d8d9}
 .health .healthHead p{font-size:.94rem;color:white;margin:8px 0 17px}
 .spectrum{display:flex;gap:3px;border-radius:4px;height:8px;overflow:hidden}
-.tone0{background:#028464}.spectrum i:first-child{background:#58e2ba}
-.tone1,.spectrum i:nth-child(2){background:#719eef}
+.tone0{background:#236163}.spectrum i:first-child{background:#6ec9cc}
+.tone1,.spectrum i:nth-child(2){background:#8ad3d6}
 .tone2,.spectrum i:nth-child(3){background:#e8af59}
-.tone3,.spectrum i:nth-child(4){background:#b4c1cf}
+.tone3,.spectrum i:nth-child(4){background:#b8cacb}
 .legendDot{width:10px;height:10px;border-radius:3px;flex:none;margin-top:5px}
 .health .scoreLine{align-items:flex-start;gap:12px;padding:15px 2px;border-bottom:1px solid var(--hair)}
 .health .scoreLine small{white-space:normal;line-height:1.45;display:block;margin-top:4px}
 .health .scoreLine b{font-size:.96rem}
 .health h3{margin:24px 0 8px;letter-spacing:-.025em}
 .health p{line-height:1.5;margin:12px 0}
-.health .inspect{min-height:44px;justify-content:space-between;padding:6px 0;color:#445970;border-bottom:1px solid var(--hair);width:100%;font-size:.92rem}
+.health .inspect{min-height:44px;justify-content:space-between;padding:6px 0;color:#4b6869;border-bottom:1px solid var(--hair);width:100%;font-size:.92rem}
 .health button:hover{color:var(--p)}
 .health button strong{font-variant-numeric:tabular-nums;color:var(--ink)}
 .sharedSite{display:flex;flex-wrap:wrap;gap:6px 13px;padding:8px 0}
@@ -87,5 +87,5 @@
 .researchCard .loc svg.ic{display:inline-block}
 .rtitle .unconfirmed{font-size:.79rem;color:#885a26}
 .researchCard .kindTile svg{stroke-width:1.7}
-.researchCard .when{color:#586c80}
+.researchCard .when{color:#5e797a}
 .researchCard .researchFoot button:focus-visible{outline-offset:-2px}

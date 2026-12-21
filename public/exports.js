@@ -81,7 +81,7 @@ export function calendar(events,now){
 }
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const link=(href,title)=>url(href)?'<a style="text-decoration:underline;color:#255178" href="'+escape(url(href))+'" rel="noreferrer">'+escape(title)+'</a>':escape(title)
+const link=(href,title)=>url(href)?'<a style="text-decoration:underline;color:#287c80" href="'+escape(url(href))+'" rel="noreferrer">'+escape(title)+'</a>':escape(title)
 const clip=s=>s?.length>380?s.slice(0,377)+'…':s
 export function snapshot(rows,profile,now){
  const calendar=agenda(rows,now)

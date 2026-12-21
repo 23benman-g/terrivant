@@ -5,7 +5,7 @@ main h3{margin:0;font-weight:620;font-size:1.04rem}
 main p{font-size:.94rem;max-width:76ch;margin-top:7px}
 main .intro p{font-size:1rem}
 #notice{max-width:none}
-main button.link{background:none;padding:0;min-height:42px;color:#255482;text-decoration:underline;text-underline-offset:4px;font-weight:510;font-size:.9rem}
+main button.link{background:none;padding:0;min-height:42px;color:#246d71;text-decoration:underline;text-underline-offset:4px;font-weight:510;font-size:.9rem}
 main button.link:hover{color:var(--ochre);background:transparent}
 main button:disabled{cursor:progress}
 main form#accept,main form#create,.line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
@@ -21,7 +21,7 @@ aside{padding:24px}
 aside h2{font-size:1.68rem}
 aside p{font-size:.89rem}
 aside ul{list-style:none;padding:0;margin:13px 0}
-aside li{font-size:.937rem;line-height:1.45;border-top:1px solid #cbd7d9;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;min-height:47px}
+aside li{font-size:.937rem;line-height:1.45;border-top:1px solid #cdd7d7;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;min-height:47px}
 aside li span{flex:1;min-width:0}
 aside li button.link{margin:0}
 #access{padding-top:20px;margin-top:5px}
@@ -29,8 +29,8 @@ aside li button.link{margin:0}
 #pending li{align-items:start}
 main label{font-size:.925rem}
 main label input,main label select,main textarea{font-size:1rem;max-width:100%;min-width:0}
-main textarea{font-family:var(--sans);font-weight:400;color:inherit;resize:vertical;padding:10px;border:1px solid #a7b0b8;border-radius:3px}
-main select:focus-visible{outline:3px solid #447fb2}
+main textarea{font-family:var(--sans);font-weight:400;color:inherit;resize:vertical;padding:10px;border:1px solid #aab5b5;border-radius:3px}
+main select:focus-visible{outline:3px solid #287c80}
 .filters label{flex:1 1 120px;margin:20px 0}
 main #metrics{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--rule);padding:16px 0}
 #metrics span{padding-left:18px;display:flex;flex-direction:column;color:var(--slate);font-size:.9rem}
@@ -46,7 +46,7 @@ main #metrics{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px 
 .task .line strong{color:var(--ochre)}
 .task .line button{margin:0;min-height:41px;font-size:.9rem}
 .task .line button:first-of-type{padding:0 13px}
-.task .memo{padding:10px 13px;background:var(--wash);color:#465869;font-size:.9rem}
+.task .memo{padding:10px 13px;background:var(--wash);color:#4b6364;font-size:.9rem}
 #tasks>.empty{padding:24px 0;border-top:1px solid var(--rule)}
 summary{cursor:pointer;font-weight:580;min-height:44px;padding:10px 0}
 details{margin-top:16px;border-top:1px solid var(--rule);padding-top:8px}
