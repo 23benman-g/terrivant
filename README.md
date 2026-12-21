@@ -1,6 +1,6 @@
 # Terrivant
 
-Terrivant serves an East Bay project map, a trade partner directory, a source monitor and private subscriber workspaces on Vercel. Two public records are identified by agency reference. Only verified members or the authenticated owner receive the explorer bundle and full feed.
+Terrivant serves an East Bay project map, a trade partner directory, a source monitor and private subscriber workspaces on Vercel. Two public records are identified by agency reference. Only paid accounts and the authenticated owner receive the explorer bundle and full feed.
 
 ## Operations
 
@@ -50,6 +50,8 @@ Reports run locally in the browser. CSV and calendar downloads use the current f
 
 The homepage is at / and the city map is at /map. The old trade query at / still forwards to the map. Public sample files are separate from paid search results. To smoke-test, run npm test, check /api/health, and verify that an anonymous /api/work request returns only the two examples and that /api/invitations rejects anonymous access.
 
-The seven-day trial uses a verified email session and starts only on explicit request. It cannot renew automatically. Trial records use private conditional storage keyed by account ID, separate from Stripe. Free passkey profiles retain preview access. Confirm email delivery on the verified sender before opening registration.
+The seven-day trial uses a verified email session and starts only on explicit request. It cannot renew automatically. Trial records use private conditional storage keyed by account ID, separate from Stripe. Free passkey profiles retain preview access. Find Work, the map and opt-in alerts use the same ten selected trial projects in lib/trial.mjs, including the two public examples. A closed or replaced file leaves a vacancy. Map counts and stage totals include the rest of the catalog without disclosing individual files.
+
+The trial endpoint checks prior use by account and recognized mailbox aliases. It sets a signed 30-day browser cookie that survives logout. Existing sessions, sign-in and purchases are separate from trial eligibility. This discourages repeat trials but does not identify individuals across browsers. No blanket IP ban applies. Confirm email delivery on the verified sender before opening registration.
 
 STRIPE_ANNUAL_PRICE_ID optionally enables the annual choice alongside STRIPE_PRICE_ID. Verify the USD amount, billing period, automatic tax, webhook, customer portal and renewal behavior in a dedicated test environment before enabling billing. Retain configured price IDs while subscriptions use them. The owner sandbox does not grant access.

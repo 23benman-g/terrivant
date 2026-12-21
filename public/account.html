@@ -54,9 +54,13 @@
   <div id="notice" role="status" hidden></div>
   <div class="sections">
     <div>
+      <section id="entry" hidden>
+        <h2>Sign in with your work email</h2><p>We’ll email you a one-time link. After signing in, you can choose a seven-day trial of up to 10 projects.</p>
+        <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit">Send sign-in link</button></form>
+      </section>
       <section id="free" hidden>
-        <h2>Free Find Work profile</h2>
-        <p>Keep your Find Work preferences across devices that share your passkey. You can browse two project files, follow bid boards and search the directory for free.</p>
+        <h2>Free passkey profile</h2>
+        <p>Save your preferences and two free project files. Passkey profiles are separate from email accounts.</p>
         <div id="keys" hidden>
           <button type="button" id="register">Create a free profile</button>
           <button type="button" id="signin">Sign in with a passkey</button>
@@ -68,11 +72,6 @@
         <h2>Your Find Work profile</h2>
         <p>Set your preferences in Find Work. Sign in with the same passkey to pick up where you left off.</p>
         <a href="/find-work">Open Find Work</a>
-      </section>
-      <section id="entry" hidden>
-        <h2>Sign in with your work email</h2><p>Use a verified email for Professional and the seven-day trial. Free passkey profiles are separate.</p>
-        <p>We’ll send a one-time link.</p>
-        <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit">Send sign-in link</button></form>
       </section>
       <section>
         <h2>Daily bid alerts</h2>
@@ -102,13 +101,13 @@
       <p id="annual">Annual plan · $990 per year when available</p>
       <p id="access" role="status"></p>
       <label id="trial-notice" hidden><input type="checkbox" id="reminder" checked>Remind me by email one day before my trial ends.</label>
-      <button type="button" id="trial" hidden>Start seven free days</button>
+      <button type="button" id="trial" hidden>Start my 7-day trial</button>
       <label id="term" hidden>Billing interval<select id="interval"><option value="month">$99 monthly</option><option value="year">$990 annually</option></select></label>
       <a id="open" href="/app" hidden>Open workspace</a>
       <a id="team" href="/team" hidden>Team board and invitation code</a>
       <button id="checkout" hidden>Subscribe for $99/month</button>
       <button id="portal" hidden>Manage billing</button>
-      <a href="/map">View the free projects</a>
+      <a href="/map">Browse the map</a>
       <button id="session" hidden>Start a new sandbox checkout</button>
       <a id="sandbox" rel="noreferrer" target="_blank" hidden>Test Stripe Checkout in the sandbox</a>
     </aside>

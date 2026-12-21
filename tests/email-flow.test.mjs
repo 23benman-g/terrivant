@@ -35,7 +35,10 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  async function call(path,body,origin=site,host='terrivant.com'){
    const req=Object.assign(Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]),{url:path,method:body?'POST':'GET',
      headers:{host,cookie,origin,'content-type':'application/json','x-real-ip':'192.0.2.1'}})
-   const res={setHeader(k,v){if(k==='Set-Cookie')cookie=v.split(';')[0]},end(s){this.data=s?.startsWith('{')?JSON.parse(s):s}}
+   const res={setHeader(k,v){if(k==='Set-Cookie'){
+     const part=v.split(';')[0]
+     cookie=[...cookie.split('; ').filter(c=>c&&!c.startsWith(part.split('=')[0]+'=')),part].join('; ')
+   }},end(s){this.data=s?.startsWith('{')?JSON.parse(s):s}}
    await handler(req,res)
    return [res.statusCode,res.data]
  }
@@ -87,6 +90,12 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal(Date.parse((await account()).trialEnds),now+7*86400000)
  assert.equal(Array.from(rows.entries()).find(([key])=>key.startsWith('trial/'))[1].value.reminderEmail,email)
  assert.equal((await call('/api/trial-reminders'))[0],401)
+ assert.match(cookie,/__Host-tvtrial=/)
+ for(const path of ['feed','workspace','explorer-js','requests'])
+   assert.equal((await call('/api/'+path))[0],403,path)
+ assert.equal((await call('/api/explorer'))[0],303)
+ for(const path of ['shortlist','pursuit','flags'])
+   assert.equal((await call('/api/'+path,{owner,id:589}))[0],403,path)
  assert.equal(mail.length,3)
  const welcome=mail[2]
  assert.equal(welcome.subject,'Welcome to Terrivant — your 7-day trial')
@@ -107,6 +116,10 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  const run=()=>deliver({accounts:[{...pref(),unsubscribe:url.href}],now,mark:async(_,day)=>{pref().lastDay=day},
    records:[{id:'local',city:'Oakland',title:'Tile replacement',trade:'Tile',stage:'Planning',url:'https://example.invalid/project',
      checkedAt:new Date(now).toISOString(),changedAt:new Date(now-1000).toISOString()}]})
+ const limited=async trialRecords=>deliver({accounts:[{...pref(),unsubscribe:url.href,trial:true,trialRecords}],now,mark:async()=>true,
+   records:[{id:'private',city:'Oakland',title:'Private tile work',trade:'Tile',stage:'Planning',url:'https://example.invalid/locked',checkedAt:new Date(now).toISOString(),changedAt:new Date(now-1000).toISOString()}]})
+ assert.equal((await limited()).sent,0)
+ assert.equal((await limited([])).sent,0)
  assert.equal((await run()).sent,1)
  assert.ok(mail.at(-1).text.includes(site+'/find-work'))
  assert.equal((await run()).sent,0)
@@ -115,5 +128,18 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal(pref().enabled,true)
  assert.equal((await call(stop,{}))[0],200)
  assert.equal(pref().enabled,false)
+ assert.equal(mail.length,4)
+ assert.equal((await call('/api/logout',{}))[0],200)
+ assert.match(cookie,/__Host-tvtrial=/)
+ const {token}=await import('../lib/accounts.mjs')
+ const fresh=()=>token({id:'another-account',email:'new@example.invalid'}).split(';')[0]
+ cookie=cookie.split('; ').filter(c=>c.startsWith('__Host-tvtrial=')).concat(fresh()).join('; ')
+ const other=await account()
+ assert.equal(other.trialEligible,false)
+ assert.equal(other.trialBlocked,true)
+ assert.equal((await call('/api/trial',{...trial,owner:other.accountToken}))[0],409)
+ now+=30*86400000
+ cookie=cookie.split('; ')[0]+'; '+fresh()
+ assert.equal((await account()).trialEligible,true)
  assert.equal(mail.length,4)
 })

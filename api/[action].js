@@ -1,3 +1,4 @@
+import {trialLimit,trialWork,trialAlerts} from '../lib/trial.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
@@ -16,7 +17,7 @@ import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
 import { sourceCount } from '../lib/monitor.mjs'
 import { validProfile } from '../lib/profile.mjs'
-import { origin,legacyOrigin,requestOrigin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
+import { origin,legacyOrigin,requestOrigin,gateway,random,cookie,session,token,allowed,entitlement,recentTrial,canClaim,trialCookie,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
 export const config={api:{bodyParser:false}}
 const defaultProfile=()=>({name:'My workspace',company:'My company',trade:'General construction',role:'Estimator',digest:true,updates:true,eastBay:{saved:[],seen:[],pipe:{},notes:{},searches:[],due:{},pins:{},hidden:[]}})
 const timeZone='America/Los_Angeles'
@@ -33,7 +34,9 @@ async function digest(){
  if(!mailReady()||hour!=='07')return {configured:mailReady(),sent:0}
  const accounts=[]
  for(const a of await prefs()){
-  if(a.enabled&&a.email&&await allowed({id:a.id}))accounts.push({...a,unsubscribe:stopLink(a.id)})
+  if(!a.enabled||!a.email)continue
+  const {full,trial}=await entitlement({id:a.id})
+  if(full||trial)accounts.push({...a,trial,unsubscribe:stopLink(a.id)})
  }
  const mark=async(id,lastDay)=>{
   const key='alerts/'+id,r=await read(key)
@@ -41,9 +44,12 @@ async function digest(){
  }
  const doc=await reviewed(),watch=guardBoard(visible(await signals(),true,now),doc)
  const updates=reviewedAlerts(inventory(),doc,watch,now)
- const allowedQuotes=new Set(build(inventory(),doc,watch,true,now).rows.flatMap(r=>classify(r,now).quotes.map(q=>q.url)))
+ const rows=build(inventory(),doc,watch,true,now).rows
+ const allowedQuotes=new Set(rows.flatMap(r=>classify(r,now).quotes.map(q=>q.url)))
  const current=watch.records.filter(m=>!m.disputed&&!m.disposition&&(!m.invitation||allowedQuotes.has(m.url)))
- return deliver({accounts,now,records:[...current,...updates],mark})
+ const records=[...current,...updates],limited=trialAlerts(rows,records)
+ for(const a of accounts)if(a.trial)a.trialRecords=limited
+ return deliver({accounts,now,records,mark})
 }
 export default async function handler(req,res){
  const send=(code,value,type='application/json; charset=utf-8')=>{
@@ -71,28 +77,32 @@ export default async function handler(req,res){
   if(action==='layers'&&get){
    const trade=url.searchParams.get('trade')||''
    if(!short(trade))return err(422,'Invalid trade.')
-   return send(200,layers(inventory(),await reviewed(),Date.now(),trade,url.searchParams.get('exact')==='1'))
+   const [doc,scope]=await Promise.all([reviewed(),entitlement(user)])
+   return send(200,layers(inventory(),doc,Date.now(),trade,url.searchParams.get('exact')==='1',scope))
   }
   if(action==='work'&&get){
    const snap=inventory()
-   const [doc,rawWatch,full,prefs]=await Promise.all([reviewed(),signals(),allowed(user),user?read('finder/'+user.id):{}])
+   const [doc,rawWatch,{full,trial},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
    const watch=guardBoard(visible(rawWatch,true),doc)
-   const data=build(snap,doc,watch,full)
-   if(!full)data.regional=tradeCoverage(build(snap,doc,watch,true).rows)
+   const catalog=build(snap,doc,watch,true)
+   const data=full?catalog:trial?trialWork(catalog):build(snap,doc,watch,false)
+   if(!full)data.regional=tradeCoverage(catalog.rows)
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
     manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
   }
   if(action==='preview'&&get){
-   let feed,full=false
-   try{[feed,full]=await Promise.all([reviewed(),allowed(user)])}catch{feed=inventory().feed}
-   const data=preview(feed,full)
+   let feed,scope={}
+   try{[feed,scope]=await Promise.all([reviewed(),entitlement(user)])}catch{feed=inventory().feed}
+   const {full=false,trial=false}=scope
+   const data=preview(feed,full,trial)
    if(user){
     const existing=(await read((full?'workspace/':'finder/')+user.id)).value
     const list=full?existing?.profile?.eastBay?.saved:existing?.settings?.saved
     const selected=new Set((list||[]).map(String))
     data.saved=data.examples.filter(p=>selected.has(String(p.id))).map(p=>p.ref)
+    if(full)data.savedIds=[...selected]
     data.owner=mac('finder/'+user.id)
     if(!full){data.settings=existing?.settings;data.version=existing?.version||0}
    }
@@ -197,7 +207,11 @@ export default async function handler(req,res){
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
   if(action==='trial'&&post){
    return await beginTrial({user,body,read,write,db,send,err,auth:()=>equal(body?.owner,mac('finder/'+user.id)),
-     onStarted:trial=>waitUntil(sendWelcome(trial).catch(()=>console.warn('Trial welcome delivery failed')))})
+     claim:()=>canClaim(req,user,true),
+     onStarted:trial=>{
+      res.setHeader('Set-Cookie',trialCookie(trial.start))
+      waitUntil(sendWelcome(trial).catch(()=>console.warn('Trial welcome delivery failed')))
+     }})
   }
   if(action==='account'&&get){
    const sandbox=user?.owner&&process.env.TV_SANDBOX_CHECKOUT?JSON.parse(process.env.TV_SANDBOX_CHECKOUT):null
@@ -205,11 +219,22 @@ export default async function handler(req,res){
    const testURL=user?.owner&&link?.startsWith('https://buy.stripe.com/test_')?link:sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
    const [row,trial,prefs]=await Promise.all([user?.email?db('billing_get',{user_id:user.id}):null,user?.email?read('trial/'+user.id):{},user?read('alerts/'+user.id):{}])
    const profile=prefs.value,rights=access(row,trial.value)
-   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email?mac('finder/'+user.id):undefined,trialEligible:!!user?.email&&!rights.trialUsed&&!row?.subscription_id,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   const candidate=!!user?.email&&!rights.paid&&!rights.trialUsed&&!row?.subscription_id
+   const trialBlocked=candidate&&!await canClaim(req,user)
+   if(user?.email&&rights.trialEnds&&!recentTrial(req))res.setHeader('Set-Cookie',trialCookie(trial.value.start))
+   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email?mac('finder/'+user.id):undefined,trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
-  if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
-  if(!user||!await allowed(user))return err(user?403:401,'Professional access required.')
+  const scope=await entitlement(user)
+  if(action==='explorer'&&get&&!scope.full)return redirect(scope.trial?'/find-work?view=all&from=trial':'/account?access=1')
+  if(!scope.full&&!(scope.trial&&action==='alerts'&&post))return err(user?403:401,'Professional access required.')
+  if(action==='alerts'&&post){
+   if(!equal(body?.owner,mac('finder/'+user.id)))return err(403,'Reload your account before editing alerts.')
+   if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
+   const key='alerts/'+user.id,prev=await read(key)
+   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,lastDay:prev.value?.lastDay}
+   return await write(key,next,prev.revision)?send(200,{ok:true}):err(409,'Reload to save your changes.')
+  }
   if(['requests','pursuit'].includes(action)&&(get||post)){
    const available=async id=>{
     const snap=inventory(),doc=await reviewed()
@@ -235,13 +260,6 @@ export default async function handler(req,res){
    const next={...value,revision:value.revision+1,profile:value.profile,updatedAt:new Date().toISOString()}
    if(!await write(key,next,record.revision))return err(409,'Workspace updated in another window.')
    return send(200,{saved,revision:next.revision})
-  }
-  if(action==='alerts'&&post){
-   if(!equal(body?.owner,mac('finder/'+user.id)))return err(403,'Reload your account before editing alerts.')
-   if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
-   const key='alerts/'+user.id,prev=await read(key)
-   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,lastDay:prev.value?.lastDay}
-   return await write(key,next,prev.revision)?send(200,{ok:true}):err(409,'Reload to save your changes.')
   }
   if(action==='feed'&&get){
    const [doc,flags]=await Promise.all([reviewed(),read('flags/'+user.id)])

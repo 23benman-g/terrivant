@@ -293,3 +293,14 @@ article.firm{display:block}
  .workbar:not(.no-trade) #quick-city{grid-column:2/4}
  .workbar:not(.no-trade){grid-template-columns:calc(50% - 4px) minmax(0,1fr) auto}
 }
+
+/* Underlined place names link directly to the town on the map. */
+.lead .metaLine .town-link{color:var(--harbor-dark);font:500 14px/1.35 var(--sans);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#93baba;display:inline-flex;align-items:center;min-height:27px}
+.lead .metaLine .town-link:hover{text-decoration-color:currentColor}
+.lead .metaLine .stage{background:transparent;padding:0;border:0;color:var(--harbor-dark);font-weight:600}
+#results .lead .metaLine{display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px}
+#results .lead h2{margin-top:4px}
+.titlebar h1:focus{outline:none}
+.daily{border-left:none;padding-inline:0;background:transparent;border-bottom:1px solid var(--rule)}
+#briefing:empty{display:none}
+@media(max-width:640px){.lead .metaLine .town-link{min-height:34px}.daily{column-gap:16px}}

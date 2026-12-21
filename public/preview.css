@@ -358,8 +358,8 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 #geoLayers{margin-left:auto}
 .geo #liveMap{width:100%;height:clamp(220px,43dvh,550px);background:#edf4f4;isolation:isolate}
 .geo #liveMap.offline:after{content:'Basemap unavailable · use the area list';background:white;position:absolute;top:0;right:0;padding:4px;z-index:999;font:12px var(--sans)}
-#liveMap .geoPin{display:grid;place-items:center;border-radius:50%;color:white;background:#1a696c;border:2px solid white;font:600 14px var(--sans);box-shadow:0 1px 4px #142f3f44}
-#liveMap .geoPin.grouped{background:#24474c;outline:4px solid #73cdcd88}
+#liveMap .geoPin{display:grid;place-items:center;border-radius:3px;color:white;background:#1a696c;border:2px solid white;font:600 14px var(--sans);box-shadow:0 1px 4px #142f3f44}
+#liveMap .geoPin.grouped{background:#24474c;border-color:var(--sea-glass)}
 #locations button,#miniProject button{width:100%;color:#21595b;min-height:46px;justify-content:space-between;border-bottom:1px solid var(--rule);text-align:left}
 @media(max-width:730px){#geoButton{bottom:10px;right:10px;min-height:36px;padding:0 9px;font-size:13px}#map .legend{display:none}.geo .inside{padding:13px}.geo #radius input{width:100%}}
 .area-detail details{padding-block:12px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
@@ -373,3 +373,37 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 #pins .lockpin{box-shadow:0 1px 4px #15474718;border-radius:5px}
 #pins .lockpin:after{content:"";position:absolute;inset:-5px -2px}
 @media(max-width:380px){#fast-layers{justify-content:space-between;gap:5px}#fast-layers button{font-size:13px}}
+
+/* Names select a town. Counts open nearby groups. */
+#pins button.place{pointer-events:auto;transform:translateX(-50%);font:600 13px/18px var(--sans);color:#133f42;letter-spacing:0;cursor:pointer;background:transparent;padding:0;z-index:3}
+#pins .place:before{inset:-2px -4px}
+#pins .place:hover,#pins .place:focus-visible{color:#164f52;text-decoration:underline;text-underline-offset:2px}
+#pins .lockpin{border-radius:3px;min-height:32px}
+#pins .lockpin.available{background:#205c60;color:white;border-color:white}
+.heading .trade-entry[hidden]{display:none}
+.heading .trade-entry{border:0;border-radius:0;background:white;border-bottom:1px solid var(--rule);padding:7px 0 13px;margin:0}
+.local .trade-entry small{display:none}
+.local .trade-entry span:after{content:" →"}
+.local .title h1:focus{outline:none}
+.list .title{gap:10px}
+.title .areas{flex-shrink:0}
+.market{padding:5px 0 19px}
+.market h2{font:600 1rem/1.4 var(--sans);color:#203f42;margin:0 0 8px;letter-spacing:0}
+.market>div,.town-file{display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--carbon);padding:10px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
+.market strong{color:var(--harbor-dark);font-variant-numeric:tabular-nums}
+.town-file{padding:15px 0;text-decoration:none;overflow-wrap:anywhere;line-height:1.4}
+.town-file strong{display:block;color:#183f42;font-size:1rem;font-weight:600}
+.town-file small{display:block;color:#526669;font-size:.86rem;margin-top:4px}
+.town-file svg{color:var(--harbor)}
+.town-file:hover strong,.town-file:focus-visible strong{color:var(--harbor-dark);text-decoration:underline;text-underline-offset:3px}
+#results article.compact{padding:3px 0 18px;margin:0 0 13px}
+.compact .record{padding-right:47px}
+.compact .record .caption{margin-top:10px}
+.compact .record strong{line-height:1.32}
+.compact .save{right:0;top:7px;box-shadow:none;border:1px solid var(--rule)}
+.compact .agency{display:none}
+.trades>span{background:transparent;border-radius:0;padding:0;color:var(--harbor-dark)}
+.trades>span+span:before{content:"/";color:#769494;margin-right:7px}
+.locked{padding:16px;border-radius:0;text-decoration:none}
+.details .wide+.wide{margin-top:12px}
+@media(max-width:380px){#fast-layers button{font-size:12.5px}}

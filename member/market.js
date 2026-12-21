@@ -147,7 +147,7 @@ function drawRegion(){
      if(!used.some(o=>o[0]<r[2]&&o[1]<r[3]&&o[2]>r[0]&&o[3]>r[1])){place=cls;used.push(r);break}
     }
     const lit=g.members.some(c=>c.name===(active||jobs[sel]?.city));
-    return btn('cluster:'+i,'<span>'+g.count+'</span>'+(place?'<b class="'+place+'">'+esc(txt)+'</b>':''),'zone '+(grouped?'grouped ':'')+(lit?'lit':''),'data-group="'+i+'" aria-label="'+esc(title)+'" title="'+esc(title)+'"')
+    return btn('cluster:'+i,'<span>'+g.count+'</span>'+(place?'<b data-act="city:'+g.idx+'" class="'+place+'">'+esc(txt)+'</b>':''),'zone '+(grouped?'grouped ':'')+(lit?'lit':''),'data-group="'+i+'" aria-label="'+esc(title)+'" title="'+esc(title)+'"')
   }).join('');
  }
  // Keep labels clear of the view switcher and tools. A pin stays at its

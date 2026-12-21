@@ -43,3 +43,18 @@ body>header:has(#actions.simple-nav) #searchbox{min-width:0}
 .simple-nav .menu-list{box-shadow:0 12px 24px #13393612}
 .skip-main{position:fixed;left:8px;top:8px;z-index:500;padding:12px;background:white;color:#205c60;transform:translateY(-170%)}.skip-main:focus{transform:none}
 @media(max-width:780px){body>header .simple-nav .menu-list a{min-height:46px}input:not([type=checkbox]),textarea,select{font-size:16px}}
+
+/* Shared text and controls across the public pages. */
+body>header .simple-nav .menu-list{border-radius:3px;box-shadow:0 6px 18px #163c4014;padding:6px}
+body>header .simple-nav .menu-list a{border-radius:0}
+body>header .simple-nav .menu-list a[aria-current]{box-shadow:inset 2px 0 var(--harbor)}
+body>header .simple-nav .menu-list a[aria-current]:after{display:none}
+body :is(button,a,select,summary){touch-action:manipulation}
+body :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--harbor-dark);outline-offset:3px}
+body :is(input,textarea,select):not([type=checkbox]):not([type=radio]),body dialog,body :is(button,.solid,.bordered,.cta):not(.place){border-radius:3px}
+body dialog[open]{animation:none}
+body [hidden]{display:none!important}
+body :is(button,a,summary){-webkit-tap-highlight-color:rgba(40,124,128,.10)}
+@media(max-width:780px){body :is(input,textarea,select):not([type=checkbox]):not([type=radio]){font-size:16px}}
+@media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{transition:none!important;scroll-behavior:auto!important}}
+#toast{pointer-events:none}

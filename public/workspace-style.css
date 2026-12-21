@@ -130,7 +130,7 @@ aside .ssearch,aside .nav.ssearch.add,aside .userline small,aside .nav .count{co
 .publicMode .researchCard .researchFoot button:last-child{color:#30686a;font-weight:580}
 .publicMode .researchCard .researchFoot button:last-child:hover{text-decoration:underline;text-underline-offset:4px}
 .publicMode .researchCard .researchFoot button:last-child:after{content:'›';font:500 19px/1 var(--sans);color:var(--clay)}
-.publicMode #map .pins button.zone:is(.grouped,:not(.lit),.lit){background:#244a4b;color:white;border:2px solid white;border-radius:50%;min-width:34px;height:34px;padding:0 4px;box-shadow:0 2px 6px #18323347;font-size:13px}
+.publicMode #map .pins button.zone:is(.grouped,:not(.lit),.lit){background:#244a4b;color:white;border:2px solid white;border-radius:3px;min-width:34px;height:34px;padding:0 4px;box-shadow:0 2px 6px #18323347;font-size:13px}
 .publicMode #map .pins button.zone:is(.lit,:hover,:focus-visible){background:#287c80;box-shadow:0 0 0 5px #5ab8bc38,0 2px 6px #1d333442}
 .publicMode #map .pins .zone b{color:#1c3b3d;font-weight:650}
 .publicMode .reach .touch a{background:#eff5f5;color:#285f61;padding:9px 11px;border-radius:3px;min-height:42px;overflow-wrap:anywhere;max-width:100%}
@@ -321,3 +321,11 @@ aside .ssearch,aside .nav.ssearch.add,aside .userline small,aside .nav .count{co
 #app .mast{border-bottom:1px solid var(--rule)}
 #app .pinfo>h2,#app .companytitle h2{font-size:clamp(1.4rem,2.1vw,2rem);line-height:1.17}
 #app .cards .researchCard h3{font-family:var(--sans);font-weight:600;letter-spacing:-.015em}
+/* A map label selects its town even when its pin covers several communities. */
+.publicMode #map .pins .zone b{pointer-events:auto;cursor:pointer;color:#183f42;line-height:19px}
+.publicMode #map .pins .zone b:hover{text-decoration:underline;text-underline-offset:2px}
+.publicMode #map .pins button.zone,.publicMode #map .pins button.zone.grouped:not(.lit):not(:hover){border-radius:3px}
+.publicMode :is(.btn,.chip,.tag,.badge,.lens,.kindTile,.block,.evidenceBox,.follow,.card,.pill,.healthHead,.advice,.agency,.popover,.tile){border-radius:3px}
+.publicMode :is(button,a,select,summary){touch-action:manipulation}
+.publicMode button:focus-visible,.publicMode a:focus-visible{outline:2px solid var(--harbor-dark);outline-offset:3px}
+@media(max-width:780px){.publicMode :is(input,textarea,select):not([type=checkbox]):not([type=radio]){font-size:16px}}

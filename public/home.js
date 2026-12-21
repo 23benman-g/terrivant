@@ -1,7 +1,7 @@
 (()=>{
  const $=id=>document.getElementById(id)
  const params=new URLSearchParams(location.search)
- if(params.has('trade')){location.replace('/map'+location.search);return}
+ if(params.has('trade')||params.has('city')||params.has('layer')){location.replace('/map'+location.search);return}
  const read=async path=>{
   const r=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!r.ok)throw Error()
@@ -20,7 +20,7 @@
   $('snapshot').hidden=false
  }).catch(()=>{})
  read('preview').then(d=>{
-  const cards=d.examples.map(r=>{
+  const cards=d.examples.slice(0,2).map(r=>{
    const a=document.createElement('a')
    a.href='/find-work?'+new URLSearchParams({view:'all',project:r.id})
    for(const [tag,label] of [['small',r.city+' · '+r.ref],['strong',r.name],['span','Open project →']]){
@@ -32,11 +32,16 @@
  }).catch(()=>{})
  read('account').then(a=>{
   if(a.member){
-   $('availability').textContent='You already have access.'
-   $('offer').href='/find-work?view=brief';$('offer').textContent='Open today’s brief →'
-  }else if(a.mail&&!a.passkey&&!a.trialUsed){
-   $('availability').textContent='Try seven days with a verified email. No card or automatic renewal.'
+   $('availability').textContent=a.trialEnds?'Your seven-day trial includes up to '+(a.trialLimit||10)+' projects.':'Your Professional access is active.'
+   $('offer').href=a.trialEnds?'/find-work?view=all&from=trial':'/find-work?view=brief'
+   $('offer').textContent=a.trialEnds?'View trial projects →':'Open today’s brief →'
+   if(a.trialEnds)$('trade').closest('form').parentElement.querySelector('.fine').textContent='7-day trial · Up to '+(a.trialLimit||10)+' projects'
+  }else if(a.mail&&!a.passkey&&!a.trialUsed&&!a.trialBlocked){
+   $('availability').textContent='Explore up to '+(a.trialLimit||10)+' projects for seven days. No card or automatic renewal.'
    $('offer').textContent='Explore the free trial →'
+   $('offer').href=a.trialEligible?'/account#professional':'/account#entry'
+  }else if(a.trialBlocked||a.trialUsed){
+   $('availability').textContent='Trial already used. Sign in to your original account or review Professional.'
   }else if(a.billing)$('availability').textContent='Sign in with a work email to see your options.'
  }).catch(()=>{})
 })()

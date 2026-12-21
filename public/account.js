@@ -44,6 +44,12 @@ async function init(){
  $('profile').hidden=!a.passkey
  $('team').hidden=!signed
  $('identity').textContent=a.passkey?'Signed in with your free passkey.':a.owner?'Signed in as the Terrivant owner.':a.email?'Signed in as '+a.email:'You’re viewing the free preview.'
+ if(a.trialEligible||a.trialEnds){
+  const link=document.createElement('a')
+  link.href=a.trialEnds?'/find-work?view=all&from=trial':'#professional'
+  link.textContent=a.trialEnds?'View trial projects →':'Review the 7-day trial →'
+  $('identity').append(document.createElement('br'),link)
+ }
  $('entry').hidden=signed||!a.mail
  $('owner').hidden=signed
  $('logout').hidden=!signed
@@ -55,12 +61,25 @@ async function init(){
  $('access').textContent=a.member?'Your workspace is available.':!a.billing?'New subscriptions are not available yet. The free preview has no time limit.':a.email?'Renews monthly until you cancel. Manage or cancel through Stripe.':'Sign in with your work email to subscribe.'
  if(a.testURL&&a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
  const trial=!!a.trialEligible&&!a.paid
+ const selection='Up to '+(a.trialLimit||10)+' selected projects'
+ if(a.trialEnds){
+  $('open').href='/find-work?view=all&from=trial'
+  $('open').textContent='View trial projects →'
+ }
+ if(a.trialBlocked)$('access').textContent='A trial was already used with this mailbox or recently on this browser. You can still sign in to the original account.'
+ if(a.trialUsed&&!a.paid&&!a.trialEnds)$('access').textContent='Your trial has ended. You can still browse the two free projects.'+(a.billing?'':' Paid signups aren’t open yet.')
  $('trial').hidden=!trial
  $('trial-notice').hidden=!trial
- if(trial)$('access').textContent='Try Professional for seven days. No card needed. Access ends automatically.'
- if(a.trialEnds)$('access').textContent='Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':' Paid signups aren’t open yet.')
+ if(trial)$('access').textContent=selection+' for seven days. No card or automatic renewal. One trial per mailbox and one per browser every 30 days.'
+ if(a.trialEnds)$('access').textContent=selection+'. Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':' Paid signups aren’t open yet.')
  if(a.passkey&&a.mail)$('access').textContent='To try Professional, sign out and use your work email.'
- if(!signed&&a.mail)$('access').textContent='Sign in with your work email for a seven-day trial. No card needed.'
+ if(!signed&&a.mail){
+  $('access').textContent=selection+' for seven days. No card needed. '
+  const link=document.createElement('a')
+  link.href='#entry';link.textContent='Sign in with email →'
+  link.onclick=()=>requestAnimationFrame(()=>$('email').focus())
+  $('access').append(link)
+ }
  $('checkout').hidden=!(a.billing&&a.email&&!a.paid)
  $('term').hidden=$('checkout').hidden||!a.annual
  $('annual').textContent=a.annual?'Annual plan · $990 per year · Save $198':'Annual plan · $990 per year when available'
@@ -70,7 +89,7 @@ async function init(){
  canEmail=Boolean(a.member&&a.mail&&a.email)
  $('consent').hidden=!canEmail
  $('enabled').checked=!!a.alerts?.enabled
- $('delivery').textContent=canEmail?'Unsubscribe at any time. Your address is used only for alerts you request and account messages.':!a.mail?'Email delivery is unavailable. Your saved filter will still work here.':'Daily email is available to Professional members with a verified email address.'
+ $('delivery').textContent=a.trialEnds&&canEmail?'During your trial, alerts cover only your selected trial projects. You can unsubscribe at any time.':canEmail?'Unsubscribe at any time. Your address is used only for alerts you request and account messages.':!a.mail?'Email delivery is unavailable. Your saved filter will still work here.':'Daily email is available to Professional members with a verified email address.'
  $('save').textContent=canEmail?'Save alert preferences':'Save on this device'
  const [{records},layers]=await Promise.all([call('signals').catch(()=>({records:[]})),call('layers').catch(()=>({}))])
  let saved=a.alerts
@@ -95,6 +114,7 @@ async function init(){
  }
  $('enabled').onchange=preview
  preview()
+ if(['#filters','#professional','#entry'].includes(location.hash)&&scrollY<10)document.querySelector(location.hash).scrollIntoView({block:'start'})
 }
 $('filters').onsubmit=e=>{
  e.preventDefault()
