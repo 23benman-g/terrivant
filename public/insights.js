@@ -5,6 +5,8 @@ export function contactType(c){
  if(c.historic||!c.source)return ''
  if(c.portalOnly)return c.noticeOnly?'District instructions only':'Official portal only'
  if(!(c.email||c.phone))return ''
+ if(c.programReferral)return 'Referral only'
+ if(c.reportContact)return 'Report contact'
  if(c.agencyReview)return 'Planning contact'
  if(!c.person||!/^[\p{L}][\p{L}.'’\-]+\s+[\p{L}]/u.test(c.person)||
   /department|office|outreach|estimating|general|contact|purchasing|questions|bids? desk/i.test(c.person))return c.office?'Office referral':'Published contact'
@@ -39,7 +41,7 @@ export function firmLeads(r,firm){
 }
 export function bestContact(r){
  if(r.bids.some(b=>b.restrictedContact))return
- const score=c=>(contactType(c)==='Project lead'?50:contactType(c)==='Company lead'?20:c.projectNamed?15:c.office?0:5)+
+ const score=c=>c.programReferral?-10:c.reportContact?-5:(contactType(c)==='Project lead'?50:contactType(c)==='Company lead'?20:c.projectNamed?15:c.office?0:5)+
   (r.requests.some(f=>f.source===c.source||f.person&&f.person===c.person)?30:0)+(c.person?2:0)
  return r.contacts.filter(c=>!c.portalOnly&&contactType(c)).sort((a,b)=>score(b)-score(a))[0]
 }

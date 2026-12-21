@@ -102,6 +102,7 @@ export const cityMatch=(r,city)=>!city||r.city.split(/\s*[/,;|]\s*/).includes(ci
 export function rank(r,p={},now=Date.now()){
  const direct=!!p.trade&&r.trades.includes(p.trade),inferred=!!p.trade&&!direct&&r.suggested.includes(p.trade)
  const contact=r.contacts.some(c=>!c.historic&&(c.email||c.phone||r.package&&c.person&&c.contactSource))
+ const referralOnly=contact&&r.contacts.some(c=>!c.historic&&c.programReferral)&&!r.contacts.some(c=>!c.historic&&!c.programReferral&&(c.email||c.phone))
  const recent=r.changes.some(c=>current(c.at,now))
  const active=r.status==='open',prime=r.status==='prime',pack=['scheduled','package'].includes(r.status)
  const restricted=['restricted','qualification'].includes(r.status)
@@ -114,7 +115,7 @@ export function rank(r,p={},now=Date.now()){
  if(city)add(p.city?'In your area':'East Bay',p.city?15:10)
  if(sector)add(p.sector?'Project type match':'Any project type',p.sector?10:5)
  add(r.quotes?.length?'Trade cutoff':pack?'Published trade package':active?'Open bid':prime?'Prime schedule':restricted?'Eligibility to check':r.early?'Early stage':'Project lead',r.quotes?.length||active||pack?20:prime?17:restricted?10:r.early?12:terminal?0:5)
- if(contact)add('Published contact',10)
+ if(contact&&!referralOnly)add('Published contact',10)
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
@@ -126,9 +127,10 @@ export function rank(r,p={},now=Date.now()){
   prime?'Ask the prime for trade plans and an earlier quote cutoff.':
   restricted?'Check prequalification and attendance rules first.':
   active?'Read addenda and confirm the quote cutoff with each prime.':
+  referralOnly?'Ask for the current project team and confirm who handles contractor inquiries.':
   r.early?'Confirm the next hearing and ask who is handling preconstruction.':
   contact?'Check the project team and ask for the current bid schedule.':'Check the source for the current project contact.')
- return {...r,score:points.reduce((s,x)=>s+x[1],0),points,direct,inferred,contact,recent,terminal,due,nextStep,
+ return {...r,score:points.reduce((s,x)=>s+x[1],0),points,direct,inferred,contact,referralOnly,recent,terminal,due,nextStep,
   match:city&&sector&&(!p.trade||direct||(!p.exact&&inferred))}
 }
 export function csvCell(s){

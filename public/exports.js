@@ -21,9 +21,11 @@ const contact=r=>{
  if(request)return {...request,name:combine([request.person,request.name])}
  const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
  if(inquiry)return {...inquiry.contact,source:inquiry.contact.source||inquiry.source}
- return r.contacts.find(c=>!c.historic&&(c.phone||c.email))
+ const routes=r.contacts.filter(c=>!c.historic&&(c.phone||c.email))
+ return routes.find(c=>!c.programReferral&&!c.reportContact)||routes[0]
 }
-const describe=c=>c?combine([c.name,c.role,c.projectNamed?'Named in project record':c.contractor&&c.office?'Company contact':'',c.phone,c.email]):''
+const contactRole=c=>c?.programReferral||c?.reportContact?combine([contactType(c),c.role]):c?.role
+const describe=c=>c?combine([c.name,contactRole(c),c.projectNamed?'Named in project record':c.contractor&&c.office?'Company contact':'',c.phone,c.email]):''
 const team=r=>r.firms.map(f=>combine([f.name,f.person,f.role,f.historic?'Historical':'',f.asOf,url(f.source)])).join(' | ')
 const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
 export function csv(rows,now){
@@ -34,7 +36,7 @@ export function csv(rows,now){
   return [datePT(now),r.name,r.city,r.address,r.ref,r.type,r.stage,label(r),r.score,
    r.points.map(([reason,n])=>reason+' ('+n+')').join(' | '),match(r),
    r.clues.map(x=>combine([x.trade,x.term,url(x.source)])).join(' | '),
-   r.nextStep,dates,c?.name,c?.role,c?.phone,c?.email,url(c?.contactSource||c?.source),team(r),
+   r.nextStep,dates,c?.name,contactRole(c),c?.phone,c?.email,url(c?.contactSource||c?.source),team(r),
    r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
    r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | '),
    (r.quotes||[]).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),

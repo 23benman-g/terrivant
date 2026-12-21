@@ -49,3 +49,22 @@ export function packageDraft(r,trade='',now=Date.now()){
  }
  return {firm,subject,body,links}
 }
+
+// A directory or report contact can route a question, not receive pricing.
+// Build a local draft only for a channel in this exact visible record.
+export function referralDraft(r,c){
+ if(!r?.contacts?.includes(c)||r.signal||r.terminal||!r.name||!r.city||
+    r.bids.some(b=>b.restrictedContact)||r.contacts.some(p=>!p.historic&&p.portalOnly)||
+    !c.fieldReview||c.historic||c.portalOnly||!(c.programReferral||c.reportContact)||
+    !c.source?.startsWith('https://')||c.programReferral&&!c.contactSource?.startsWith('https://')||
+    c.matchAddress&&c.matchAddress!==r.address||!(c.phone||simpleEmail.test(c.email||'')))return
+ const job=[r.name,r.city,r.ref].map(singleLine).filter(Boolean).join(' · ')
+ const subject='Project contact for '+job
+ const address=singleLine(r.address)
+ const body=['Hello'+(c.person&&!c.sharedRoute?' '+singleLine(c.person):'')+',',
+   'I’m looking for the current team for '+job+(address?' at '+address:'')+'.',
+   'Could you point me to the person handling this project or the public project page? If there is a separate process for contractor inquiries, where can I find the instructions?',
+   'Thank you.'].join('\r\n\r\n')
+ const mailto=simpleEmail.test(c.email||'')?'mailto:'+c.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):''
+ return {subject,body,mailto}
+}
