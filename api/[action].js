@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
 import {inbox} from '../lib/inbox.mjs'
@@ -158,15 +157,6 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
-  // One requested inbox preview with a fixed destination and expiring nonce.
-  if(action==='welcome-preview'&&post){
-   const proof=createHash('sha256').update(raw).digest('hex')
-   if(process.env.VERCEL_ENV!=='production'||Date.now()>=1797874840000||!equal(proof,'db165d0e8149965d52dc505cfb76b8d38ff2c02a040381fc6567507a07d78984'))return err(403,'Unavailable.')
-   const start=Date.now(),{trialEnds}=access(null,{start},start)
-   if(!await write('delivery-test/'+proof,{at:start}))return err(409,'Already requested.')
-   await sendWelcome({user:{id:proof,email:body.email},start,trialEnds,sample:true})
-   return send(200,{sent:1})
-  }
   if(action==='invitations'&&(get||post)){
    if(raw?.length>12000)return err(413,'Invitation too long.')
    if(!body||typeof body!=='object')return err(422,'Invalid invitation.')
