@@ -115,12 +115,58 @@ test('daily brief links preserve a recipient’s city and trade and quote notice
 
 test('long scopes end at a word boundary in both versions of the daily email',async t=>{
  const h=setup(t)
- const summary='Electrical service upgrades. '.repeat(10)
+ const summary='Electrical service upgrades and '.repeat(10)
  const result=await h.run({records:[{...item,summary}]})
  assert.equal(result.sent,1)
  const {text,html}=h.calls[0].data
  for(const message of [text,html]){
-   assert.ok(message.includes('Electrical service…'))
+   assert.ok(message.includes('upgrades and…'))
    assert.ok(!message.includes('Electrical service upgrad…'))
  }
+})
+
+test('coastal brief uses Pacific dates, calendar labels and directly linked notices',async t=>{
+ const h=setup(t)
+ const records=[{...item,id:'soon',deadline:'2026-12-21T07:45:00Z'},{...item,id:'next',deadline:'2026-12-21T18:00:00Z'}]
+ await h.run({records})
+ const {html,text}=h.calls[0].data
+ assert.match(html,/mail-logo\.png/)
+ assert.match(html,/2 listings · 1 due today · 1 due tomorrow/)
+ assert.match(html,/Today, Dec 20 · 11:45 PM PST/)
+ assert.match(html,/Tomorrow, Dec 21 · 10:00 AM PST/)
+ assert.match(html,/December 20, 2026/)
+ assert.equal(html.match(/View original notice/g).length,2)
+ assert.match(html,/city=Oakland&amp;trade=Electrical/)
+ assert.match(html,/&amp;sig=signed/)
+ assert.match(text,/Dec 20, 2026, 11:45 PM PST/)
+ assert.ok(Buffer.byteLength(html)<95000)
+})
+
+test('planning and date-only notices do not imply a timed cutoff',async t=>{
+ const h=setup(t)
+ await h.run({records:[{...item,stage:'Planning',deadline:'',previousDeadline:'',listedDate:'2027-01-08'}]})
+ const {html}=h.calls[0].data
+ assert.match(html,/2027-01-08 · Confirm time/)
+ assert.doesNotMatch(html,/Due today|Due tomorrow|PST/)
+})
+
+test('long descriptions prefer a complete sentence and preserve the leading eligibility warning',async t=>{
+ const h=setup(t)
+ const first='Participation is limited to eligible contractors. Read all required bid documents.'
+ await h.run({records:[{...item,eligibility:first,summary:'Verify details with the original agency '.repeat(6)}]})
+ for(const part of ['html','text']){
+   assert.ok(h.calls[0].data[part].includes(first))
+   assert.ok(!h.calls[0].data[part].includes('Verify details'))
+ }
+})
+
+test('the requested preview uses the daily layout without claiming a subscription',async t=>{
+ const h=setup(t)
+ await h.run({accounts:[{...acct,sample:true}]})
+ const msg=h.calls[0].data
+ assert.match(msg.subject,/^\[Test\]/)
+ assert.match(msg.html,/mail-logo\.png/)
+ assert.match(msg.html,/Your alert settings have not changed/)
+ assert.doesNotMatch(msg.text+msg.html,/Unsubscribe|you enabled daily alerts/)
+ assert.equal(msg.headers,undefined)
 })
