@@ -1,3 +1,4 @@
+import {inbox} from '../lib/inbox.mjs'
 import {classify} from '../public/rank.js'
 import {desk,pursuits} from '../lib/desk.mjs'
 import {boardLinks} from '../lib/channel.mjs'
@@ -153,6 +154,11 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(action==='invitations'&&(get||post)){
+   if(raw?.length>12000)return err(413,'Invitation too long.')
+   if(!body||typeof body!=='object')return err(422,'Invalid invitation.')
+   return await inbox({user,body,get,read,write,send,err,auth:()=>equal(get?req.headers['x-invitation-owner']:body.owner,mac('finder/'+user.id))})
+  }
   if(action==='passkey'&&post)return await passkey({req,res,user,body,read,write,mac,send,err})
   if(action==='finder'&&post){
    if(!user||!equal(body.owner,mac('finder/'+user.id)))return err(403,'Sign-in changed.')

@@ -1,5 +1,6 @@
 import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
 import {rank,classify,names,current,datePT,day} from './rank.js'
+import {suggest} from './invitation.js'
 import {report} from './exports.js'
 
 const $=id=>document.getElementById(id)
@@ -97,7 +98,7 @@ const bookPerson=c=>!!(c.contractor&&c.bluebook&&c.person&&!c.historic)
 function filterRows(){
  const f=$('filter').value,term=$('query').value.trim().toLowerCase()
  const tests={planning:r=>r.early,award:r=>r.status==='award',building:r=>r.stage==='Construction',bidcontacts:r=>r.bids.some(b=>b.source&&(b.contact?.email||b.contact?.phone)),recent:r=>r.recent,fresh:r=>!r.terminal&&r.changes.some(h=>current(h.at,now,1)),walks:r=>!r.terminal&&r.events.some(e=>/visit/i.test(e.label)&&Date.parse(e.date)<=now+7*day),private:r=>!r.terminal&&/^(Commercial|Multifamily|Mixed-use|Retail|Healthcare|Hospitality|Office|Industrial)$/i.test(r.type),archive:r=>r.terminal,packages:r=>r.requests.length||r.stage==='Sub-bids only'||['scheduled','package'].includes(r.status),week:r=>!r.terminal&&r.events.some(e=>Date.parse(e.date)<=now+7*day),tracking:r=>tracking()[r.id],listing:r=>r.status==='listing',quotes:r=>r.quotes.length,requests:r=>r.requests.length,bidders:r=>r.firms.some(f=>f.role==='Bidder'),leads:r=>r.contacts.some(keyPerson),saved:r=>r.saved,open:r=>r.status==='open',bids:bid,gc:r=>r.status==='prime',contractors:r=>r.contacts.some(c=>c.contractor&&!c.historic),bluebook:r=>r.contacts.some(c=>c.bluebook&&!c.historic),bluepeople:r=>r.contacts.some(bookPerson),pastfirms:r=>r.contacts.some(c=>c.contractor&&c.historic),contact:r=>r.contact,direct:r=>p.trade?r.direct:r.trades.length,watch:followed,upcoming:r=>Date.parse(r.due)<=now+14*day}
- const order={fit:byFit,due:(a,b)=>byDue(a,b)||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
+ const order={fit:byFit,due:(a,b)=>(f==='quotes'?Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date):byDue(a,b))||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
  return rows.filter(r=>{
   if(view==='all'&&r.terminal&&!term&&!f)return false
   if(view==='saved'&&!r.saved&&!tracking()[r.id])return false
@@ -131,14 +132,19 @@ function leadCard(r){
  return '<article class="lead"><div class="subject"><div class="metaLine"><span class="stage">'+esc(label)+'</span>'+tags(details)+'</div><h2>'+action('detail',r.name,r.id)+'</h2>'+
  '<div class="who">'+(r.contact?action('contact','Contacts',r.id,'under'):'')+
  '<span>'+tags([item?r.city:'',reason])+'</span></div></div>'+
- '<div class="timing">'+(e?'<small>'+esc(e.label)+'</small>'+action('timing',when(e.date),r.id,'when'):date?'<small>Time unconfirmed</small>'+action('timing',date,r.id,'when'):'<small>'+esc(r.status==='stale'?'Check with issuer':'No confirmed deadline')+'</small>')+
+ '<div class="timing">'+(r.quotes.length?r.quotes.map(q=>'<small>'+esc(q.label)+'</small>'+action('requests',when(q.date),r.id,'when')).join(''):e?'<small>'+esc(e.label)+'</small>'+action('timing',when(e.date),r.id,'when'):date?'<small>Time unconfirmed</small>'+action('timing',date,r.id,'when'):'<small>'+esc(r.status==='stale'?'Check with issuer':'No confirmed deadline')+'</small>')+
  (r.follow?'<small>Follow up '+esc(r.follow)+'</small>':'')+'</div>'+
  action('save',r.saved?'Saved ✓':'Save',r.id,'save','aria-pressed="'+r.saved+'" aria-label="'+(r.saved?'Remove from saved':'Save')+' · '+esc(r.name)+'"')+'</article>'
 }
 let calendarMonth='',chosenDay=''
 function calendar(){
  const entries=agenda(results,now)
+ if(view==='saved'){
+  for(const q of matchedInvites().filter(upcoming))entries.push({day:q.date,time:q.deadline,label:'Private · '+q.company,r:{name:q.project,id:q.id,privateInvite:true}})
+  entries.sort((a,b)=>a.day.localeCompare(b.day)||(Date.parse(a.time)||0)-(Date.parse(b.time)||0))
+ }
  const currentDay=datePT(now)
+ if(!calendarMonth&&view==='saved'&&!entries.some(e=>e.day.startsWith(currentDay.slice(0,7))))calendarMonth=entries.find(e=>e.day>currentDay)?.day.slice(0,7)||''
  const month=calendarMonth||currentDay.slice(0,7)
  const first=new Date(month+'-01T12:00Z')
  const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
@@ -153,7 +159,7 @@ function calendar(){
  }).join('')
  const filtered=entries.filter(e=>chosenDay?e.day===chosenDay:e.day.startsWith(month))
  const label=first.toLocaleString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
- const list=filtered.map(e=>'<div class="appointment"><small>'+esc(e.time?when(e.time):short(e.day+'T12:00Z'))+'</small><div>'+esc(e.label)+'<br>'+action('detail',e.r.name,e.r.id,'under')+'</div></div>').join('')
+ const list=filtered.map(e=>'<div class="appointment"><small>'+esc(e.time?when(e.time):short(e.day+'T12:00Z'))+'</small><div>'+esc(e.label)+'<br>'+action(e.r.privateInvite?'edit-invite':'detail',e.r.name,e.r.id,'under')+'</div></div>').join('')
  return '<section class="calendar"><div class="month"><div class="pair">'+action('month','‹','-1','','aria-label="Previous month"')+'<strong>'+esc(label)+'</strong>'+action('month','›','1','','aria-label="Next month"')+'</div><div class="dates">'+[...'SMTWTFS'].map(t=>'<small>'+t+'</small>').join('')+'<span></span>'.repeat(first.getUTCDay())+cells+'</div></div><div class="diary"><div class="pair"><strong>'+filtered.length+' scheduled · PT</strong>'+action('month',chosenDay?'Show month':'Today',chosenDay?'all':'0','under')+'</div>'+(list||'<p>No confirmed dates in this selection.</p>')+'</div></section>'
 }
 function performanceLine(){
@@ -205,6 +211,7 @@ function changeText(h){
  if(h.type==='removed')return 'Left the source board · check the issuer'
  if(h.type==='new')return 'New board listing'
  if(h.after?.disposition)return 'Issuer status · '+h.after.disposition
+ if(h.fields?.includes('tradeRequests'))return 'Trade invitation changed · check current quote times'
  if(h.fields?.includes('addenda'))return h.after?.addenda?'Addenda · '+h.after.addenda:'Addenda changed · recheck notice'
  if(h.fields?.includes('listedDate'))return 'Listed date changed · '+(h.after?.listedDate||'Confirm date')
  if(h.fields?.includes('deadline'))return 'Deadline changed · '+(h.before.deadline?when(h.before.deadline):'Undated')+' → '+(h.after.deadline?when(h.after.deadline):'Recheck date')
@@ -218,7 +225,7 @@ function changes(){
   const r=idx.get(h.project)
   if(r||(!get(h.project)&&(!p.city&&!p.trade&&!p.sector||browseAll)&&(!h.title||h.title.toLowerCase().includes($('query').value.toLowerCase()))))items.push({...h,r})
  }
- return items.filter(h=>f==='new'?Date.parse(h.at)>p.reviewedAt:f==='saved'?h.r&&(h.r.saved||tracking()[h.r.id]||followed(h.r)):f==='deadline'?h.fields?.some(x=>['deadline','listedDate','walk'].includes(x)):f==='addenda'?h.fields?.includes('addenda'):f==='result'?!!(h.after?.disposition||['award','cancelled','results'].includes(h.r?.status)):true)
+ return items.filter(h=>f==='new'?Date.parse(h.at)>p.reviewedAt:f==='saved'?h.r&&(h.r.saved||tracking()[h.r.id]||followed(h.r)):f==='deadline'?h.fields?.some(x=>['deadline','listedDate','walk','tradeRequests','questions'].includes(x)):f==='addenda'?h.fields?.includes('addenda'):f==='result'?!!(h.after?.disposition||['award','cancelled','results'].includes(h.r?.status)):true)
  .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(h=>'<div class="line"><small>'+when(h.at)+(h.stale?' · Recheck source':'')+'</small><strong>'+esc(changeText(h))+'</strong><p>'+
  (h.r?action('detail',h.r.name,h.r.id,'under'):esc(h.title))+'</p>'+src(h.url||h.r?.source)+'</div>')
 }
@@ -263,7 +270,8 @@ function render(){
  }[view]
  const summary=stages.map(stage=>[stage,rows.filter(r=>tracking()[r.id]?.stage===stage).length]).filter(x=>x[1])
  $('briefing').innerHTML=(view==='brief'?intro:intro?'<p class="muted">'+intro+'</p>':'')+
-  (view==='saved'?(summary.length?performanceLine():'')+(results.length?calendar():''):'')+
+  (view==='saved'?privatePanel()+(summary.length?performanceLine():'')+(results.length||matchedInvites().some(upcoming)?calendar():''):'')+
+  (f==='quotes'&&results.length?'<div class="pair"><strong>'+results.reduce((n,r)=>n+r.quotes.length,0)+' upcoming trade cutoffs · Pacific time</strong>'+action('quote-ics','Download quote dates (.ics)','','bordered')+'</div>':'')+
   (view==='reports'?calendar():'')+
   (view==='all'&&!f&&!$('query').value?'<div class="daily">'+action('narrow','Trade deadlines','quotes','under')+action('narrow','Quote requests','requests','under')+action('narrow','Commercial & multifamily','private','under')+action('tab','Early leads','early','under')+'</div>':'')+
   (view==='saved'&&summary.length?'<div class="daily">'+summary.map(([k,n])=>action('stage',k+' · '+n,k,'under','aria-pressed="'+(f===k)+'"')).join('')+'</div>':'')+
@@ -271,6 +279,9 @@ function render(){
   (view==='reports'?'<div class="btns">'+action('export','Print / PDF','print','solid')+action('export','Download CSV','csv')+action('export','Calendar (.ics)','ics')+action('onlySaved','Saved only')+'</div>':'')
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
+ const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
+ $('meta').hidden=onlyPrivate
+ $('results').hidden=onlyPrivate
  const limit=view==='brief'&&!$('query').value&&!f?Math.min(n,6):n
  $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All preferences paused':criteria())+'</span>'
@@ -431,8 +442,9 @@ function detail(r,jump=''){
  const contacts=r.contacts.filter(c=>!c.historic).sort((a,b)=>Number(!!keyPerson(b))-Number(!!keyPerson(a)))
  const historic=r.contacts.filter(c=>c.historic)
  const quotes=r.quotes
+ const restricted=r.bids.some(b=>b.restrictedContact)
  const outreach=r.requests.map(f=>'<div class="line"><b>'+esc(f.name)+'</b><p>'+esc(f.quoteDeadline?(f.planRoom?'Plan room due ':f.solicitation?'DVBE bids due ':'Submit before ')+when(f.quoteDeadline):'Ask for the trade cutoff')+'</p>'+
-  '<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+src(f.source,'Quote instructions')+src(f.primeSource,'Prime deadline')+src(f.portal,'Contractor plan room')+'</div>').join('')
+  '<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+(!restricted&&f.email?'<a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a> ':'')+(!restricted&&f.phone?'<a href="tel:'+esc(f.phone.replace(/[^+0-9]/g,''))+'">'+esc(f.phone)+'</a> ':'')+src(f.source,'Quote instructions')+src(f.primeSource,'Prime deadline')+src(f.portal,'Contractor plan room')+'</div>').join('')
  const contractors=contacts.filter(c=>c.contractor)
  const filter=$('filter').value
  if(filter==='bluebook'||filter==='bluepeople'){
@@ -441,7 +453,7 @@ function detail(r,jump=''){
  }
  const people=contacts.filter(c=>!c.contractor&&keyPerson(c)),others=contacts.filter(c=>!c.contractor&&!keyPerson(c))
  const latest=!!r.requests.length
- const restricted=r.bids.some(b=>b.restrictedContact)
+ 
  const headline=restricted?'Use the prescribed submission channel only. Do not approach other project parties during this RFQ.':''
 
  const trade=r.package?'Interior and exterior finishes are advertised. Possible related trades: '+r.suggested.join(', ')+'. Specific trade scopes must be confirmed in the package plans.':r.direct?'Source match for '+p.trade:r.signal&&r.trades.length?'Published trade terms · '+r.trades.join(', '):r.signal?'Possible trade · '+r.suggested.join(', '):r.inferred?p.trade+' may be relevant based on project type. No trade package confirmed.':r.trades.length?'Listed trade signals · '+r.trades.join(', '):'Review the plans for trade scope.'
@@ -471,6 +483,7 @@ function detail(r,jump=''){
   quickFacts(r,contacts,r.package?'Finishes · confirm scope':r.direct?p.trade+' · sourced':r.inferred?p.trade+' · possible':r.trades.slice(0,3).join(', ')||'Check scope',restricted)+
   '<div class="focus-line"><p>'+esc(headline||r.dateWarning||r.boards.find(m=>!m.stale&&m.eligibility)?.eligibility||r.nextStep)+'</p></div>'+
   '<div class="btns immediate">'+action('save',r.saved?'Saved ✓':'Save',r.id,'bordered','aria-pressed="'+r.saved+'"')+action('jump-track',item?item.stage:'Track work',r.id,'solid')+
+  (data.signed&&inviteState==='ready'?action('add-invite','Add private invitation',r.id,'under'):'')+
   src(r.requests[0]?.source||r.bids[0]?.source||r.source,r.requests.length?'Invitation':'Source')+'</div>'+
   (latest?fold('requests','Where to send quotes',outreach,jump==='requests'):'')+
   fold('contact',rollup,parties,jump==='contact')+
@@ -535,6 +548,15 @@ document.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-do]')
  if(!btn||btn.disabled)return
  const {do:op,id}=btn.dataset,r=get(id)
+ if(op==='quote-ics')return exportNow('ics',results.map(r=>({...r,events:r.quotes})))
+ if(op==='reload-invites')return loadInvites()
+ if(op==='add-invite')return inviteEditor({},r?.name)
+ if(op==='edit-invite'||op==='invite-ics'){
+  const q=invites.items.find(x=>x.id===id)
+  if(!q)return
+  if(op==='edit-invite')return inviteEditor(q)
+  return exportNow('ics',[{name:q.project,id:'private-'+q.id,nextStep:'Private invitation · check latest addenda',events:[{label:'Quote to '+q.company,date:q.deadline}]}])
+ }
  if(op==='jump'){const box=$(id);if(box){box.open=true;box.scrollIntoView({block:'start'});box.querySelector('summary').focus({preventScroll:true})}return}
  if(op==='pick-day'){chosenDay=chosenDay===id?'':id;render();return}
  if(op==='month'){
@@ -542,7 +564,7 @@ document.addEventListener('click',async e=>{
   if(id!=='all'){
    const first=new Date((calendarMonth||datePT(now).slice(0,7))+'-01T12:00Z')
    first.setUTCMonth(first.getUTCMonth()+Number(id))
-   calendarMonth=id==='0'?'':first.toISOString().slice(0,7)
+   calendarMonth=id==='0'?datePT(now).slice(0,7):first.toISOString().slice(0,7)
   }
   render();return
  }
@@ -581,6 +603,83 @@ document.addEventListener('click',async e=>{
  if(op==='onlySaved'){$('query').value='';if(!$('filter').querySelector('[value=saved]'))$('filter').add(new Option('Saved only','saved'));$('filter').value='saved';browseAll=true;render()}
  if(op==='pdf'&&r){$('sheet').close();exportNow('print',[r])}
 })
+let invites={items:[],version:0},inviteState='loading'
+const upcoming=q=>Date.parse(q.deadline)>Date.now()
+const privateDate=q=>q.deadline?(upcoming(q)?'Due ':'Passed · ')+when(q.deadline):q.date?q.date+' · Time unconfirmed':'Ask for cutoff'
+async function loadInvites(){
+ inviteState='loading'
+ try{
+  const res=await fetch('/api/invitations',{cache:'no-store',headers:{'X-Invitation-Owner':data.owner}})
+  if(!res.ok)throw Error()
+  const body=await res.json()
+  if(!Array.isArray(body.items))throw Error()
+  invites=body;inviteState='ready'
+ }catch{inviteState='failed'}
+ if(view==='saved')render()
+}
+function bidLists(){
+ return '<details class="invite-links"><summary>Get on contractor bid lists</summary><p>Check eligibility and apply directly with each contractor. These links cover multiple regions.</p>'+
+ [['Alten · bid room','https://www.altenconstruction.com/bid-room.html'],['Tilton Pacific · prequalification','https://www.tiltonpacific.com/subcontractors/'],['Cahill · bidders list','https://www.cahill-sf.com/bidders-list-prequalification-inquiry-form'],['Level 10 · subcontractors','https://level10gc.com/contact-us/subcontractors'],['Webcor · bid opportunities','https://www.webcor.com/bid-opportunities']].map(([name,href])=>src(href,name)).join('')+'<p>Alten plan room help · Karin Romeo, bid coordinator · <a href="tel:+15102344200,26">510-234-4200 ext. 26</a> · <a href="mailto:bids@altenconstruction.com">bids@altenconstruction.com</a></p></details>'
+}
+function matchedInvites(){
+ const term=$('query').value.trim().toLowerCase()
+ return invites.items.filter(q=>[q.project,q.company,q.contact,q.scope,q.email].join(' ').toLowerCase().includes(term))
+}
+function privatePanel(){
+ const ready=data.signed&&inviteState==='ready'
+ const info=!data.signed?'<a href="/account">Sign in to save invitations</a>':ready?action('add-invite','Add invitation','','solid'):inviteState==='loading'?'Loading…':action('reload-invites','Couldn’t load invitations · Retry','','under')
+ const order=q=>upcoming(q)?Date.parse(q.deadline):q.deadline?4e13-Date.parse(q.deadline):2e13
+ const list=matchedInvites().sort((a,b)=>order(a)-order(b))
+ const line=q=>'<div class="invrow"><div><strong>'+esc(q.project)+'</strong><div>'+tags([q.company,q.scope])+'</div></div><div>'+esc(privateDate(q))+(q.previous?'<small>Previously '+when(q.previous)+'</small>':'')+'</div><div>'+action('edit-invite','View / edit',q.id,'under')+(upcoming(q)?action('invite-ics','Calendar',q.id,'under'):'')+'</div></div>'
+ return '<section class="inbox"><div class="pair"><strong>Private invitations'+(ready?' · '+list.length:'')+'</strong>'+info+'</div><small>Only you can see these. Confirm times with the sender. Public counts exclude private quotes.</small>'+
+ (ready?list.slice(0,4).map(line).join('')+(list.length>4?'<details><summary>Show '+(list.length-4)+' more</summary>'+list.slice(4).map(line).join('')+'</details>':''):'')+bidLists()+'</section>'
+}
+function inviteEditor(q={},prefill=''){
+ if(!data.signed||inviteState!=='ready'){toast('Open My Bids to load private invitations.');return}
+ const field=(k,label,max,type='text',required=false)=>'<label>'+label+'<input name="'+k+'" type="'+type+'" maxlength="'+max+'" '+(required?'required':'')+' value="'+esc(q[k]||(k==='project'?prefill:''))+'"></label>'
+ const reach=[q.email?'<a href="mailto:'+esc(q.email)+'">Email contact</a>':'',q.phone?'<a href="tel:'+esc(q.phone.replace(/x/gi,',').replace(/[^+0-9,]/g,''))+'">Call contact</a>':'',src(q.link,'Source')].filter(Boolean).join(' · ')
+ modal('Private · My Bids',q.id?'Edit invitation':'Add invitation',
+ '<form id="invform" autocomplete="off"><p>'+(q.id?esc(privateDate(q))+(q.previous?' · Previously '+when(q.previous):''):'Paste the relevant lines or enter details below. Leave out passwords and access links.')+'</p>'+reach+
+ '<details '+(q.id?'':'open')+'><summary>Fill from invitation text</summary><label>Paste here · stays on this device<textarea id="invitepaste" maxlength="30000" spellcheck="false" rows="4" placeholder="Project, contractor, scope, quotes due…"></textarea></label>'+action('fill-invite','Fill from text','','bordered')+'<p id="fillmsg" role="status"></p></details>'+
+ '<div class="invgrid">'+field('project','Project *',150,'text',true)+field('company','Inviting company *',120,'text',true)+field('scope','Trade / package',240)+field('contact','Contact name',100)+field('email','Email',180,'email')+field('phone','Phone',45,'tel')+field('date','Quote date · PT',10,'date')+field('time','Quote time · PT',5,'time')+'</div>'+
+ '<small>Leave unknown times blank. Only exact Pacific times can go on your calendar.</small>'+field('link','Public source link (optional)',900,'url')+
+ '<label>Private notes<textarea name="note" rows="2" maxlength="650">'+esc(q.note)+'</textarea></label><label class="confirm"><input required type="checkbox" id="invcheck"> I checked the details against the latest invitation.</label>'+
+ '<p id="inverror" role="alert"></p><div class="btns"><button type="submit" class="solid">Save invitation</button>'+(q.id?action('del-invite','Delete',q.id,'under'):'')+'</div></form>')
+ const form=$('invform'),el=form.elements
+ form.oninput=e=>{if(e.target!==$('invcheck'))$('invcheck').checked=false}
+ form.querySelector('[data-do="fill-invite"]').onclick=()=>{
+  const s=suggest($('invitepaste').value)
+  for(const [k,v] of Object.entries(s))if(v)el.namedItem(k).value=v
+  if(!s.date){el.namedItem('date').value='';el.namedItem('time').value=''}
+  $('invcheck').checked=false
+  $('fillmsg').textContent=s.date?'Check the suggested time and recipient below.':'No single clear Pacific quote cutoff. Check the sender’s instructions and enter the date manually.'
+ }
+ const submit=async op=>{
+  if(form.dataset.busy)return
+  const payload={op,id:q.id||'',owner:data.owner,version:invites.version}
+  if(op==='save'){
+   payload.confirmed=$('invcheck').checked
+   payload.item=Object.fromEntries(new FormData(form))
+  }
+  form.dataset.busy='1'
+  const controls=form.querySelectorAll('button,input,textarea')
+  controls.forEach(x=>x.disabled=true)
+  try{
+   const res=await fetch('/api/invitations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+   const reply=await res.json()
+   if(!res.ok){$('inverror').textContent=reply.error||'Couldn’t save. Reload and retry.';return}
+   invites=reply
+   if(form.isConnected){$('sheet').close();$('sheet-body').replaceChildren()}
+   if(op==='save'&&view==='saved')$('query').value=''
+   calendarMonth='';chosenDay='';render();toast(op==='save'?'Saved privately in My Bids':'Invitation removed')
+  }catch{$('inverror').textContent='Connection interrupted. Reload My Bids to check your changes.'}
+  finally{delete form.dataset.busy;controls.forEach(x=>x.disabled=false)}
+ }
+ form.onsubmit=e=>{e.preventDefault();submit('save')}
+ const del=form.querySelector('[data-do="del-invite"]')
+ if(del)del.onclick=()=>{if(confirm('Delete this private invitation?'))submit('delete')}
+}
+
 async function init(){
  const res=await fetch('/api/work',{cache:'no-store'})
  if(!res.ok)throw Error()
@@ -608,6 +707,7 @@ async function init(){
  $('fresh').classList.toggle('delay',!current(data.at,now,1)||data.healthy!==data.sourceCount)
 
  recalc();openView(view,true)
+ if(data.signed)loadInvites()
  if(view==='firms'&&url.searchParams.get('company')){
   const name=url.searchParams.get('company')
   $('query').value=name;render()
@@ -624,6 +724,7 @@ async function init(){
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data&&Date.now()-now>60000){recalc();render()}})
+$('sheet').addEventListener('close',()=>{if(!$('sheet').open&&$('invform'))$('sheet-body').replaceChildren()})
 init().catch(()=>{$('summary').textContent='Unable to open Find Work.';$('status').hidden=false;$('status').innerHTML='Refresh this page to try again or open <a href="/signals">Bid watch</a>.'})
 
 setInterval(()=>{if(data&&p&&!document.hidden&&!$('sheet').open&&!document.activeElement?.closest('#ready')){recalc();render()}},60000)

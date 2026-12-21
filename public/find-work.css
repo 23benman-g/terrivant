@@ -248,3 +248,21 @@ article.firm{display:block}
  .facts>div{grid-template-columns:78px minmax(0,1fr)}
  #estimate .follow-fields{grid-template-columns:1fr;gap:4px}
 }
+
+/* Personal invitations */
+.inbox{margin:14px 0 22px;border-block:1px solid #badbd7;padding:16px;background:#f4fbfa;overflow-wrap:anywhere}
+.inbox>.pair>strong{font:500 23px var(--serif)}
+.inbox small,.invrow small{display:block;margin:6px 0;line-height:1.45}
+.invrow{display:grid;grid-template-columns:1.25fr 1fr auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #d0e4e0}
+.invrow button+button,.invite-links a{margin-right:14px}
+.invrow button+button{margin:0 0 0 14px}
+.inbox summary,#invform summary{padding:12px 0;cursor:pointer;color:#205c5d}
+.invite-links a,.inbox a{display:inline-block;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.invgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#invform label{min-width:0}
+#invform input:not([type=checkbox]),#invform textarea{display:block;width:100%;min-width:0;min-height:44px;border:1px solid #9db6b5;background:white;color:var(--navy);border-radius:3px;padding:10px;font:400 16px var(--sans);margin:6px 0}
+#invform .confirm{display:flex;align-items:flex-start;gap:10px}
+#inverror{color:#922b2b}
+#results .lead .timing small{overflow-wrap:anywhere}
+@media(max-width:720px){.invrow,.invgrid{grid-template-columns:minmax(0,1fr);gap:4px}.inbox{padding:12px}.invrow button+button{margin-left:20px}}
+@media print{.inbox,#invform{display:none!important}}
