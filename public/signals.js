@@ -8,7 +8,7 @@
  const towns=r=>r.city.split(/\s*\/\s*/);
  const unique=values=>[...new Set(values.filter(Boolean))].sort();
  const groups=['All records','Solicitations','Prime dates','Project activity'];
- const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification'].includes(r.stage)?1:3;
+ const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification','Trade package'].includes(r.stage)?1:3;
  let data,range=0,limit=20,first=true;
  function link(url,label){
   try{
@@ -38,7 +38,7 @@
  function member(r){
   const prime=category(r)===2,project=category(r)===3;
   const hint=prime?'Ask the prime for the earlier quote cutoff.':project?'No bid inferred from this record.':'Verify eligibility and addenda.';
-  const when=r.deadline?date(r.deadline):'No deadline confirmed';
+  const when=r.deadline?date(r.deadline):r.package?'Listed closing '+r.package.listedDate+' · time needs confirmation':'No deadline confirmed';
   const projectLink=Number.isSafeInteger(r.catalogId)&&r.catalogId>=0?'<a class="reference" href="/app?project='+r.catalogId+'">Project file</a>':'';
   return '<article><div><h2>'+esc(r.title)+'</h2><div class="meta"><span>'+esc(r.city)+'</span><span>'+esc(r.trade)+'</span></div>'+
    '<p class="small">'+esc(r.source)+(r.ref?' · '+esc(r.ref):'')+'</p></div>'+

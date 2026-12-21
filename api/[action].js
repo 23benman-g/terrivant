@@ -7,6 +7,7 @@ import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '.
 import { deliver,mailReady } from '../lib/digest.mjs'
 import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
+import { sourceCount } from '../lib/monitor.mjs'
 import { validProfile } from '../lib/profile.mjs'
 import { origin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
 export const config={api:{bodyParser:false}}
@@ -53,7 +54,7 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,guardBoard(visible(obj.value||initial(),true),f)),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,guardBoard(visible(obj.value||initial(),true),f)),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:sourceCount,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
   if(['preview','signals','work'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
