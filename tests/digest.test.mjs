@@ -104,3 +104,11 @@ test('isolates provider and storage failures, only marks accepted mail',async t=
   globalThis.fetch.mock.mockImplementationOnce(async()=>{throw Error('network down')})
   assert.equal((await h.run()).failed,1)
 })
+
+test('daily brief links preserve a recipient’s city and trade and quote notices are prioritized',async t=>{
+ const h=setup(t)
+ await h.run({records:[item,{...item,id:'direct',title:'Subcontractor quotes',stage:'Trade quote requested',deadline:'2026-12-23T10:00:00-08:00'}]})
+ const {text}=h.calls[0].data
+ assert.match(text,/city=Oakland&trade=Electrical/)
+ assert.ok(text.indexOf('Subcontractor quotes')<text.indexOf('Lighting'))
+})

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const params=new URL(location.href).searchParams
 const key='terrivant.watch.v1'
-let canEmail=false
+let canEmail=false,accountToken
 const msg=text=>{$('notice').hidden=false;$('notice').textContent=text;$('notice').scrollIntoView({block:'nearest'})}
 async function call(path,data){
  const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
@@ -35,6 +35,7 @@ async function init(){
  if(params.has('cancelled'))msg('Checkout closed. You can return when ready.')
  if(params.has('access'))msg('The full workspace requires Professional access. You can still browse the map, two project files and the directory.')
  const a=await call('account')
+ accountToken=a.accountToken
  const signed=Boolean(a.email||a.owner||a.passkey)
  const support=window.isSecureContext&&navigator.credentials&&window.PublicKeyCredential?.parseCreationOptionsFromJSON&&PublicKeyCredential.parseRequestOptionsFromJSON&&PublicKeyCredential.prototype.toJSON
  $('free').hidden=signed
@@ -53,14 +54,24 @@ async function init(){
  }
  $('access').textContent=a.member?'Your workspace is available.':!a.billing?'New subscriptions are not available yet. The free preview has no time limit.':a.email?'Renews monthly until you cancel. Manage or cancel through Stripe.':'Sign in with your work email to subscribe.'
  if(a.testURL&&a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
- $('checkout').hidden=!(a.billing&&a.email&&!a.member)
+ const trial=!!a.trialEligible&&!a.paid
+ $('trial').hidden=!trial
+ if(trial)$('access').textContent='Try Professional for seven days. No card needed. Access ends automatically.'
+ if(a.trialEnds)$('access').textContent='Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':'')
+ if(a.passkey&&a.mail)$('access').textContent='To try Professional, sign out and use your work email.'
+ if(!signed&&a.mail)$('access').textContent='Sign in with your work email for a seven-day trial. No card needed.'
+ $('checkout').hidden=!(a.billing&&a.email&&!a.paid)
+ $('term').hidden=$('checkout').hidden||!a.annual
+ $('annual').textContent=a.annual?'Annual plan · $990 per year · Save $198':'Annual plan · $990 per year when available'
+ $('interval').onchange=()=>{$('checkout').textContent=$('interval').value==='year'?'Subscribe for $990/year':'Subscribe for $99/month'}
+ if(!$('checkout').hidden)$('access').textContent+=' Paid plans renew until canceled. Manage in Stripe.'
  $('portal').hidden=!(a.customer&&a.billing)
  canEmail=Boolean(a.member&&a.mail&&a.email)
  $('consent').hidden=!canEmail
  $('enabled').checked=!!a.alerts?.enabled
  $('delivery').textContent=canEmail?'Unsubscribe at any time. Your address is used only for alerts you request and account messages.':!a.mail?'Email delivery is unavailable. Your saved filter will still work here.':'Daily email is available to Professional members with a verified email address.'
  $('save').textContent=canEmail?'Save alert preferences':'Save on this device'
- const [{records},layers]=await Promise.all([call('signals'),call('layers').catch(()=>({}))])
+ const [{records},layers]=await Promise.all([call('signals').catch(()=>({records:[]})),call('layers').catch(()=>({}))])
  let saved=a.alerts
  if(!saved)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
  for(const k of ['trade','city']){
@@ -70,21 +81,35 @@ async function init(){
   if(saved?.[k])values.add(saved[k])
   for(const label of [...values].sort())$(k).add(new Option(label,label))
   $(k).value=saved?.[k]||''
-  $(k).onchange=watch
+  $(k).onchange=preview
  }
- watch()
+ function preview(){
+  watch()
+  const {trade,city}=filters()
+  const link=new URL($('watch').href)
+  link.searchParams.set('view','all');link.searchParams.set('from','watch')
+  $('watch').href=link.href
+  $('watch').textContent='See matching projects →'
+  $('match-count').textContent=(trade||'All trades')+' · '+(city||'East Bay')+' · '+(canEmail&&$('enabled').checked?'Daily when matches are available':'On this device')
+ }
+ $('enabled').onchange=preview
+ preview()
 }
 $('filters').onsubmit=e=>{
  e.preventDefault()
  busy($('save'),async()=>{
-  if(canEmail)await call('alerts',{...filters(),enabled:$('enabled').checked})
+  if(canEmail)await call('alerts',{owner:accountToken,...filters(),enabled:$('enabled').checked})
   try{localStorage.setItem(key,JSON.stringify(filters()))}catch{if(!canEmail)throw Error('Storage is unavailable. Use View bid watch to open the filter.')}
-  msg(canEmail?$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Open your daily brief to see matches.')
+  msg(canEmail?$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Select See matching projects to review your list.')
  })
 }
 $('login').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await call('login',{email:$('email').value});msg('Check your inbox for a one-time link. It expires in ten minutes.')})}
 $('logout').onclick=()=>busy($('logout'),async()=>{await call('logout',{});location.replace('/account')})
-for(const k of ['checkout','portal'])$(k).onclick=()=>busy($(k),async()=>{const {url}=await call(k,{});location.assign(url)})
+$('trial').onclick=()=>busy($('trial'),async()=>{
+  await call('trial',{confirm:true,owner:accountToken})
+  location.replace('/account')
+})
+for(const k of ['checkout','portal'])$(k).onclick=()=>busy($(k),async()=>{const {url}=await call(k,k==='checkout'?{plan:$('interval').value}:{});location.assign(url)})
 const operation=crypto.randomUUID()
 $('session').onclick=()=>busy($('session'),async()=>{
  const {url}=await call('sandbox-checkout',{operation})

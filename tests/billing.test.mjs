@@ -35,13 +35,13 @@ function harness(t, registered=true) {
     h.calls.push({pathname,searchParams,fields,key:init.headers['Idempotency-Key']})
     if (h.reject) return new Response('Private API error',{status:400})
     switch(pathname) {
-      case '/v1/prices/price_Professional': return Response.json(h.price)
+      case '/v1/prices/price_Annual': case '/v1/prices/price_Professional': return Response.json(h.price)
       case '/v1/customers': return Response.json({id:customer, livemode:false,metadata:{terrivant_user:user.id}})
       case '/v1/subscriptions':
         assert.equal(searchParams.get('customer'), customer)
         assert.equal(searchParams.get('expand[]'), 'data.latest_invoice')
         return Response.json({data:h.subs,has_more:false})
-      case '/v1/checkout/sessions': return Response.json(fields ? session : {data:h.sessions})
+      case '/v1/checkout/sessions': return Response.json(fields ? (h.session||session) : {data:h.sessions})
       case '/v1/checkout/sessions/cs_test_abc': return Response.json(session)
       case '/v1/billing_portal/sessions': return Response.json({customer,url:'https://billing.stripe.com/p/session/test'})
       default: throw Error('Unexpected route')
@@ -234,4 +234,24 @@ test('owner test Checkout rejects live keys, anonymous requests and mismatched p
   return Response.json({...session,automatic_tax:{enabled:true},amount_subtotal:9900})
  }
  assert.deepEqual(await sandboxCheckout({owner:true},request),{url:session.url})
+})
+
+test('annual plan is opt-in, rejects incorrect amounts and reconciles a paid year',async t=>{
+ const h=harness(t), request=plan=>h.request('checkout',{},{raw:Buffer.from(JSON.stringify({plan}))})
+ delete process.env.STRIPE_ANNUAL_PRICE_ID
+ assert.equal((await request('year'))[0],422)
+ assert.equal((await request('weekly'))[0],422)
+ process.env.STRIPE_ANNUAL_PRICE_ID='price_Annual'
+ h.price={...price,id:'price_Annual',recurring:{...price.recurring,interval:'year'}}
+ assert.equal((await request('year'))[0],503)
+ h.price.unit_amount=99000
+ h.session={...session,metadata:{terrivant_price:h.price.id}}
+ assert.equal((await request('year'))[0],200)
+ assert.equal(h.calls.at(-1).fields['line_items[0][price]'],'price_Annual')
+ h.sessions=[session]
+ assert.equal((await request('year'))[0],409)
+ const s=sub()
+ s.items.data[0].price=h.price
+ h.subs=[s]
+ assert.equal((await h.request('sync'))[1].active,true)
 })

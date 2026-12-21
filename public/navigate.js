@@ -23,3 +23,12 @@
  current()
  document.addEventListener('work-view',current)
 })()
+
+;(()=>{
+ const main=document.querySelector('main')
+ if(!main)return
+ main.id=main.id||'main'
+ const skip=document.createElement('a')
+ skip.className='skip-main';skip.href='#'+main.id;skip.textContent='Skip to content'
+ main.tabIndex=-1;document.body.prepend(skip)
+})()

@@ -366,3 +366,10 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 .area-detail summary{cursor:pointer;font-weight:600}
 .area-detail p{font-size:14px;line-height:1.45}
 .area-detail a{color:var(--harbor-dark)}
+#fast-layers{display:flex;align-items:stretch;margin:10px 0;border-bottom:1px solid var(--rule);gap:clamp(9px,1.3vw,18px)}
+#fast-layers button{font-size:14px;min-height:42px;white-space:nowrap;border-bottom:2px solid transparent}
+#fast-layers button[aria-pressed=true]{font-weight:600;border-bottom-color:var(--harbor);color:var(--harbor-dark)}
+#fast-layers button:disabled{opacity:.6}
+#pins .lockpin{box-shadow:0 1px 4px #15474718;border-radius:5px}
+#pins .lockpin:after{content:"";position:absolute;inset:-5px -2px}
+@media(max-width:380px){#fast-layers{justify-content:space-between;gap:5px}#fast-layers button{font-size:13px}}

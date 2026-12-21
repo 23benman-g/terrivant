@@ -127,8 +127,11 @@ function leadCard(r){
  const label=r.quotes.length?'Trade deadline':r.stage==='Sub-bids only'?'Sub-bids only':names[r.status]
  const date=r.boards.find(m=>m.listedDate&&!m.deadline&&!m.stale)?.listedDate
  const person=r.contacts.find(c=>keyPerson(c)&&!c.historic)
- const reason=r.dateWarning||person?.name||(r.quotes.length?'':r.requests[0]?.name||r.publisher)
- const details=item?[item.stage,range(item)]:[r.city,scope]
+ const reason=r.dateWarning||(person?.person||person?.name)||(r.quotes.length?'':r.requests[0]?.name||r.publisher)
+ const estimate=r.boards.find(m=>!m.stale&&m.estimate)?.estimate
+ const amount=r.bids.find(b=>Number.isFinite(b.amount)&&b.amountLabel)
+ const value=estimate?'Project estimate '+estimate:amount?amount.amountLabel+' '+currency(amount.amount):''
+ const details=item?[item.stage,range(item)]:[r.city,scope,value]
  return '<article class="lead"><div class="subject"><div class="metaLine"><span class="stage">'+esc(label)+'</span>'+tags(details)+'</div><h2>'+action('detail',r.name,r.id)+'</h2>'+
  '<div class="who">'+(r.contact?action('contact','Contacts',r.id,'under'):'')+
  '<span>'+tags([item?r.city:'',reason])+'</span></div></div>'+
@@ -170,7 +173,8 @@ function quickFacts(r,contacts,trade,restricted){
  const c=contacts.find(c=>c.projectNamed&&(c.phone||c.email)&&r.requests.some(f=>f.quoteDeadline&&[c.name,c.firm,c.name?.split(' · ').pop()].includes(f.name)))||contacts.find(c=>c.projectNamed&&(c.phone||c.email))||contacts.find(keyPerson)||contacts.find(c=>c.email||c.phone)
  const target=r.boards.flatMap(m=>m.stale?[]:m.documents||[]).find(d=>/plans|manual|specification|instructions|rfq/i.test(d.label))||r.bids.flatMap(b=>b.documents||[])[0]
  const quote=r.quotes[0]
- const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':r.requests.length?'Ask for cutoff':'No cutoff published'
+ const dayOnly=r.boards.find(m=>!m.stale&&m.stage==='Sub-bids only'&&m.listedDate&&!m.deadline)
+ const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':dayOnly?dayOnly.listedDate+' · Confirm time':r.requests.length?'Ask for cutoff':'No cutoff published'
  const ref=target?.url||r.requests[0]?.source||r.bids[0]?.source||r.source
  const priority=restricted?'Use official channel':quote&&r.requests.find(f=>f.quoteDeadline)?.name?r.requests.find(f=>f.quoteDeadline).name:c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
  const scoped=(r.scope||r.name).split(/(?<=\.)\s/)[0]
@@ -188,7 +192,7 @@ function morning(){
  const due=rows.filter(r=>r.follow&&r.follow<=datePT(now+6*day)).sort((a,b)=>a.follow.localeCompare(b.follow))
  const walks=active.filter(r=>r.events.some(e=>/visit/i.test(e.label)&&Date.parse(e.date)<=now+7*day))
  const item=(list,label,k)=>action('narrow',list.length+' '+label,k,'under')
- return '<div class="daily">'+item(recent,'updated in 24h','fresh')+item(dates,'dates in 7 days','week')+item(people,'with project contacts','leads')+
+ return '<div class="daily">'+(active.some(r=>r.quotes.length)?action('narrow',active.reduce((n,r)=>n+r.quotes.length,0)+' trade cutoffs','quotes','under'):'')+item(recent,'updated in 24h','fresh')+item(dates,'dates in 7 days','week')+item(people,'with project contacts','leads')+
  (walks.length?item(walks,walks.length===1?'walkthrough':'walkthroughs','walks'):'')+(watched.length?action('watchUpdates',watched.length+' watched changes','','under'):'')+
  (due.length?action('detail','Follow up · '+due[0].name,due[0].id,'under'):'')+'</div>'
 }
@@ -244,6 +248,11 @@ function render(){
  $('quick-trade').hidden=view==='saved'||view==='firms'
  document.querySelector('.workbar').classList.toggle('no-trade',$('quick-trade').hidden)
  $('quick-trade').value=p.trade
+ $('quick-city').hidden=$('quick-trade').hidden
+ $('quick-city').value=p.city
+ $('published').hidden=!p.trade||$('quick-trade').hidden
+ $('published').setAttribute('aria-pressed',String(p.exact))
+ $('published').textContent=p.exact?'✓ Sourced only':'Sourced only'
  const scoped=rows.filter(r=>(!r.signal||p.trade&&(r.direct||r.inferred))&&(!p.city||r.city===p.city)&&(!p.sector||r.type===p.sector))
  const direct=scoped.filter(r=>r.direct).length, possible=scoped.filter(r=>r.inferred).length
  $('scope-line').hidden=!p.trade||['firms','saved'].includes(view)
@@ -253,9 +262,9 @@ function render(){
  if(p.trade&&regional)$('trade-coverage').insertAdjacentHTML('beforeend','<small>Includes projects and public notices. Scope alone does not confirm an open bid.</small>')
  $('trade-directory').href='/directory'+(p.trade?'?trade='+encodeURIComponent(p.trade):'')
  $('profile').textContent=p.configured?'Preferences':'My trade'
- $('summary').textContent=[data.full?'':'Free preview',p.city,p.sector,p.mode==='bids'?'Bids':p.mode==='early'?'Early stages':'',p.exact&&p.trade?'Sourced matches only':''].filter(Boolean).join(' · ')
+ $('summary').textContent=[data.full?'':'Free preview · '+data.count+' of '+data.total+' projects',p.city,p.sector,p.mode==='bids'?'Bids':p.mode==='early'?'Early stages':'',p.exact&&p.trade?'Sourced matches only':''].filter(Boolean).join(' · ')
  $('filters').querySelector('span').textContent='Filters'+(f||$('sort').value!=='fit'?' •':'')
- $('map-link').href=p.trade?'/?'+new URLSearchParams({trade:p.trade,exact:p.exact?'1':'0'}):'/'
+ $('map-link').href='/map?'+new URLSearchParams({trade:p.trade,exact:p.exact?'1':'0',city:p.city})
  const bar=$('filters')
  if(f&&bar.getAttribute('data-filter')!==f){$('tuning').hidden=false;bar.setAttribute('aria-expanded','true')}
  bar.setAttribute('data-filter',f)
@@ -287,7 +296,7 @@ function render(){
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All preferences paused':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved||tracking()[r.id])?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
  const gated=!data.full&&view!=='saved'&&(!!p.trade||['requests','quotes','bidders','leads','bluepeople','bluebook','contractors','pastfirms'].includes(f))
- $('results').innerHTML=!n&&gated?'<div class="zero"><h2>Outside this preview</h2><p>Neither free example matches this filter. Check the map for coverage by city or open your account for access.</p><a class="solid" href="'+esc($('map-link').getAttribute('href'))+'">View coverage map</a> <a href="/account">Account</a> '+action('browse','See free projects','','under')+'</div>':n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
+ $('results').innerHTML=!n&&gated?'<div class="zero"><h2>No free matches</h2><p>'+esc(regional?('Across the East Bay, '+regional.published+' records mention '+p.trade+' in the source and '+regional.possible+' are possible matches. '):'')+'Try the coverage map or clear your filters to see the two free examples.</p><a class="solid" href="'+esc($('map-link').getAttribute('href'))+'">View coverage map</a> <a href="/account">Account</a> '+action('browse','See free projects','','under')+'</div>':n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
   '<div class="zero"><h2>No matches here</h2><p>'+empty+(data.full?'':' Your free preview includes two projects.')+'</p>'+action('browse',data.full?'Browse all opportunities':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
  $('end').innerHTML=(limit<n?action('tab','See all opportunities →','all','bordered'):n>cap?action('more','Show '+Math.min(24,n-cap)+' more','','bordered'):'')+
   (data.full?'<p class="note">'+data.count+' active projects · '+(data.rows.length-data.count)+' additional board listings. Unlinked notices may refer to the same work. Confirm eligibility and addenda with the issuer.</p>':
@@ -531,6 +540,13 @@ function exportNow(format,source=results){
 function reset(){
  $('filter').value='';$('query').value='';$('sort').value='fit';cap=24;browseAll=false;render()
 }
+$('quick-city').onchange=()=>{
+ p.city=$('quick-city').value;p.configured=true
+ save('Area saved');recalc();browseAll=false;cap=24;render()
+}
+$('published').onclick=()=>{
+ p.exact=!p.exact;p.configured=true;browseAll=false;cap=24;save('Scope filter saved');recalc();render()
+}
 $('filters').onclick=()=>{
  $('tuning').hidden=!$('tuning').hidden
  $('filters').setAttribute('aria-expanded',String(!$('tuning').hidden))
@@ -586,7 +602,7 @@ document.addEventListener('click',async e=>{
   Object.assign(p,{city:'',sector:'',trade:'',mode:'all',exact:false,configured:false})
   save('Preferences cleared');$('sheet').close();recalc();openView('brief')
  }
- if(op==='browse'){openView('all');browseAll=true;render()}
+ if(op==='browse'){Object.assign(p,{city:'',trade:'',sector:'',mode:'all',exact:false});recalc();openView('all');browseAll=true;render()}
  if(op==='more'){cap+=24;render()}
  if(op==='score'&&r)modal('Priority score',r.name,scorecard(r)+action('detail','View opportunity',r.id,'solid'))
  if(['detail','contact','people'].includes(op)&&r)detail(r,op==='detail'?'':op)
@@ -699,8 +715,11 @@ async function init(){
  if(requestedCity!==null&&(!requestedCity||data.cities.includes(requestedCity)))p.city=requestedCity
  const requestedTrade=url.searchParams.get('trade')
  if(requestedTrade!==null&&(!requestedTrade||data.trades.includes(requestedTrade))&&requestedTrade!==p.trade){p.trade=requestedTrade;p.exact=false}
+ if(url.searchParams.get('from')==='home'){p.mode='all';p.sector='';p.exact=false;p.city='';url.searchParams.delete('from');history.replaceState(null,'',url)}
+ if(url.searchParams.get('from')==='watch'){p.sector='';p.mode='all';p.exact=false;url.searchParams.delete('from');history.replaceState(null,'',url)}
  if(requestedTrade&&p.trade===requestedTrade&&url.searchParams.has('exact'))p.exact=url.searchParams.get('exact')==='1'
  if(p.trade&&!data.trades.includes(p.trade))p.trade=''
+ $('quick-city').innerHTML=options([['','All cities'],...data.cities.map(a=>[a,a])],p.city)
  $('quick-trade').innerHTML=options([['','All trades'],...data.trades.map(a=>[a,a])],p.trade)
  $('today').textContent=fmt(new Date().toISOString(),{weekday:'short',day:'numeric',month:'short',year:'numeric'})
  $('fresh').textContent=data.healthy+'/'+data.sourceCount+' checks · '+short(data.at)

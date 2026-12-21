@@ -41,3 +41,5 @@ body>header:has(#actions.simple-nav) #searchbox{min-width:0}
  body>header .simple-nav .menu-list a.mobile-nav{display:flex!important}
 }
 .simple-nav .menu-list{box-shadow:0 12px 24px #13393612}
+.skip-main{position:fixed;left:8px;top:8px;z-index:500;padding:12px;background:white;color:#205c60;transform:translateY(-170%)}.skip-main:focus{transform:none}
+@media(max-width:780px){body>header .simple-nav .menu-list a{min-height:46px}input:not([type=checkbox]),textarea,select{font-size:16px}}

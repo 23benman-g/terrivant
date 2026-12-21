@@ -1,3 +1,4 @@
+import {access,beginTrial} from '../lib/access.mjs'
 import {inbox} from '../lib/inbox.mjs'
 import {classify} from '../public/rank.js'
 import {desk,pursuits} from '../lib/desk.mjs'
@@ -7,7 +8,7 @@ import {passkey} from '../lib/passkeys.mjs'
 import {guardBoard} from '../lib/research.mjs'
 import {build,coverage,tradeCoverage,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
-import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
+import { billing,billingReady,annualReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
 import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
@@ -187,13 +188,16 @@ export default async function handler(req,res){
    res.setHeader('Set-Cookie',token(account));return send(200,{ok:true})
   }
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
+  if(action==='trial'&&post){
+   return await beginTrial({user,body,read,write,db,send,err,auth:()=>equal(body?.owner,mac('finder/'+user.id))})
+  }
   if(action==='account'&&get){
    const sandbox=user?.owner&&process.env.TV_SANDBOX_CHECKOUT?JSON.parse(process.env.TV_SANDBOX_CHECKOUT):null
    const link=process.env.TV_SANDBOX_LINK
    const testURL=user?.owner&&link?.startsWith('https://buy.stripe.com/test_')?link:sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
-   const row=user?.email?await db('billing_get',{user_id:user.id}):null
-   const profile=user?(await read('alerts/'+user.id)).value:null
-   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   const [row,trial,prefs]=await Promise.all([user?.email?db('billing_get',{user_id:user.id}):null,user?.email?read('trial/'+user.id):{},user?read('alerts/'+user.id):{}])
+   const profile=prefs.value,rights=access(row,trial.value)
+   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email?mac('finder/'+user.id):undefined,trialEligible:!!user?.email&&!rights.trialUsed&&!row?.subscription_id,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
@@ -225,6 +229,7 @@ export default async function handler(req,res){
    return send(200,{saved,revision:next.revision})
   }
   if(action==='alerts'&&post){
+   if(!equal(body?.owner,mac('finder/'+user.id)))return err(403,'Reload your account before editing alerts.')
    if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
    const key='alerts/'+user.id,prev=await read(key)
    const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,lastDay:prev.value?.lastDay}

@@ -68,6 +68,8 @@ function layerMenu(){
 function chooseLayer(key,clear=false){
  if(!Object.hasOwn(layers,key)||(!counts&&!['all','saved'].includes(key)))return;
  const dest=new URL(location.href)
+ if(['early','bids','changes','contacts','construction','awarded'].includes(key))dest.searchParams.set('layer',key)
+ else dest.searchParams.delete('layer')
  if(key==='trade'){dest.searchParams.set('trade',selectedTrade);dest.searchParams.set('exact',exactTrade?'1':'0')}
  else{dest.searchParams.delete('trade');dest.searchParams.delete('exact')}
  history.replaceState(null,'',dest)
@@ -79,7 +81,7 @@ function chooseLayer(key,clear=false){
 async function loadLayers(){
  if(loadingLayers)return;
  loadingLayers=true;
- const prior=layer;
+ 
  try{
   const response=await fetch('/api/layers'+(selectedTrade?'?'+new URLSearchParams({trade:selectedTrade,exact:exactTrade?'1':'0'}):''),{cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error();
@@ -90,14 +92,17 @@ async function loadLayers(){
    layers.trade=[selectedTrade,exactTrade?'Published scope only':'Published and possible matches','HardHat']
    if(new URL(location.href).searchParams.has('trade'))layer='trade'
   }else{selectedTrade='';delete layers.trade}
-  counts=next;lookup=new Map(next.cities.map(r=>[r.city,r]));
+  counts=next
+ const requested=new URL(location.href).searchParams.get('layer')
+ if(!selectedTrade&&['bids','early','changes','contacts','construction','awarded'].includes(requested))layer=requested
+ lookup=new Map(next.cities.map(r=>[r.city,r]));
  }catch{
   counts=null;lookup.clear();
   if(layer!=='saved')layer='all'
  }
  loadingLayers=false;
  if(dialog.open&&dialog.classList.contains('layerSheet'))layerMenu();
- if(data&&(layer==='trade'||prior!=='all'&&prior!=='saved'))display(false)
+ if(data)display(false)
 }
 async function memberLocations(container,cities){
  const title=container.querySelector('.area-detail')
@@ -277,6 +282,15 @@ const showRow=(r,q)=>inLayer(r)&&(selectedCity?r.city===selectedCity:matchRow(r,
 const query=()=>$('#find').value.trim().toLowerCase();
 const areasVisible=q=>mode==='all'?data.regions.filter(r=>totalIn(r)&&(selectedCity?r.city===selectedCity:(/^\d{5}$/.test(q)?zipFit(r.city,q):r.city.toLowerCase().includes(q)))):[];
 function display(scroll=true){
+ const state=new URL(location.href)
+ if(selectedCity)state.searchParams.set('city',selectedCity)
+ else state.searchParams.delete('city')
+ if(state.href!==location.href)history.replaceState(null,'',state)
+ for(const el of document.querySelectorAll('#fast-layers button')){
+  const key=el.dataset.do.split(':')[1]
+  el.disabled=key!=='all'&&!counts
+  el.setAttribute('aria-pressed',String(key===layer))
+ }
  const q=query(),onlySaved=mode==='saved';
  const ex=data.examples.map((r,i)=>({...r,i})).filter(r=>showRow(r,q));
  const areas=areasVisible(q),n=areas.reduce((s,r)=>s+lockedIn(r),0);
@@ -292,8 +306,9 @@ function display(scroll=true){
  $('#listtools').innerHTML=q||layer!=='all'?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
  $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
  const tradeLink=$('.trade-entry')
- tradeLink.href='/find-work?'+new URLSearchParams({view:'all',...(layer==='trade'?{trade:selectedTrade,exact:exactTrade?'1':'0'}:{}),...(selectedCity?{city:selectedCity}:{})})
- tradeLink.querySelector('span').textContent=layer==='trade'?'See matching work':'Browse by trade'
+ const currentCity=selectedCity||(town?.city||'')
+ tradeLink.href='/find-work?'+new URLSearchParams({view:'all',...(layer==='trade'?{trade:selectedTrade,exact:exactTrade?'1':'0'}:{}),...{city:currentCity},...({bids:{filter:'open'},early:{filter:'planning'},changes:{filter:'recent'}}[layer]||{})})
+ tradeLink.querySelector('span').textContent=currentCity?'Find work in '+currentCity:layer==='all'?'Browse by trade':'See matching work'
  $('#results').innerHTML=ex.map(r=>{
   const b=r.bids[0],state=bidState(b),on=saved.includes(r.ref);
   const name=r.ref==='27-11815-C'?'Measure FF curb ramp repairs':r.name;
@@ -554,6 +569,8 @@ async function init(){
   else try{saved=JSON.parse(localStorage.getItem('tv-free-saves')||'[]');if(!Array.isArray(saved))saved=[]}catch{saved=[]}
   saved=saved.filter(ref=>data.examples.some(r=>r.ref===ref));
   if(first){
+   const city=new URL(location.href).searchParams.get('city')
+   if(city&&data.regions.some(r=>r.city===city)){$('#find').value=city;selectedCity=city}
    $('.controls').innerHTML=button('zoom:1',ic('Plus',21),'square','Zoom in')+button('zoom:0',ic('Minus',21),'square','Zoom out')+button('fit',ic('fit',20),'square','Fit map');
    $('.mapView').innerHTML=button('enlarge',ic('expand',19),'square','Expand map');
    $('#searchbox').insertAdjacentHTML('afterbegin',ic('Search',19));
@@ -564,7 +581,7 @@ async function init(){
   display(first);loadLayers()
  }catch{if(!data){
   $('#results').setAttribute('aria-busy','false');
-  $('#results').innerHTML='<p>Records could not load. <a href="/">Try again</a></p>'
+  $('#results').innerHTML='<p>Records could not load. <a href="/map">Try again</a></p>'
  }}
 }
 init();

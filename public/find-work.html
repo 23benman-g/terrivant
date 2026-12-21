@@ -15,28 +15,37 @@
 <script type="module" src="/find-work.js"></script>
 <link rel="stylesheet" href="/navigate.css">
 <script defer src="/navigate.js"></script>
+<link rel="canonical" href="https://terrivant.vercel.app/find-work">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Terrivant">
+<meta property="og:title" content="Find Work · Terrivant">
+<meta property="og:description" content="Start the day with East Bay construction leads, bid deadlines, published plan holders and next steps for your trade.">
+<meta property="og:url" content="https://terrivant.vercel.app/find-work">
+<meta property="og:image" content="https://terrivant.vercel.app/assets/orinda.webp">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <header><div class="mast">
-<a class="brand" href="/find-work?view=brief" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
+<a class="brand" href="/" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
 <nav class="simple-nav" aria-label="Main navigation">
- <a class="home-nav" href="/find-work?view=brief">Home</a>
+ <a class="home-nav" href="/find-work?view=brief">Today</a>
  <a href="/find-work?view=all">Find Work</a>
- <a id="map-link" href="/">Map</a>
+ <a id="map-link" href="/map">Map</a>
  <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
  <a class="dir-nav" href="/directory">Directory</a>
  <details><summary>More</summary><div class="menu-list">
- <a class="mobile-nav" href="/find-work?view=brief">Home</a>
+ <a class="divider" href="/account">Account &amp; alerts</a>
+ <a class="mobile-nav" href="/find-work?view=brief">Today</a>
  <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
  <a class="mobile-nav" href="/directory">Directory</a>
  <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
  <a href="/find-work?view=changes">Recent changes</a>
  <a href="/find-work?view=reports">Calendar &amp; reports</a>
  <a href="/find-work?view=firms">Company history</a>
- <a class="divider" href="/account">Account &amp; alerts</a>
  <a href="/team">Team board</a>
  <a href="/signals">Bid watch</a>
  <a href="/app">Member explorer</a>
+ <a href="/">About Terrivant</a>
  </div></details>
 </nav>
 </div></header>
@@ -48,6 +57,7 @@
 <div id="tabs" aria-label="Find work views"></div>
 <div class="workbar">
 <select aria-label="Your trade" id="quick-trade"><option value="">All trades</option></select>
+<select id="quick-city" aria-label="Your city"><option value="">All cities</option></select>
 <label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="query" autocomplete="off" type="search" placeholder="Project, company, city or reference" aria-label="Search by project, company, city or reference" maxlength="110"></label>
 <button class="filter-toggle" id="filters" aria-controls="tuning" aria-expanded="false"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 6h10m5 0h3M1 14h3m5 0h10"/><circle cx="13.5" cy="6" r="2.4"/><circle cx="6.5" cy="14" r="2.4"/></svg><span>Filters</span></button>
 </div>
@@ -56,7 +66,7 @@
 <select id="sort" aria-label="Sort results"><option value="fit">Best fit</option><option value="due">Next date</option><option value="recent">Latest change</option><option value="contact">Contacts first</option></select>
 <button id="reset">Reset</button>
 </div>
-<div id="scope-line" hidden><div id="trade-coverage"></div><a id="trade-directory" href="/directory">Trade partners →</a></div>
+<div id="scope-line" hidden><div id="trade-coverage"></div><button id="published" class="bordered" aria-pressed="false">Sourced only</button><a id="trade-directory" href="/directory">Trade partners →</a></div>
 <div id="briefing"></div>
 <div id="meta"></div>
 <div id="results"></div>

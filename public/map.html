@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Terrivant · East Bay construction project map</title>
+<meta name="description" content="Find East Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
+<link rel="icon" href="/assets/app-icon.svg?v=coastal1">
+<link rel="apple-touch-icon" href="/assets/apple.png?v=coastal1">
+<link rel="preload" href="/assets/coastal-light.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/assets/region.svg?v=9" as="image">
+<link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/atlas.css">
+<link rel="stylesheet" href="/preview.css">
+<link rel="stylesheet" href="/vendor/leaflet.css"><script defer src="/vendor/leaflet.js"></script><script defer src="/places.js"></script><script defer src="/icons.js"></script><script defer src="/bid-state.js"></script><script defer src="/atlas.js"></script><script defer src="/preview.js"></script>
+<link rel="stylesheet" href="/navigate.css">
+<script defer src="/navigate.js"></script>
+<link rel="canonical" href="https://terrivant.vercel.app/map">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Terrivant">
+<meta property="og:title" content="Terrivant · East Bay construction projects and bids">
+<meta property="og:description" content="Find East Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
+<meta property="og:url" content="https://terrivant.vercel.app/map">
+<meta property="og:image" content="https://terrivant.vercel.app/assets/orinda.webp">
+<meta name="twitter:card" content="summary_large_image">
+</head><body>
+<header>
+ <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
+ <label id="searchbox"><input type="search" autocomplete="off" id="find" placeholder="Search the map by city or project" aria-label="Search cities and free projects"></label>
+ <nav id="actions" class="simple-nav" aria-label="Main navigation">
+ <a class="home-nav" href="/find-work?view=brief">Today</a>
+ <a href="/find-work?view=all">Find Work</a>
+ <a id="map-link" href="/map">Map</a>
+ <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="dir-nav" href="/directory">Directory</a>
+ <details><summary>More</summary><div class="menu-list">
+ <a class="divider" href="/account">Account &amp; alerts</a>
+ <a class="mobile-nav" href="/find-work?view=brief">Today</a>
+ <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="mobile-nav" href="/directory">Directory</a>
+ <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
+ <a href="/find-work?view=changes">Recent changes</a>
+ <a href="/find-work?view=reports">Calendar &amp; reports</a>
+ <a href="/find-work?view=firms">Company history</a>
+ <a href="/team">Team board</a>
+ <a href="/signals">Bid watch</a>
+ <a href="/app">Member explorer</a>
+ <a href="/">About Terrivant</a>
+ </div></details>
+</nav>
+</header>
+<main>
+ <section class="map" id="map" aria-label="East Bay community map">
+  <div id="surface"></div><div id="pins"></div>
+  <div class="mapView"></div><div class="controls" role="group" aria-label="Map controls"></div>
+  <button id="mapLayers" data-do="layers" aria-haspopup="dialog" aria-label="Map layers">Layers</button>
+  <button data-do="geography" id="geoButton">Street &amp; aerial</button><div class="legend"><span class="legendOpen">Free project</span><span class="legendLock">Locked by area</span></div>
+ </section>
+ <section class="list" aria-label="Projects">
+  <div class="heading">
+   <div class="title"><h1>East Bay projects</h1><button class="areas" data-do="areas" aria-haspopup="dialog">All areas</button></div>
+   <div class="summary"><span id="count" role="status"></span><span id="listtools"></span></div>
+   <div id="fast-layers" aria-label="Map filters" role="group"><button data-do="choose:all" aria-pressed="true">All</button><button data-do="choose:bids" disabled>Open bids</button><button data-do="choose:early" disabled>Early leads</button><button data-do="choose:changes" disabled>Updated</button></div>
+   <a class="trade-entry" href="/find-work?view=all"><span>Browse by trade</span><small>Filter scope, bid dates and contacts →</small></a>
+  </div>
+  <div id="results" aria-busy="true"><p>Loading East Bay records…</p></div>
+ </section>
+</main>
+<dialog aria-labelledby="detailTitle"></dialog>
+<noscript>Enable JavaScript for the project map, or visit the <a href="/directory">directory</a>.</noscript>
+</body></html>

@@ -16,29 +16,31 @@
   <script defer src="/account.js"></script>
 <link rel="stylesheet" href="/navigate.css">
 <script defer src="/navigate.js"></script>
+<meta name="robots" content="noindex,follow">
 </head>
 <body id="top">
   <header>
     <div class="mast">
-      <a href="/find-work?view=brief" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
+      <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
       <nav class="simple-nav" aria-label="Main navigation">
- <a class="home-nav" href="/find-work?view=brief">Home</a>
+ <a class="home-nav" href="/find-work?view=brief">Today</a>
  <a href="/find-work?view=all">Find Work</a>
- <a id="map-link" href="/">Map</a>
+ <a id="map-link" href="/map">Map</a>
  <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
  <a class="dir-nav" href="/directory">Directory</a>
  <details><summary>More</summary><div class="menu-list">
- <a class="mobile-nav" href="/find-work?view=brief">Home</a>
+ <a class="divider" href="/account">Account &amp; alerts</a>
+ <a class="mobile-nav" href="/find-work?view=brief">Today</a>
  <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
  <a class="mobile-nav" href="/directory">Directory</a>
  <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
  <a href="/find-work?view=changes">Recent changes</a>
  <a href="/find-work?view=reports">Calendar &amp; reports</a>
  <a href="/find-work?view=firms">Company history</a>
- <a class="divider" href="/account">Account &amp; alerts</a>
  <a href="/team">Team board</a>
  <a href="/signals">Bid watch</a>
  <a href="/app">Member explorer</a>
+ <a href="/">About Terrivant</a>
  </div></details>
 </nav>
     </div>
@@ -46,7 +48,7 @@
 <main>
   <div class="intro">
     <div class="kicker"><span>East Bay</span><span>Member services</span></div>
-    <h1>Account and alerts</h1>
+    <h1>Account &amp; alerts</h1>
     <p id="identity" role="status">Checking your account…</p>
   </div>
   <div id="notice" role="status" hidden></div>
@@ -68,23 +70,23 @@
         <a href="/find-work">Open Find Work</a>
       </section>
       <section id="entry" hidden>
-        <h2>Member sign-in</h2>
-        <p>Use a one-time email link to sign in or create an account.</p>
+        <h2>Sign in with your work email</h2><p>Use a verified email for Professional and the seven-day trial. Free passkey profiles are separate.</p>
+        <p>We’ll send a one-time link.</p>
         <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit">Send sign-in link</button></form>
       </section>
       <section>
-        <h2>Your bid watch</h2>
-        <p>Choose the area and trade you want to follow. Save the filter here to return to it on this device.</p>
+        <h2>Daily bid alerts</h2>
+        <p>Choose a city and trade to build your daily brief.</p>
         <form id="filters">
           <div class="fields">
             <label>Area<select id="city"><option value="">All areas</option></select></label>
             <label>Trade<select id="trade"><option value="">All trades</option></select></label>
           </div>
-          <label id="consent" hidden><input type="checkbox" id="enabled">Email me matching project and bid updates each morning at 7 a.m. Pacific.</label>
+          <label id="consent" hidden><input type="checkbox" id="enabled">Email me matching project and bid updates in the 7 a.m. Pacific hour when matches are available.</label>
           <button type="submit" id="save">Save on this device</button>
           <a id="watch" href="/signals">View bid watch</a>
         </form>
-        <p id="delivery"></p>
+        <p id="delivery"></p><p id="match-count" role="status"></p>
       </section>
       <section class="owner"><a href="/api/start" id="owner">Owner sign-in</a><button id="logout" hidden>Sign out</button></section>
     </div>
@@ -97,12 +99,15 @@
         <li>Bid documents, deadlines and contacts</li>
         <li>Saved searches, notes and follow-ups</li>
       </ul>
-      <p id="access"></p>
+      <p id="annual">Annual plan · $990 per year when available</p>
+      <p id="access" role="status"></p>
+      <button type="button" id="trial" hidden>Start seven free days</button>
+      <label id="term" hidden>Billing interval<select id="interval"><option value="month">$99 monthly</option><option value="year">$990 annually</option></select></label>
       <a id="open" href="/app" hidden>Open workspace</a>
       <a id="team" href="/team" hidden>Team board and invitation code</a>
       <button id="checkout" hidden>Subscribe for $99/month</button>
       <button id="portal" hidden>Manage billing</button>
-      <a href="/">View the free projects</a>
+      <a href="/map">View the free projects</a>
       <button id="session" hidden>Start a new sandbox checkout</button>
       <a id="sandbox" rel="noreferrer" target="_blank" hidden>Test Stripe Checkout in the sandbox</a>
     </aside>
