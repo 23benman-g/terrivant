@@ -1,4 +1,4 @@
 User-agent: *
 Disallow: /api/
 Disallow: /app$
-Sitemap: https://terrivant.vercel.app/sitemap.xml
+Sitemap: https://terrivant.com/sitemap.xml

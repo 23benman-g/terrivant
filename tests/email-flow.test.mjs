@@ -1,0 +1,86 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Readable} from 'node:stream'
+import {randomBytes} from 'node:crypto'
+
+test('sign-in, one-time verification, trial, daily alert and unsubscribe on the custom domain',async t=>{
+ const site='https://terrivant.com',from='Terrivant <alerts@terrivant.com>'
+ const mail=[],rows=new Map(),email='estimator@example.invalid'
+ const old={...process.env}
+ t.after(()=>{for(const k of Object.keys(process.env))if(!(k in old))delete process.env[k];Object.assign(process.env,old)})
+ Object.assign(process.env,{APP_URL:site,TV_SESSION:randomBytes(32).toString('hex'),ALERT_FROM:from,
+   RESEND_API_KEY:'re_local_fixture',SUPABASE_URL:'https://mock.invalid',SUPABASE_PUBLISHABLE_KEY:'demo',TV_DB_KEY:'demo'})
+ let now=Date.parse('2026-12-21T15:12:00Z')
+ t.mock.method(Date,'now',()=>now)
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+   const b=JSON.parse(options.body)
+   if(url==='https://api.resend.com/emails'){
+     assert.equal(b.from,from)
+     assert.deepEqual(b.to,[email])
+     mail.push(b)
+     return Response.json({id:'mocked'})
+   }
+   assert.equal(url,'https://mock.invalid/rest/v1/rpc/terrivant_store')
+   const prev=rows.get(b.k)
+   if(b.operation==='read')return Response.json(prev||{})
+   assert.equal(b.operation,'write')
+   if((prev?.revision??null)!==b.expected)return Response.json(false)
+   rows.set(b.k,{value:b.v,revision:(prev?.revision||0)+1})
+   return Response.json(true)
+ })
+ const {default:handler}=await import('../api/[action].js')
+ const {stopLink}=await import('../lib/accounts.mjs')
+ const {deliver}=await import('../lib/digest.mjs')
+ let cookie=''
+ async function call(path,body,origin=site,host='terrivant.com'){
+   const req=Object.assign(Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]),{url:path,method:body?'POST':'GET',
+     headers:{host,cookie,origin,'content-type':'application/json','x-real-ip':'192.0.2.1'}})
+   const res={setHeader(k,v){if(k==='Set-Cookie')cookie=v.split(';')[0]},end(s){this.data=s?.startsWith('{')?JSON.parse(s):s}}
+   await handler(req,res)
+   return [res.statusCode,res.data]
+ }
+ const login=()=>call('/api/login',{email})
+ const account=async()=>(await call('/api/account'))[1]
+ const code=()=>new URL(mail.at(-1).text.split('\n').at(-1)).hash.slice(8)
+ assert.equal((await call('/api/login',{email},'https://terrivant.vercel.app'))[0],403)
+ assert.equal((await call('/api/login',{email},site,'other.invalid'))[0],403)
+ for(const url of [site,'https://terrivant.vercel.app']){
+   const host=new URL(url).hostname
+   const [status,body]=await call('/api/passkey',{step:'login'},url,host)
+   assert.equal(status,200)
+   assert.equal(body.options.rpId,host)
+ }
+ cookie=''
+ assert.equal((await login())[0],202)
+ assert.ok(mail[0].text.includes(site+'/account#verify='))
+ await login()
+ assert.equal(mail.length,1)
+ now+=600001
+ assert.equal((await call('/api/verify',{code:code()}))[0],401)
+ await login()
+ const link=code()
+ assert.equal((await call('/api/verify',{code:link}))[0],200)
+ assert.equal((await call('/api/verify',{code:link}))[0],401)
+ const a=await account(),owner=a.accountToken
+ assert.ok(a.trialEligible&&!a.member&&owner)
+ const trial={owner,confirm:true}
+ assert.equal((await call('/api/trial',trial))[0],200)
+ assert.equal((await call('/api/trial',trial))[0],409)
+ assert.equal(Date.parse((await account()).trialEnds),now+7*86400000)
+ assert.equal((await call('/api/alerts',{owner,enabled:true,city:'Oakland',trade:'Tile'}))[0],200)
+ const pref=()=>Array.from(rows.entries()).find(([key])=>key.startsWith('alerts/'))[1].value
+ const url=new URL(stopLink(pref().id))
+ assert.equal(url.origin,site)
+ const run=()=>deliver({accounts:[{...pref(),unsubscribe:url.href}],now,mark:async(_,day)=>{pref().lastDay=day},
+   records:[{id:'local',city:'Oakland',title:'Tile replacement',trade:'Tile',stage:'Planning',url:'https://example.invalid/project',
+     checkedAt:new Date(now).toISOString(),changedAt:new Date(now-1000).toISOString()}]})
+ assert.equal((await run()).sent,1)
+ assert.ok(mail.at(-1).text.includes(site+'/find-work'))
+ assert.equal((await run()).sent,0)
+ const stop=url.pathname+url.search
+ assert.equal((await call(stop))[0],200)
+ assert.equal(pref().enabled,true)
+ assert.equal((await call(stop,{}))[0],200)
+ assert.equal(pref().enabled,false)
+ assert.equal(mail.length,3)
+})

@@ -26,9 +26,10 @@ test('verified opt-in trial is account-bound, immutable, and lasts exactly seven
 test('public pages keep working internal links and private pages are excluded from the sitemap',()=>{
  const read=f=>readFileSync('public/'+f,'utf8')
  const xml=read('sitemap.xml')
+ assert.ok(xml.includes('https://terrivant.com/')&&!xml.includes('vercel.app'))
  for(const path of ['index','account','map','team','signals','directory','find-work']){
   const html=read(path+'.html')
-  if(['account','team'].includes(path)){assert.ok(!xml.includes('.app/'+path));assert.match(html,/noindex/)}
+  if(['account','team'].includes(path)){assert.ok(!xml.includes('/'+path+'</loc>'));assert.match(html,/noindex/)}
   else assert.ok(xml.includes(html.match(/rel="canonical" href="([^"]+)"/)[1]))
   for(const [,target] of html.matchAll(/(?:href|src)="\/([^"?#]*)/g)){
    if(!target||target==='app'||target.startsWith('api/'))continue

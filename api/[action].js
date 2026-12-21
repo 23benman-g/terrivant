@@ -14,7 +14,7 @@ import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
 import { sourceCount } from '../lib/monitor.mjs'
 import { validProfile } from '../lib/profile.mjs'
-import { origin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
+import { origin,legacyOrigin,requestOrigin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
 export const config={api:{bodyParser:false}}
 const defaultProfile=()=>({name:'My workspace',company:'My company',trade:'General construction',role:'Estimator',digest:true,updates:true,eastBay:{saved:[],seen:[],pipe:{},notes:{},searches:[],due:{},pins:{},hidden:[]}})
 const timeZone='America/Los_Angeles'
@@ -107,6 +107,7 @@ export default async function handler(req,res){
    return send(200,{...result,unavailable:!!data.unavailable})
   }
   if(action==='start'&&get){
+   if(requestOrigin(req)!==legacyOrigin)return redirect(legacyOrigin+'/api/start')
    const state=random()
    res.setHeader('Set-Cookie',cookie('state',state,600))
    return redirect(gateway+'/owner-launch?state='+state)
@@ -153,7 +154,7 @@ export default async function handler(req,res){
    return err(503,'Retry delivery.')
   }
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
-  if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
+  if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
   if(action==='invitations'&&(get||post)){
    if(raw?.length>12000)return err(413,'Invitation too long.')
