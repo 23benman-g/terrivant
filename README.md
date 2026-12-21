@@ -19,3 +19,11 @@ Email sign-in and opt-in alerts require RESEND_API_KEY and ALERT_FROM on a verif
 Stripe's hosted Checkout plan uses one flat USD 99 monthly subscription, automatic Stripe Tax, a verified customer binding, flexible billing, and a hosted customer portal. Checkout uses a single account-bound customer and stable idempotency keys. The server checks the subscription's latest paid invoice and period, exact price, customer, ownership and status after webhooks and returns. Only confirmed active subscriptions unlock the workspace. Test credentials cannot enable production checkout.
 
 In a dedicated test environment use a restricted Stripe key, a matching recurring price and webhook secret in STRIPE_SECRET_KEY, STRIPE_PRICE_ID and STRIPE_WEBHOOK_SECRET. Use a separate live configuration only after launch approval. Point Stripe at /api/webhook for checkout.session.completed, customer.subscription events, customer.deleted, invoice.paid, invoice.payment_failed, invoice.payment_action_required, invoice.voided and invoice.marked_uncollectible. Use the default customer portal with payment method changes, invoice history and cancellation at period end. Configure tax registrations for applicable jurisdictions separately. Verify renewal, failed invoices, cancellation, stale events, access expiration and email receipt in a sandbox before activating live checkout.
+
+## Optional Supabase backend
+
+Before switching from private Blob storage, deploy sql/terrivant.sql in a dedicated Supabase project. Store the SHA-256 digest of a new high-entropy server key in terrivant.server_keys through a secure parameterized connection. Keep its raw value exclusively in TV_DB_KEY. Copy current records with their logical keys, preserve user profiles and verify counts and versions before the cutover. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY with TV_DB_KEY on the server together. Revoking the server digest disables access. Never expose privileged keys in browser assets.
+
+## Sandbox verification
+
+TV_SANDBOX_LINK is an optional reusable Stripe test link displayed only to the signed-in owner. TV_SANDBOX_WEBHOOK signs the separate /api/sandbox-events receiver. This receiver only accepts sandbox events, saves the latest event identifier, type and timestamps, and cannot write member entitlements. The production webhook and its signing secret remain separate.

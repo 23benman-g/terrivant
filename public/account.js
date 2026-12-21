@@ -39,7 +39,9 @@ async function init(){
  $('owner').hidden=Boolean(a.email||a.owner)
  $('logout').hidden=!a.email&&!a.owner
  $('open').hidden=!a.member
- if(a.testURL){$('sandbox').href=a.testURL;$('sandbox').hidden=false}
+ if(a.testURL){$('sandbox').href=a.testURL;$('sandbox').hidden=false
+  if(a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
+ }
  $('access').textContent=a.member?'Your workspace is available.':!a.billing?'New subscriptions are not available yet. The free preview has no time limit.':a.email?'Renews monthly until you cancel. Manage or cancel through Stripe.':'Sign in with your work email to subscribe.'
  $('checkout').hidden=!(a.billing&&a.email&&!a.member)
  $('portal').hidden=!(a.customer&&a.billing)

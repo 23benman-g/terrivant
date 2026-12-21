@@ -104,7 +104,7 @@ function display(scroll=true){
  $('.saved').innerHTML=ic(onlySaved?'BookmarkCheck':'Bookmark',20)+'<span>Saved'+(saved.length?' ('+saved.length+')':'')+'</span>';
  $('.saved').classList.toggle('on',onlySaved);
  $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
- $('.login').textContent=data.full?'Account':'Sign in';
+ $('.login').textContent='Account';
  $('.plan').textContent=data.full?'Explorer':'View plan';
  $('.plan').dataset.do=data.full?'app':'plans';
  $('.saved').setAttribute('aria-pressed',String(onlySaved));

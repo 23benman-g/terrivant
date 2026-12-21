@@ -194,3 +194,19 @@ test('CAS conflict forces fresh Stripe query, API outages tell Stripe to retry',
   assert.equal(code,503)
   assert.doesNotMatch(body.error,/Private API error/)
 })
+
+test('sandbox events verify exact signed bytes, never accept live data or store customer details',async t=>{
+ const {testReceipt}=await import('../lib/billing.mjs')
+ process.env.TV_SANDBOX_WEBHOOK=secret
+ const at=Math.floor(Date.now()/1000)
+ const payload={id:'evt_abc123',object:'event',type:'invoice.paid',livemode:false,created:at,data:{object:{livemode:false,customer:'private'}}}
+ function sign(raw){return 't='+at+',v1='+createHmac('sha256',secret).update(at+'.').update(raw).digest('hex')}
+ const raw=Buffer.from(JSON.stringify(payload))
+ const receipt=testReceipt(raw,sign(raw))
+ assert.equal(receipt.type,'invoice.paid')
+ assert.doesNotMatch(JSON.stringify(receipt),/private/)
+ assert.equal(testReceipt(raw,'bad signature'),null)
+ const live=Buffer.from(JSON.stringify({...payload,livemode:true}))
+ assert.equal(testReceipt(live,sign(live)),null)
+ delete process.env.TV_SANDBOX_WEBHOOK
+})

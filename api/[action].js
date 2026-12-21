@@ -1,5 +1,5 @@
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
-import { billing,billingReady } from '../lib/billing.mjs'
+import { billing,billingReady,testReceipt } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
 import { inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
 import { validProfile } from '../lib/profile.mjs'
@@ -46,7 +46,7 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
   if(action==='preview'&&get){
    let feed,full=false
@@ -96,6 +96,15 @@ export default async function handler(req,res){
    if(prev.value&&!await write(key,{...prev.value,enabled:false},prev.revision))return err(409,'Please retry.')
    return page('<p>Daily emails are off.</p><a href="/account">Manage account</a>')
   }
+  if(action==='sandbox-events'&&post){
+   const receipt=testReceipt(await getRaw(req),req.headers['stripe-signature'])
+   if(!receipt)return err(400,'Invalid sandbox event.')
+   for(let i=0;i<3;i++){
+    const key='stripe-test/latest',old=await read(key)
+    if(old.value?.id===receipt.id||old.value?.created>receipt.created||await write(key,receipt,old.revision))return send(200,{received:true})
+   }
+   return err(503,'Retry delivery.')
+  }
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
@@ -111,10 +120,11 @@ export default async function handler(req,res){
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
   if(action==='account'&&get){
    const sandbox=user?.owner&&process.env.TV_SANDBOX_CHECKOUT?JSON.parse(process.env.TV_SANDBOX_CHECKOUT):null
-   const testURL=sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
+   const link=process.env.TV_SANDBOX_LINK
+   const testURL=user?.owner&&link?.startsWith('https://buy.stripe.com/test_')?link:sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
    const row=user?.email?await db('billing_get',{user_id:user.id}):null
    const profile=user?(await read('alerts/'+user.id)).value:null
-   return send(200,{email:user?.email,owner:!!user?.owner,testURL,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   return send(200,{email:user?.email,owner:!!user?.owner,testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
