@@ -18,7 +18,7 @@ const contact=r=>{
  if(inquiry)return {...inquiry.contact,source:inquiry.contact.source||inquiry.source}
  return r.contacts.find(c=>!c.historic&&(c.phone||c.email))
 }
-const describe=c=>c?combine([c.name,c.role,c.phone,c.email]):''
+const describe=c=>c?combine([c.name,c.role,c.projectNamed?'Named in project record':c.contractor&&c.office?'Company contact':'',c.phone,c.email]):''
 const team=r=>r.firms.map(f=>combine([f.name,f.person,f.role,f.historic?'Historical':'',f.asOf,url(f.source)])).join(' | ')
 const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
 export function csv(rows,now){

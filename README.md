@@ -48,7 +48,7 @@ Reports run locally in the browser. CSV and calendar downloads use the current f
 
 ## Contractor evidence
 
-Find Work supports the Contractor contacts, Blue Book matches and Past contractor records filters. Each contractor row distinguishes the source for the project role from the firm's published business channel. Check the source associated with the actual package before sending a quote. Plan holder and conference attendance records do not indicate that a firm submitted a bid.
+Find Work supports the Contractor contacts, Blue Book matches, Blue Book people and Past contractor records filters. Open /find-work?view=all&filter=bluepeople to see named contacts at matched firms. The project record may name only their company. Each contractor row distinguishes the source for the project role from the firm's published business channel. Check the source associated with the actual package before sending a quote. Plan holder and conference attendance records do not indicate that a firm submitted a bid.
 
 The supplemental data is stored outside public assets. The editable input is in the private editorial repository under research/contractors.json. For a new edition, use a fresh 32-byte key, a new versioned sensitive production variable and a new matching encrypted filename. Keep the existing version available for rollback. The sealing tool for this edition reads TV_CONTRACTOR_LINKS_1 and accepts the reviewed file path as its only argument. Run node scripts/seal-contractors.mjs with the private input and confirm the authenticated round trip before publishing. Keep cleartext inventories and keys out of this repository.
 

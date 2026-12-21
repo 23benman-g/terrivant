@@ -21,6 +21,7 @@ test('office fallback requires a sourced role and reviewed alias, never transfer
  const fallback=(patch={})=>join({id:2},[{...a,...patch}]).contacts
  assert.equal(fallback().length,1)
  assert.equal(fallback()[0].office,true)
+ assert.equal(fallback()[0].direct,false)
  assert.equal(fallback()[0].person,undefined)
  assert.equal(fallback()[0].quoteDeadline,undefined)
  for(const patch of [{name:'Sample Builders JV'},{name:'Sample'},{role:'Architect'},{source:''},{historic:true}])assert.equal(fallback(patch).length,0)
@@ -67,4 +68,29 @@ test('no lookalike hosts and no contact carryover if a contract is reassigned',(
  const data=prepareRoutes({...source,projects:[{id:0,identity,contacts:[{...c,guard}]}]})
  assert.equal(attachRoutes(data,p,[],[],[{ref:'W123',kind:'award',firm:'Another firm',source:p.source}]).contacts.length,0)
  assert.equal(attachRoutes(data,p,[],[],[{ref:'W123',kind:'award',firm:c.firm,source:p.source}]).contacts.length,1)
+})
+test('named staff counts exclude prior contacts, repeated names and general offices',()=>{
+ const office=join().contacts[0]
+ const named={...office,person:'Named Staff',projectNamed:true,office:false}
+ const contacts=[office,named,{...named,person:'Prior person',historic:true},{...office,person:undefined}]
+ const stats=routeStats([{contacts},{contacts:[office]}])
+ assert.equal(stats.activePeople,2)
+ assert.equal(stats.bookActivePeople,2)
+ assert.equal(stats.bookPeopleProjects,2)
+ assert.equal(stats.namedByProject,1)
+ assert.equal(office.direct,false)
+ const head='const researchTeams='+JSON.stringify({0:{identity:identity.slice(0,4),people:[]}})+';\n'
+ const rows=[{...p,contacts,firms:[]}]
+ const map=explorerWithRoutes(head,rows)
+ assert.match(map,/Company contact/)
+ assert.match(map,/Named in project record/)
+ assert.doesNotMatch(office.role,/Company contact/)
+})
+test('a separate company bio cannot identify a project assignee',()=>{
+ const person={...c,assigned:true,nameSource:'https://firm.example.org/people'}
+ const directory=prepareRoutes({...source,projects:[{id:0,identity,contacts:[person]}]})
+ const [entry]=attachRoutes(directory,p,[],[],[]).contacts
+ assert.equal(entry.projectNamed,false)
+ assert.equal(entry.office,true)
+ assert.equal(entry.direct,false)
 })
