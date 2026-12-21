@@ -112,3 +112,15 @@ test('daily brief links preserve a recipient’s city and trade and quote notice
  assert.match(text,/city=Oakland&trade=Electrical/)
  assert.ok(text.indexOf('Subcontractor quotes')<text.indexOf('Lighting'))
 })
+
+test('long scopes end at a word boundary in both versions of the daily email',async t=>{
+ const h=setup(t)
+ const summary='Electrical service upgrades. '.repeat(10)
+ const result=await h.run({records:[{...item,summary}]})
+ assert.equal(result.sent,1)
+ const {text,html}=h.calls[0].data
+ for(const message of [text,html]){
+   assert.ok(message.includes('Electrical service…'))
+   assert.ok(!message.includes('Electrical service upgrad…'))
+ }
+})
