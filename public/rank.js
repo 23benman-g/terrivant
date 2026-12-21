@@ -27,12 +27,18 @@ export function events(r,now){
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
 }
 export function classify(r,now=Date.now()){
- const statuses=r.bids.map(b=>({...b,status:stateOf(b,now)}))
+ // Never turn a conflicting bulletin or a secondary-only time into a calendar reminder.
+ const dates=r.boards.filter(m=>!m.stale&&m.deadline).map(m=>Date.parse(m.deadline))
+ const conflict=r.bids.length===1&&dates.length&&r.bids[0].due&&!dates.includes(Date.parse(r.bids[0].due))
+ const unconfirmed=r.bids.some(b=>/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))
+ const removed=r.changes.some(h=>h.type==='removed'&&!r.boards.some(b=>b.id===h.id)&&h.before?.deadline&&r.bids.some(b=>Date.parse(b.due)===Date.parse(h.before.deadline))&&Date.parse(h.at)>Date.parse(r.bids[0]?.checked||'1970-01-01'))
+ const dateWarning=removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
+ const statuses=r.bids.map(b=>({...b,status:(conflict||removed)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
  const early=['Planned','Proposed','In review'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':r.signal?r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
- return {...r,status,early,bids:statuses,events:events({...r,bids:statuses},now)}
+ return {...r,status,early,bids:statuses,dateWarning,events:dateWarning?[]:events({...r,bids:statuses},now)}
 }
 export const cityMatch=(r,city)=>!city||r.city.split(/\s*[/,;|]\s*/).includes(city)
 export function rank(r,p={},now=Date.now()){
@@ -45,7 +51,7 @@ export function rank(r,p={},now=Date.now()){
  const city=cityMatch(r,p.city),sector=!p.sector||r.type===p.sector
  const points=[]
  const add=(label,n)=>{if(n)points.push([label,n])}
- if(p.trade)add(direct?'Trade in source':inferred?'Possible trade by type':'',direct?30:inferred?10:0)
+ if(p.trade)add(direct?'Trade in source':inferred?(r.signal?'Estimated board category':'Possible trade by type'):'',direct?30:inferred?10:0)
  else add('All trades selected',15)
  if(city)add(p.city?'In your area':'East Bay',p.city?15:10)
  if(sector)add(p.sector?'Project type match':'Any project type',p.sector?10:5)
@@ -54,7 +60,7 @@ export function rank(r,p={},now=Date.now()){
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
- const nextStep=terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+ const nextStep=r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':
   prime?'Ask the prime for trade plans and an earlier quote cutoff.':

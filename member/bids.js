@@ -15,7 +15,7 @@ function bidTag(j){
  const list=bidList(j);
  if(!list.length)return '';
  const b=(q.bid===bidReachLabel&&list.find(hasBidContact))||list.find(x=>bidLabels[bidState(x)]===q.bid)||list.find(x=>['open','restricted','qualification'].includes(bidState(x)))||list[0],k=bidState(b);
- return '<span class="bidTag '+k+'">'+icon(k==='open'?'CalendarClock':'Files',15)+esc(bidLabels[k])+(['open','restricted','qualification'].includes(k)?' · '+bidDate(b.due,false):list.length>1?' · '+list.length+' packages':k==='award'&&b.firm?' · '+esc(b.firm):'')+'</span>'
+ return '<span class="bidTag '+k+'">'+icon(k==='open'?'CalendarClock':'Files',15)+esc(bidLabels[k])+(['open','restricted','qualification'].includes(k)?' · '+(confirmTime(b)?'Verify time':bidDate(b.due,false)):list.length>1?' · '+list.length+' packages':k==='award'&&b.firm?' · '+esc(b.firm):'')+'</span>'
 }
 function bidDetail(j,b,i){
  const k=bidState(b),c=b.contact,timed=k==='open'||k==='restricted'||k==='qualification';
@@ -32,7 +32,7 @@ function bidDetail(j,b,i){
  '<div class="bMeta">Source · '+bidDay(b.date)+' · Checked '+bidDay(b.checked)+'</div>'+
  (warning?'<p class="bCaution">'+esc(warning)+'</p>':'')+
  '<div class="bLinks">'+doc(b.source,'View source')+doc(b.detail,(b.detail?.includes('constructionbidsource.com')||b.detail?.includes('civiciq.com'))?'Eligibility listing · secondary':'Supporting record')+doc(b.addenda,'Bid documents')+
- (timed?btn('bidCalendar:'+j.id+':'+i,icon('CalendarClock',15)+'Save dates','smallRef'):'')+'</div></div>'
+ (timed&&dates.length?btn('bidCalendar:'+j.id+':'+i,icon('CalendarClock',15)+'Save dates','smallRef'):'')+'</div></div>'
 }
 function bidPanel(j){
  const list=bidList(j),board=bidPortals[j.city];
@@ -54,7 +54,7 @@ function bidAction(a,i,w){
  }
  if(a==='bidCalendar'){
   const b=bidList(publicJobs[i])[Number(w)];
-  if(!['open','restricted','qualification'].includes(bidState(b))){say('Recheck the notice before saving dates.');return true}
+  if(confirmTime(b)||!['open','restricted','qualification'].includes(bidState(b))){say('Recheck the notice before saving dates.');return true}
   download('Terrivant-'+(b.ref||'bid-'+i).replace(/[^a-z0-9-]/gi,'-')+'.ics','text/calendar;charset=utf-8',bidIcs(b));
   return true
  }

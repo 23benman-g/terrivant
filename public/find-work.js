@@ -112,12 +112,13 @@ function recalc(){
 }
 function leadCard(r){
  const e=r.events[0],firmCount=r.firms.filter(x=>['Plan holder','Prequalified firm','Prime schedule'].includes(x.role)).length
- const trade=p.trade&&r.direct?'Trade match':p.trade&&r.inferred?'Possible match':r.trades.slice(0,2).join(', ')
+ const trade=p.trade&&r.direct?'Trade match':p.trade&&r.inferred?'Possible match':r.signal?'Category · '+r.suggested.join(', '):r.trades.slice(0,2).join(', ')
  const flag=['restricted','qualification','stale','closed','cancelled','rejected'].includes(r.status)?' caution':''
  return '<article class="lead"><button type="button" class="score" data-do="score" data-id="'+esc(r.id)+'" aria-label="Explain priority score '+r.score+' out of 100">'+r.score+'<small>of 100</small></button>'+
  '<div><div class="metaLine"><span class="stage'+flag+'">'+esc(names[r.status])+'</span>'+tags([r.city,trade])+'</div><h2>'+action('detail',r.name,r.id)+'</h2>'+
  '<p class="next">'+esc(r.nextStep)+'</p><div class="metaLine">'+
  (firmCount?action('people',firmCount+' firm '+(firmCount===1?'record':'records'),r.id,'under'):'')+
+ (r.dateWarning?'<span class="stage caution">Verify timing</span>':'')+
  (r.contact?action('contact','View contacts',r.id,'under'):'')+
  (r.recent?'<span>Updated '+short(r.changes[0].at)+'</span>':'')+'</div></div>'+
  '<div class="timing">'+(e?'<small>'+esc(e.label)+'</small><span class="when">'+when(e.date)+'</span>':'<span class="when">'+esc(r.stage)+'</span><small>No upcoming date confirmed</small>')+
@@ -127,12 +128,12 @@ function leadCard(r){
 function brief(){
  const upcoming=results.flatMap(r=>r.events.map(e=>({...e,r}))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
  const first=results[0]
- if(!first)return ''
  const due=rows.filter(r=>data.due[r.id]&&data.due[r.id]<=datePT(now+day*6)).sort((a,b)=>data.due[a.id].localeCompare(data.due[b.id]))
  const updates=rows.filter(r=>(r.saved||followed(r))&&latest(r)>Math.max(now-7*day,p.reviewedAt))
  const highlight=(due.length||updates.length)?'<div class="updates">'+
   (due.length?'<strong>Follow up this week</strong>'+due.slice(0,4).map(r=>action('detail',data.due[r.id]+' · '+r.name,r.id,'under')).join(''):'')+
-  (updates.length?action('watchUpdates',updates.length+' updated projects on your watchlist →','','under'):'')+'</div>':''
+  (updates.length?action('watchUpdates',updates.length+' updated project'+(updates.length===1?'':'s')+' on your watchlist →','','under'):'')+'</div>':''
+ if(!first)return highlight
  return highlight+'<div class="brief"><div><span class="tag">First to review · '+esc(first.city)+'</span>'+
  action('detail',first.name,first.id,'lead-title')+'<p>'+esc(first.nextStep)+'</p>'+
  action('detail','Review opportunity →',first.id,'link')+'</div><div><span class="tag">Next dates · Pacific</span>'+
@@ -192,7 +193,7 @@ function render(){
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const limit=view==='brief'?Math.min(n,6):n
- $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'opportunity':'opportunities'))+'</strong>'+
+ $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All preferences paused':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved)?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
  $('results').innerHTML=n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
@@ -230,7 +231,7 @@ function detail(r,jump=''){
  const contacts=r.contacts.filter(c=>!c.historic)
  const historic=r.contacts.filter(c=>c.historic)
  const quotes=r.events.filter(e=>e.label.startsWith('Quote to '))
- const trade=r.direct?'Source match for '+p.trade:r.inferred?p.trade+' may be relevant based on project type. No trade package confirmed.':r.trades.length?'Listed trade signals · '+r.trades.join(', '):'Review the plans for trade scope.'
+ const trade=r.signal?'Board category estimated from the listing · '+r.suggested.join(', '):r.direct?'Source match for '+p.trade:r.inferred?p.trade+' may be relevant based on project type. No trade package confirmed.':r.trades.length?'Listed trade signals · '+r.trades.join(', '):'Review the plans for trade scope.'
  const evidence=r.clues.filter(c=>!r.direct||c.trade===p.trade)
  const dates=r.events.map(e=>'<div class="line"><div class="pair"><strong>'+esc(e.label)+'</strong><span>'+when(e.date)+'</span></div>'+src(e.url,'Check source')+'</div>').join('')
  modal(names[r.status],r.name,'<p>'+tags([r.address,r.city,r.ref,r.type])+'</p><p class="muted">'+tags([r.publisher,r.review?'Reviewed '+r.review:''])+'</p>'+
@@ -241,6 +242,7 @@ function detail(r,jump=''){
  '<details><summary>'+r.score+' / 100 · How it fits</summary>'+scorecard(r)+'</details>'+
  '<p>'+esc(trade)+'</p>'+evidence.map(c=>'<div>'+src(c.source,c.trade+' · '+c.term)+'</div>').join('')+
  (r.warning?'<p class="block">'+esc(r.warning)+'</p>':'')+title('Deadlines & documents')+
+ (r.dateWarning?'<p class="block">'+esc(r.dateWarning)+'</p>':'')+
  (!quotes.length?'<p>Subcontractor quote cutoff unconfirmed. Ask each prime for its deadline before pricing.</p>':'')+
  (dates||'<p class="muted">No upcoming deadline confirmed.</p>')+
  r.bids.map(b=>'<div class="line"><b>'+tags([names[b.status],b.title])+'</b><p>'+esc(b.note)+'</p>'+
@@ -308,7 +310,7 @@ document.addEventListener('click',async e=>{
  }
  if(op==='review'){p.reviewedAt=Date.now();save('Updates reviewed');$('filter').value='new';render()}
  if(op==='export')exportNow(id)
- if(op==='onlySaved'){if(!$('filter').querySelector('[value=saved]'))$('filter').add(new Option('Saved only','saved'));$('filter').value='saved';browseAll=true;render()}
+ if(op==='onlySaved'){$('query').value='';if(!$('filter').querySelector('[value=saved]'))$('filter').add(new Option('Saved only','saved'));$('filter').value='saved';browseAll=true;render()}
  if(op==='pdf'&&r){$('sheet').close();exportNow('print',[r])}
 })
 async function init(){

@@ -1,6 +1,6 @@
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
-import {build,projects,layers,validSettings} from '../lib/discovery.mjs'
+import {build,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -30,7 +30,9 @@ async function digest(){
   const key='alerts/'+id,r=await read(key)
   if(r.value&&!await write(key,{...r.value,lastDay},r.revision))throw Error('Conflict')
  }
- return deliver({accounts,now,records:visible(await signals(),true).records,mark})
+ const watch=visible(await signals(),true,now)
+ const updates=reviewedAlerts(inventory(),await reviewed(),watch,now)
+ return deliver({accounts,now,records:[...watch.records,...updates],mark})
 }
 export default async function handler(req,res){
  const send=(code,value,type='application/json; charset=utf-8')=>{

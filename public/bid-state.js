@@ -17,7 +17,9 @@ const bidState=(b,now=Date.now())=>{
 const bidDate=(d,year=true)=>new Date(d).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:year?'numeric':undefined,hour:'numeric',minute:'2-digit'})+' PT';
 const bidDay=d=>d?new Date((d.length===7?d+'-01':d)+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:d.length===7?undefined:'numeric',year:'numeric'}):'Undated';
 function bidKey(b){return b.ref||b.title}
+const confirmTime=b=>/malformed time|time unconfirmed|conflicting times/i.test(b?.note||'');
 function bidSchedule(b){
+ if(confirmTime(b))return [];
  return [['Required site visit',b.walk],['Questions due',b.questions],['Submission deadline',b.due]].filter(r=>r[1]).sort((a,c)=>Date.parse(a[1])-Date.parse(c[1]))
 }
 function bidIcs(b){

@@ -58,7 +58,7 @@ function deskRows(){
   if(page==='calendar'){
    if(!['open','restricted','qualification'].includes(k))return;
    for(const [label,d] of bidSchedule(b))if(Date.parse(d)>now&&(!deskFilter||label===deskFilter))rows.push({...obj,rank:Date.parse(d),tag:label+' · '+state,time:bidDate(d)})
-  }else if(!deskFilter||deskFilter===state||(deskFilter===bidReachLabel&&hasBidContact(b)))rows.push({...obj,rank:['open','restricted','qualification'].includes(k)?Date.parse(b.due):5e12-(Date.parse(b.date)||0),tag:state,time:b.due?bidDate(b.due):bidDay(b.date)})
+  }else if(!deskFilter||deskFilter===state||(deskFilter===bidReachLabel&&hasBidContact(b)))rows.push({...obj,rank:['open','restricted','qualification'].includes(k)?Date.parse(b.due):5e12-(Date.parse(b.date)||0),tag:state,time:confirmTime(b)?'Verify time':b.due?bidDate(b.due):bidDay(b.date)})
  })
  }
  rows.sort((a,b)=>a.rank-b.rank||a.j.city.localeCompare(b.j.city)||a.title.localeCompare(b.title));

@@ -46,7 +46,7 @@
    '<div><div class="timing">'+(old(r)?'<div class="warning">Needs recheck</div>':'')+when+'</div>'+
    (r.previousDeadline?'<p class="small warning">Previously '+date(r.previousDeadline)+'</p>':'')+
    '<p class="small">'+hint+'</p><p class="small">Checked '+date(r.checkedAt||data.at)+'</p></div>'+
-   '<div class="actions">'+link(r.url,'View source')+projectLink+'</div></article>';
+   '<div class="actions">'+link(r.url,'View source')+projectLink+'<a class="reference" href="/find-work?project='+encodeURIComponent(r.catalogId??r.id)+'">Find Work →</a>'+'</div></article>';
  }
  function render(){
   const words=$('#q').value.trim().toLowerCase().split(/\s+/),q=words[0]||'';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {classify,rank,stateOf,day} from '../public/rank.js'
-import {build,layers,validSettings} from '../lib/discovery.mjs'
+import {build,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 
 const now=Date.parse('2026-12-20T22:00:00Z')
 const project={source:'https://example.org/a',city:'Berkeley',ref:'27-11815-C',name:'Repair <A>',address:'Main',stage:'Planned',type:'Civil'}
@@ -67,4 +67,36 @@ test('preference schema rejects account overrides, HTML and corrupt timestamps',
  const p={city:'',sector:'',trade:'',saved:['1'],following:[],mode:'all',configured:false,exact:false,reviewedAt:0}
  assert.equal(validSettings(p),true)
  for(const x of [{owner:true},{city:'<h1>'},{following:[1]},{saved:['../a']},{reviewedAt:now+2*day}])assert.equal(validSettings({...p,...x},now),false)
+})
+test('conflicting or unconfirmed times and removed listings never become calendar reminders',()=>{
+ const base=data(true).rows[0]
+ for(const row of [
+  {...base,boards:[{deadline:'2027-01-01T18:00:00-08:00'}]},
+  {...base,bids:[{...b,note:'A malformed time is shown.'}]},
+  {...base,changes:[{type:'removed',id:'agency',at:new Date(now).toISOString(),before:{deadline:b.due}}]}
+ ]){
+  const r=classify(row,now)
+  assert.equal(r.events.length,0)
+  assert.ok(r.dateWarning)
+  assert.match(rank(r,{},now).nextStep,/Confirm/)
+ }
+})
+test('board keywords are not explicit trade evidence and a prime contact needs an exact match',()=>{
+ const prime={name:'Prime',phone:'555',source:'https://example.org/contact',checked:'2026-12-20'}
+ const row=classify(build({...snap,primes:[prime]},feed,watch,true,now).rows[2],now)
+ assert.equal(row.contacts[0].contactSource,prime.source)
+ assert.equal(rank(row,{trade:'Electrical',exact:true},now).match,false)
+ assert.equal(rank(row,{trade:'Electrical'},now).inferred,true)
+})
+test('daily alert input includes recent editorial leads without duplicating the monitored package',()=>{
+ const alerts=reviewedAlerts(snap,feed,watch,now)
+ assert.deepEqual(alerts.map(a=>a.id),['reviewed-0'])
+ assert.equal(alerts[0].stage,'Site visit')
+ assert.equal(alerts[0].checkedAt,feed.checks[0].at)
+ assert.deepEqual(reviewedAlerts(snap,feed,watch,now+day),[])
+})
+test('member calendar suppresses secondary timing with malformed primary time',()=>{
+ const client=runInNewContext(readFileSync('public/bid-state.js','utf8')+'\n;bidSchedule')
+ assert.equal(client(b).length,2)
+ assert.equal(client({...b,note:'The notice lists a malformed time.'}).length,0)
 })
