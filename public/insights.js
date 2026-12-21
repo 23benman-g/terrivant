@@ -3,7 +3,7 @@ import {datePT,day} from './rank.js'
 const jobRole=/project (?:manager|executive|director|lead)|estimator|estimating|preconstruction|purchasing|procurement|construction manager|contract administrator|development (?:director|manager)|(?:director|president|vp) of (?:housing |real estate )?development|(?:president|vp),? real estate development|director of facilities|quote submission contact|soliciting quotes|quote request contact|bidder-list contact|bid coordinator|bid manager|work package manager/i
 export function contactType(c){
  if(c.historic||!c.source)return ''
- if(c.portalOnly)return 'Official portal only'
+ if(c.portalOnly)return c.noticeOnly?'District instructions only':'Official portal only'
  if(!(c.email||c.phone))return ''
  if(c.agencyReview)return 'Planning contact'
  if(!c.person||!/^[\p{L}][\p{L}.'’\-]+\s+[\p{L}]/u.test(c.person)||
@@ -15,6 +15,21 @@ export function contactType(c){
  return 'Named contact'
 }
 export const leader=c=>['Project lead','Company lead'].includes(contactType(c))
+// A historic bidder should not match today's lead filters just because
+// somebody else on the same file is still a valid contact.
+export function matchingLead(r,filter,query=''){
+ if(!['assigned','decision'].includes(filter)||r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>!c.historic&&c.portalOnly))return
+ const people=r.contacts.filter(c=>filter==='assigned'?contactType(c)==='Project lead':leader(c))
+ if(!people.length)return
+ const term=query.trim().toLowerCase()
+ const primary=people.find(c=>contactType(c)==='Project lead')||people[0]
+ if(!term)return primary
+ const includes=values=>values.some(v=>v!=null&&String(v).toLowerCase().includes(term))
+ const hit=people.find(c=>includes([c.person,c.name,c.firm,c.role,c.email,c.phone]))
+ if(hit)return hit
+ if(includes([r.name,r.city,r.address,r.type,r.ref,r.scope,r.publisher,...r.trades,...r.bids.map(b=>b.ref),
+  ...r.firms.filter(f=>!f.historic).map(f=>f.name)]))return primary
+}
 // Legacy invitations sometimes store the organization in the display name.
 // A shared name or source alone cannot establish an assignment.
 export function firmLeads(r,firm){

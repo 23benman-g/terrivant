@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {applyReview,combineReview} from '../lib/field-review.mjs'
 import {classify,rank,day} from '../public/rank.js'
-import {contactType} from '../public/insights.js'
+import {contactType,matchingLead} from '../public/insights.js'
 import {packageCheck,packageDraft,needsTime} from '../public/quote-inquiry.js'
-import {pricingSheet} from '../public/exports.js'
+import {pricingSheet,csv,snapshot as reportText} from '../public/exports.js'
 
 const now=Date.parse('2026-12-21T22:00:00Z'),stamp=new Date(now).toISOString()
 const dayStamp='2026-12-21'
@@ -131,4 +131,50 @@ test('only an open, current and consistent trade package joins verified quotes',
  for(const m of [{deadline:prime},{deadline:due,manualOnly:true},{deadline:due,checkedAt:'2026-11-01'}])
   assert.equal(pack(p,m).quotes.length,0)
  assert.equal(pack({...p,opens:'2027-01-02T20:00:00Z'},{deadline:due}).quotes.length,0)
+})
+test('school instructions are accessible without suggesting an unrestricted email or creating a trade deadline',()=>{
+ const published={...identity,noticeOnly:true,portalOnly:true,portal:source+'/bids',note:'Read the official submission requirements.'}
+ const row=structuredClone({...base,signal:true,contacts:[raw],boards:[{id:11,url:source,listedDate:'2027-01-21',checkedAt:stamp}]})
+ const review={rows:{11:{...entry,listing:'2027-01-21',people:[published]}}}
+ const other=structuredClone(row)
+ other.boards[0].listedDate='2027-01-22'
+ applyReview(other,review,now)
+ assert.ok(!other.contacts[0].portalOnly)
+ applyReview(row,review,now)
+ const offer=rank(classify(row,now),{},now)
+ assert.equal(offer.nextStep,published.note)
+ assert.equal(contactType(offer.contacts[0]),'District instructions only')
+ assert.deepEqual(offer.events,[])
+ assert.equal(pricingSheet([offer],now).count,0)
+ const file=csv([offer],now)
+ assert.ok(file.includes(published.portal))
+ assert.match(file,/District instructions only/)
+ assert.ok(!file.includes(identity.email)&&!reportText([offer],{},now).includes(identity.email))
+})
+test('a regional master developer contact remains a company referral, even with several developments',()=>{
+ const published={...identity,office:true,referral:true,fieldReview:true,role:'Vice president, development'}
+ for(const [status,label,match]of [[false,'Master developer · California properties office',true],[false,'Former master developer',false],[true,'Master developer · California properties office',false]]){
+  const row=structuredClone({...base,firms:[{name:'Example',role:label,source,historic:status}]})
+  applyReview(row,{rows:{},teams:{Example:[published]}},now)
+  assert.equal(row.contacts.length,Number(match))
+  if(match)assert.equal(contactType(row.contacts[0]),'Company lead')
+ }
+})
+test('lead searches only match a person who qualifies for the chosen filter on the same project',()=>{
+ const active={...identity,projectNamed:true}
+ const past={...identity,name:'Pat Former',person:'Pat Former',historic:true}
+ const office={...identity,name:'Bill Price',person:'Bill Price',role:'Estimator',email:'desk@example.org',office:true}
+ const row={...base,contacts:[active,past,office],firms:[{name:'Old Company',historic:true,person:past.person}]}
+ for(const filter of ['assigned','decision']){
+  assert.equal(matchingLead(row,filter,past.person),undefined)
+  assert.equal(matchingLead(row,filter,'Old Company'),undefined)
+  assert.equal(matchingLead(row,filter,'station'),active)
+  assert.equal(matchingLead(row,filter,row.city),active)
+  assert.equal(matchingLead({...row,bids:[{restrictedContact:true}]},filter,active.person),undefined)
+  assert.equal(matchingLead({...row,contacts:[office,{...active,portalOnly:true}]},filter,office.person),undefined)
+ }
+ assert.equal(matchingLead(row,'decision','BILL PRICE'),office)
+ assert.equal(matchingLead(row,'assigned','Bill Price'),undefined)
+ assert.equal(matchingLead(row,'assigned',office.email),undefined)
+ assert.equal(matchingLead(row,'assigned',active.email),active)
 })

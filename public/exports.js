@@ -1,5 +1,6 @@
 // Build all three formats on-device. No remote PDF, analytics or calendar service.
 import {csvCell, datePT, names, day, classify} from './rank.js'
+import {contactType} from './insights.js'
 import {needsTime,packageCheck} from './quote-inquiry.js'
 
 const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
@@ -15,7 +16,7 @@ const url=v=>{
 const contact=r=>{
  if(r.bids.some(b=>b.restrictedContact))return
  const portal=r.contacts.find(c=>!c.historic&&c.portalOnly)
- if(portal)return {name:portal.name,role:'Official portal only',source:portal.portal||portal.source}
+ if(portal)return {name:portal.name,role:contactType(portal),source:portal.portal||portal.source}
  const request=r.requests?.find(c=>c.quoteDeadline&&(c.email||c.phone))
  if(request)return {...request,name:combine([request.person,request.name])}
  const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
