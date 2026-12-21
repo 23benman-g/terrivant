@@ -210,3 +210,28 @@ test('sandbox events verify exact signed bytes, never accept live data or store 
  assert.equal(testReceipt(live,sign(live)),null)
  delete process.env.TV_SANDBOX_WEBHOOK
 })
+
+test('owner test Checkout rejects live keys, anonymous requests and mismatched prices',async t=>{
+ const {sandboxReady,sandboxCheckout}=await import('../lib/billing.mjs')
+ const request='12345678-1234-1234-1234-123456789012'
+ const original=global.fetch
+ t.after(()=>{global.fetch=original;delete process.env.STRIPE_SANDBOX_KEY;delete process.env.TV_SANDBOX_PRICE})
+ process.env.TV_SANDBOX_PRICE=price.id
+ process.env.STRIPE_SANDBOX_KEY=['rk','live','x'.repeat(28)].join('_')
+ assert.equal(sandboxReady(),false)
+ process.env.STRIPE_SANDBOX_KEY=['rk','test','x'.repeat(28)].join('_')
+ assert.equal(sandboxReady(),true)
+ await assert.rejects(sandboxCheckout(null,request))
+ await assert.rejects(sandboxCheckout({owner:false},request))
+ global.fetch=async()=>Response.json({...price,tax_behavior:'exclusive',unit_amount:2500})
+ await assert.rejects(sandboxCheckout({owner:true},request))
+ global.fetch=async(url,opts)=>{
+  if(url.includes('prices/'))return Response.json({...price,tax_behavior:'exclusive'})
+  assert.equal(opts.headers['Idempotency-Key'],'terrivant:sandbox:'+request)
+  assert.equal(opts.body.get('managed_payments[enabled]'),'false')
+  assert.equal(opts.body.get('automatic_tax[enabled]'),'true')
+  assert.equal(opts.body.get('line_items[0][price]'),price.id)
+  return Response.json({...session,automatic_tax:{enabled:true},amount_subtotal:9900})
+ }
+ assert.deepEqual(await sandboxCheckout({owner:true},request),{url:session.url})
+})

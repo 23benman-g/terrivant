@@ -27,3 +27,11 @@ Before switching from private Blob storage, deploy sql/terrivant.sql in a dedica
 ## Sandbox verification
 
 TV_SANDBOX_LINK is an optional reusable Stripe test link displayed only to the signed-in owner. TV_SANDBOX_WEBHOOK signs the separate /api/sandbox-events receiver. This receiver only accepts sandbox events, saves the latest event identifier, type and timestamps, and cannot write member entitlements. The production webhook and its signing secret remain separate.
+
+## Terrivant integration review
+
+The Stripe planner recommended hosted Checkout for the web, a flat monthly price without a trial, the customer portal for billing changes and Stripe-managed recovery for failed payments. The two free records are separate from the subscription. The sandbox uses the business website information services category, exclusive pricing and Stripe Tax. A sample address is for sandbox use only. No tax registration is assumed.
+
+The sandbox test link works through the connected Stripe account. For a newly generated Checkout Session, set STRIPE_SANDBOX_KEY as a sensitive server-only environment variable on Terrivant in Vercel and redeploy. Prefer a sandbox restricted key that can read prices and create Checkout Sessions. TV_SANDBOX_PRICE is preconfigured. The owner account screen offers a fresh test checkout when this key is present. It rejects live keys. The public plan stays closed.
+
+Before live release, validate customer sign-in, production tax settings and the sender domain. Configure failed-payment recovery and confirm a renewal, card decline and end-of-period cancellation with the complete signed-in account flow. Verify the customer can only manage their own subscription and that no duplicate attempt creates a second subscription. The test link and test webhook never grant access.

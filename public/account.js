@@ -39,6 +39,7 @@ async function init(){
  $('owner').hidden=Boolean(a.email||a.owner)
  $('logout').hidden=!a.email&&!a.owner
  $('open').hidden=!a.member
+ $('session').hidden=!a.sandboxKey
  if(a.testURL){$('sandbox').href=a.testURL;$('sandbox').hidden=false
   if(a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
  }
@@ -73,4 +74,9 @@ $('filters').onsubmit=e=>{
 $('login').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await call('login',{email:$('email').value});msg('Check your inbox for a one-time link. It expires in ten minutes.')})}
 $('logout').onclick=()=>busy($('logout'),async()=>{await call('logout',{});location.replace('/account')})
 for(const k of ['checkout','portal'])$(k).onclick=()=>busy($(k),async()=>{const {url}=await call(k,{});location.assign(url)})
+const operation=crypto.randomUUID()
+$('session').onclick=()=>busy($('session'),async()=>{
+ const {url}=await call('sandbox-checkout',{operation})
+ location.assign(url)
+})
 init().catch(()=>{$('identity').textContent='Account temporarily unavailable.';msg('Please refresh to try again.')})

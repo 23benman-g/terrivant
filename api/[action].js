@@ -1,5 +1,5 @@
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
-import { billing,billingReady,testReceipt } from '../lib/billing.mjs'
+import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
 import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
@@ -89,6 +89,7 @@ export default async function handler(req,res){
    if(!Number.isSafeInteger(doc.revision)||!Array.isArray(doc.rows)||!Array.isArray(doc.checks)||doc.rows.some(r=>!Number.isInteger(r.id)||!inventory().anchors[r.city]))return err(422,'Check feed.')
    if(doc.revision<(prior.value?.revision??inventory().feed.revision))return err(409,'Newer revision exists.')
    if(doc.revision!==prior.value?.revision&&!await write(key,doc,prior.revision))return err(409,'Concurrent update.')
+   waitUntil(checkFreshness().catch(()=>console.warn('Review refresh did not complete')))
    return send(200,{revision:doc.revision,active:active(doc).length})
   }
   if(action==='stop'&&(get||post)){
@@ -112,6 +113,10 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(action==='sandbox-checkout'&&post){
+   if(!user?.owner||!sandboxReady())return err(403,'Owner sandbox unavailable.')
+   return send(200,await sandboxCheckout(user,body.operation))
+  }
   if(action==='login'&&post){
    const sent=await login(body.email,req.headers['x-vercel-forwarded-for']||req.headers['x-real-ip']||req.socket?.remoteAddress)
    return sent?send(202,{ok:true}):err(503,'Check the email address or try again later.')
@@ -128,7 +133,7 @@ export default async function handler(req,res){
    const testURL=user?.owner&&link?.startsWith('https://buy.stripe.com/test_')?link:sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
    const row=user?.email?await db('billing_get',{user_id:user.id}):null
    const profile=user?(await read('alerts/'+user.id)).value:null
-   return send(200,{email:user?.email,owner:!!user?.owner,testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   return send(200,{email:user?.email,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
