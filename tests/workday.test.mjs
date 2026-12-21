@@ -107,3 +107,8 @@ test('one review request per field, owner-only queue and resolution, no personal
  assert.equal((await request({...body,resolve:true},{...opts,user:{id:'b',owner:true}})).code,200)
  assert.equal(store.get('review/requests-v1').length,0)
 })
+test('regional preview distinguishes possible scopes from confirmed terms without exposing client records',async()=>{
+ const {tradeCoverage}=await import('../lib/discovery.mjs')
+ const totals=tradeCoverage([{name:'Private',address:'Not public',contacts:['private'],trades:['Tile'],suggested:['Tile','HVAC']},{trades:[],suggested:['Tile']}])
+ assert.deepEqual(totals,{Tile:{published:1,possible:1},HVAC:{published:0,possible:1}})
+})

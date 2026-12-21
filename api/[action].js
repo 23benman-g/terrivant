@@ -4,7 +4,7 @@ import {boardLinks} from '../lib/channel.mjs'
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
 import {guardBoard} from '../lib/research.mjs'
-import {build,coverage,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
+import {build,coverage,tradeCoverage,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -72,7 +72,9 @@ export default async function handler(req,res){
   if(action==='work'&&get){
    const snap=inventory()
    const [doc,rawWatch,full,prefs]=await Promise.all([reviewed(),signals(),allowed(user),user?read('finder/'+user.id):{}])
-   const data=build(snap,doc,guardBoard(visible(rawWatch,true),doc),full)
+   const watch=guardBoard(visible(rawWatch,true),doc)
+   const data=build(snap,doc,watch,full)
+   if(!full)data.regional=tradeCoverage(build(snap,doc,watch,true).rows)
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
@@ -81,7 +83,16 @@ export default async function handler(req,res){
   if(action==='preview'&&get){
    let feed,full=false
    try{[feed,full]=await Promise.all([reviewed(),allowed(user)])}catch{feed=inventory().feed}
-   return send(200,preview(feed,full))
+   const data=preview(feed,full)
+   if(user){
+    const existing=(await read((full?'workspace/':'finder/')+user.id)).value
+    const list=full?existing?.profile?.eastBay?.saved:existing?.settings?.saved
+    const selected=new Set((list||[]).map(String))
+    data.saved=data.examples.filter(p=>selected.has(String(p.id))).map(p=>p.ref)
+    data.owner=mac('finder/'+user.id)
+    if(!full){data.settings=existing?.settings;data.version=existing?.version||0}
+   }
+   return send(200,data)
   }
   if(action==='signals'&&get){
    let data

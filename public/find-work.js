@@ -196,7 +196,10 @@ function render(){
  const scoped=rows.filter(r=>(!r.signal||p.trade&&(r.direct||r.inferred))&&(!p.city||r.city===p.city)&&(!p.sector||r.type===p.sector))
  const direct=scoped.filter(r=>r.direct).length, possible=scoped.filter(r=>r.inferred).length
  $('scope-line').hidden=!p.trade||['firms','saved'].includes(view)
- $('trade-coverage').innerHTML='<strong>'+direct+'</strong> sourced · <strong>'+possible+'</strong> possible'+(data.full?'':' in preview')
+ const regional=data.regional?.[p.trade]
+ const coverage=regional||{published:direct,possible}
+ $('trade-coverage').innerHTML=(regional?'Across the East Bay · ':'')+'<strong>'+Number(coverage.published)+'</strong> sourced · <strong>'+Number(coverage.possible)+'</strong> possible'
+ if(p.trade&&regional)$('trade-coverage').insertAdjacentHTML('beforeend','<small>Includes projects and public notices. Scope alone does not confirm an open bid.</small>')
  $('trade-directory').href='/directory'+(p.trade?'?trade='+encodeURIComponent(p.trade):'')
  $('profile').textContent=p.configured?'Preferences':'My trade'
  $('summary').textContent=[data.full?'':'Free preview',p.city,p.sector,p.mode==='bids'?'Bids':p.mode==='early'?'Early stages':'',p.exact&&p.trade?'Sourced matches only':''].filter(Boolean).join(' · ')
@@ -225,8 +228,8 @@ function render(){
  $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All preferences paused':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved||tracking()[r.id])?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
- const gated=!data.full&&['requests','quotes','bidders','leads','bluepeople','bluebook','contractors','pastfirms'].includes(f)
- $('results').innerHTML=!n&&gated?'<div class="zero"><h2>Outside this preview</h2><p>The two free projects have no matches for this filter. Sign in to check the full catalog.</p><a class="solid" href="/account">Open account</a> '+action('browse','See free projects','','under')+'</div>':n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
+ const gated=!data.full&&view!=='saved'&&(!!p.trade||['requests','quotes','bidders','leads','bluepeople','bluebook','contractors','pastfirms'].includes(f))
+ $('results').innerHTML=!n&&gated?'<div class="zero"><h2>Outside this preview</h2><p>Neither free example matches this filter. Check the map for coverage by city or open your account for access.</p><a class="solid" href="'+esc($('map-link').getAttribute('href'))+'">View coverage map</a> <a href="/account">Account</a> '+action('browse','See free projects','','under')+'</div>':n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
   '<div class="zero"><h2>No matches here</h2><p>'+empty+(data.full?'':' Your free preview includes two projects.')+'</p>'+action('browse',data.full?'Browse all opportunities':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
  $('end').innerHTML=(limit<n?action('tab','See all opportunities →','all','bordered'):n>cap?action('more','Show '+Math.min(24,n-cap)+' more','','bordered'):'')+
   (data.full?'<p class="note">'+data.count+' active projects · '+(data.rows.length-data.count)+' additional board listings. Unlinked notices may refer to the same work. Confirm eligibility and addenda with the issuer.</p>':
@@ -432,7 +435,7 @@ async function changeSaved(r){
   }catch{message('Couldn’t update the workspace. Refresh and try again.');if($('sheet').open)$('sheet').close();return}
  }else{
   p.saved=adding?[...p.saved,String(r.id)]:p.saved.filter(s=>s!==String(r.id))
-  if(r.ref)try{
+  if(!data.signed&&r.ref)try{
    const refs=new Set(getLocal('tv-free-saves')||[])
    if(adding)refs.add(r.ref);else refs.delete(r.ref)
    localStorage.setItem('tv-free-saves',JSON.stringify([...refs]))
@@ -519,9 +522,9 @@ async function init(){
   if(Array.isArray(saved))p.saved=[...new Set([...p.saved,...data.rows.filter(r=>saved.includes(r.ref)).map(r=>String(r.id))])]
  }
  const requestedCity=url.searchParams.get('city')
- if(requestedCity&&data.cities.includes(requestedCity))p.city=requestedCity
+ if(requestedCity!==null&&(!requestedCity||data.cities.includes(requestedCity)))p.city=requestedCity
  const requestedTrade=url.searchParams.get('trade')
- if(requestedTrade&&data.trades.includes(requestedTrade)&&requestedTrade!==p.trade){p.trade=requestedTrade;p.exact=false}
+ if(requestedTrade!==null&&(!requestedTrade||data.trades.includes(requestedTrade))&&requestedTrade!==p.trade){p.trade=requestedTrade;p.exact=false}
  if(requestedTrade&&p.trade===requestedTrade&&url.searchParams.has('exact'))p.exact=url.searchParams.get('exact')==='1'
  if(p.trade&&!data.trades.includes(p.trade))p.trade=''
  $('quick-trade').innerHTML=options([['','All trades'],...data.trades.map(a=>[a,a])],p.trade)
