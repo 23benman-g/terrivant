@@ -1,5 +1,6 @@
 // Build all three formats on-device. No remote PDF, analytics or calendar service.
-import {csvCell, datePT, names, day} from './rank.js'
+import {csvCell, datePT, names, day, classify} from './rank.js'
+import {needsTime} from './quote-inquiry.js'
 
 const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
 const label=r=>names[r.status]||r.stage||'Unconfirmed'
@@ -12,6 +13,9 @@ const url=v=>{
  }catch{return ''}
 }
 const contact=r=>{
+ if(r.bids.some(b=>b.restrictedContact))return
+ const portal=r.contacts.find(c=>!c.historic&&c.portalOnly)
+ if(portal)return {name:portal.name,role:'Official portal only',source:portal.portal||portal.source}
  const request=r.requests?.find(c=>c.quoteDeadline&&(c.email||c.phone))
  if(request)return {...request,name:combine([request.person,request.name])}
  const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
@@ -33,11 +37,47 @@ export function csv(rows,now){
    r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
    r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | '),
    (r.quotes||[]).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),
-   r.contacts.filter(c=>!c.historic&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource),url(c.contractorSource),url(c.routeSource),url(c.bluebook),url(c.nameSource),url(c.notice)])).join(' | '),
+   r.contacts.filter(c=>!c.historic&&!c.portalOnly&&!r.bids.some(b=>b.restrictedContact)&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource),url(c.contractorSource),url(c.routeSource),url(c.bluebook),url(c.nameSource),url(c.notice)])).join(' | '),
    r.tracking?.stage,r.tracking?.qty?r.tracking.qty*r.tracking.low:'',r.tracking?.qty?r.tracking.qty*r.tracking.high:'',
    (r.boards||[]).flatMap(m=>(m.documents||[]).map(d=>url(d.url))).join(' | ')]
  })
  return '\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'
+}
+
+// One line per contractor and time. Keep a firm's multiple named recipients together.
+// Reclassify at download time so an old open tab cannot export a closed invitation.
+export function pricingSheet(rows,now,kind='quotes'){
+ const groups=new Map()
+ const pending=kind==='ask'
+ for(const row of rows){
+  const r=classify(row,now)
+  if(r.dateWarning||r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>c.portalOnly&&!c.historic))continue
+  for(const f of r.requests){
+   const ms=Date.parse(f.quoteDeadline)
+   if(pending?!needsTime(r,f):!(ms>now))continue
+   const key=JSON.stringify([r.id??r.name,f.name,ms,f.source])
+   if(!groups.has(key))groups.set(key,{r,ms,f,recipients:[]})
+   groups.get(key).recipients.push(f)
+  }
+ }
+ const headings=['Project','City','Reference','Contractor or issuer','Status','Quote date PT','Time PT','Invitation contact','Company office for questions','Office source','Eligibility','Instructions','Invitation URL','Documents','Checked','Project link']
+ const items=[...groups.values()].sort((a,b)=>a.ms-b.ms||a.r.name.localeCompare(b.r.name)||a.f.name.localeCompare(b.f.name))
+ const lines=items.map(({r,ms,f,recipients})=>{
+  const joined=xs=>[...new Set(xs.filter(Boolean))].join(' | ')
+  const warning=joined([f.eligibility,...r.bids.map(b=>b.eligibility),...r.boards.map(b=>b.eligibility)])
+  const status=pending?'Confirm cutoff':f.priceProposal?'Restricted proposal':'Trade cutoff'
+  const contacts=joined(recipients.map(p=>{
+   const named=p.person&&r.contacts.find(c=>!c.historic&&!c.office&&!c.portalOnly&&c.projectNamed&&c.person===p.person&&c.source===p.source)
+   return combine([p.person,p.email||named?.email,p.phone||named?.phone])
+  }))
+  const office=r.contacts.find(c=>c.office&&!c.historic&&!c.portalOnly&&!c.person&&c.name===f.name&&c.source===f.source&&url(c.contactSource))
+  return [r.name,r.city,r.ref||r.bids.find(b=>b.ref)?.ref,f.name,status,pending?'':datePT(ms),
+   pending?'':new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
+   contacts||'See invitation',combine([office?.email,office?.phone]),url(office?.contactSource),warning||(r.status==='restricted'?'Check eligibility in the prime notice.':''),joined(recipients.map(p=>p.note)),
+   url(f.source),joined([url(f.instructions),url(f.portal)]),f.asOf,
+   'https://terrivant.com/find-work?project='+encodeURIComponent(r.id)]
+ })
+ return {count:lines.length,content:'\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'}
 }
 
 export function agenda(rows,now){
@@ -125,16 +165,18 @@ export function report(rows,profile={},format){
   window.print()
   return rows.length
  }
- if(!['ics','csv'].includes(format))throw Error('Unknown report format')
+ const sheet=['quotes','ask'].includes(format)?pricingSheet(rows,now,format):null
+ if(sheet&&!sheet.count)return 0
+ if(!sheet&&!['ics','csv'].includes(format))throw Error('Unknown report format')
  const events=format==='ics'?agenda(rows,now):null
  if(events&&!events.length)return 0
- const content=events?calendar(events,now):csv(rows,now)
+ const content=sheet?sheet.content:events?calendar(events,now):csv(rows,now)
  const anchor=document.createElement('a')
  anchor.href=URL.createObjectURL(new Blob([content],{type:(events?'text/calendar':'text/csv')+';charset=utf-8'}))
- anchor.download='Terrivant-'+datePT(now)+'.'+format
+ anchor.download='Terrivant-'+(sheet?(format==='ask'?'Confirm-times-':'Quote-deadlines-'):'')+datePT(now)+'.'+(sheet?'csv':format)
  document.body.append(anchor)
  anchor.click()
  anchor.remove()
  setTimeout(()=>URL.revokeObjectURL(anchor.href),60000)
- return events?.length??rows.length
+ return sheet?.count??events?.length??rows.length
 }

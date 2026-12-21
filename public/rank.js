@@ -82,7 +82,12 @@ export function classify(r,now=Date.now()){
  if(offer){
   item.status='restricted'
   item.scope=offer.note
-  item.boards=item.boards.map(m=>m.id===offer.verifiedOn?{...m,eligibility:offer.eligibility,summary:offer.note,documents:[...(m.documents||[]),{label:'Subcontract instructions',url:offer.instructions}]}:m)
+  item.boards=item.boards.map(m=>{
+   if(m.id!==offer.verifiedOn)return m
+   const documents=[...(m.documents||[])]
+   if(!documents.some(d=>d.url===offer.instructions))documents.push({label:'Subcontract instructions',url:offer.instructions})
+   return {...m,eligibility:offer.eligibility,summary:offer.note,documents}
+  })
  }
  item.events=dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
@@ -108,7 +113,7 @@ export function rank(r,p={},now=Date.now()){
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
- const nextStep=r.requests?.find(f=>f.priceProposal)?.eligibility||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+ const nextStep=r.requests?.find(f=>f.priceProposal)?.eligibility||r.contacts.find(c=>c.portalOnly)?.note||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':

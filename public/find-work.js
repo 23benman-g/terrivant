@@ -1,4 +1,4 @@
-import {bestContact,contactType,leader,todayList,monthlyTotals,trackDates,benchmarks,estimateBand} from './insights.js'
+import {bestContact,contactType,leader,firmLeads,todayList,monthlyTotals,trackDates,benchmarks,estimateBand} from './insights.js'
 import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
 import {rank,classify,names,current,datePT,day} from './rank.js'
 import {inquiry,needsTime} from './quote-inquiry.js'
@@ -66,7 +66,7 @@ function configure(){
   $('sheet').close();save('Preferences saved');recalc();openView('brief')
  }
 }
-const keyPerson=c=>!c.historic&&(c.email||c.phone)&&!c.agencyReview&&!c.office&&/notice contact|soliciting quotes|project (?:manager|director|executive|lead|applicant)|estimato|procurement|work package manager|owner.s representative|developer|contract administrator|project sponsor|construction manager|bid contact|bidder-list contact|owner and applicant|entitlement applicant/i.test(c.role||'')
+const keyPerson=c=>!c.historic&&!c.portalOnly&&(c.email||c.phone)&&!c.agencyReview&&!c.office&&/notice contact|soliciting quotes|project (?:manager|director|executive|lead|applicant)|estimato|procurement|work package manager|owner.s representative|developer|contract administrator|project sponsor|construction manager|bid contact|bidder-list contact|owner and applicant|entitlement applicant/i.test(c.role||'')
 const bid=r=>r.requests.length||['open','restricted','qualification','prime','package','scheduled'].includes(r.status)||(r.status==='board'&&!!r.due||r.status==='listing')
 const byDue=(a,b)=>(Date.parse(a.due)||Infinity)-(Date.parse(b.due)||Infinity)
 const byFit=(a,b)=>Number(b.quotes.length>0)-Number(a.quotes.length>0)||(a.quotes.length&&b.quotes.length?Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date):0)||b.score-a.score||byDue(a,b)||b.firms.length-a.firms.length||a.name.localeCompare(b.name)
@@ -129,6 +129,18 @@ function recalc(){
   r.saved=stored(r);r.tracking=tracked[r.id];r.follow=data.full&&!r.signal?data.due[r.id]||r.tracking?.follow:r.tracking?.follow??data.due[r.id]
   return r
  })
+}
+function quoteTools(filter){
+ if(!results.length||!['quotes','ask'].includes(filter))return ''
+ const pending=filter==='ask'
+ const count=results.reduce((n,r)=>n+(pending?openFirms(r).length:r.quotes.length),0)
+ const limited=results.reduce((n,r)=>n+r.requests.filter(f=>f.priceProposal).length,0)
+ const title=pending?count+(count===1?' contractor to ask':' contractors to ask'):
+  count+(count===1?' trade cutoff':' trade cutoffs')+' across '+results.length+(results.length===1?' project':' projects')
+ const note=limited&&!pending?'<small>'+limited+(limited===1?' proposal requires':' proposals require')+' prior attendance</small>':''
+ return '<div class="quote-tools"><div><strong>'+title+'</strong>'+note+'</div><div class="btns">'+
+  (pending?'':action('quote-ics','Download quote dates (.ics)','','bordered'))+
+  action('quote-csv',pending?'Contact list (.csv)':'Quote list (.csv)',filter,'bordered')+'</div></div>'
 }
 function openFirms(r){
  return $('filter').value==='ask'?[...new Set(r.requests.filter(f=>needsTime(r,f)).map(f=>f.name))]:[]
@@ -206,7 +218,7 @@ function quickFacts(r,contacts,trade,restricted){
  const dayOnly=r.boards.find(m=>!m.stale&&m.stage==='Sub-bids only'&&m.listedDate&&!m.deadline)
  const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':dayOnly?dayOnly.listedDate+' · Confirm time':r.requests.length?'Ask for cutoff':'No cutoff published'
  const ref=target?.url||r.requests[0]?.source||r.bids[0]?.source||r.source
- const priority=restricted?'Use official channel':quote&&r.requests.find(f=>f.quoteDeadline)?.name?r.requests.find(f=>f.quoteDeadline).name:c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
+ const priority=r.contacts.some(c=>c.portalOnly)?'Official portal only':restricted?'Use official channel':quote&&r.requests.find(f=>f.quoteDeadline)?.name?r.requests.find(f=>f.quoteDeadline).name:c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
  const missing=openFirms(r)
  const scoped=(r.scope||r.name).split(/(?<=\.)\s/)[0]
  return '<div class="facts"><p>'+esc(scoped.length>220?scoped.slice(0,217).replace(/\s+\S*$/,'')+'…':scoped)+'</p>'+
@@ -234,24 +246,26 @@ function morning(){
 }
 const bidderRoles=['Bidder','Ranked proposer','Awarded contractor']
 const partnerRoles=['Soliciting quotes','Pre-bid attendee','Prequalified contractor','Plan holder','Prequalified firm','Prequalification attendee','Prime schedule','General contractor']
-function firmLeads(r,firm){
- if(firm.historic||r.bids.some(b=>b.restrictedContact))return []
- return r.contacts.filter(c=>leader(c)&&c.firm===firm.name)
-}
 function companies(){
  const map=new Map(),f=$('filter').value,term=$('query').value.trim().toLowerCase()
  for(const r of results)for(const firm of r.firms){
   if(f==='staff'&&!firmLeads(r,firm).length)continue
   if(f==='competitors'&&!bidderRoles.includes(firm.role)||f==='leads'&&!partnerRoles.includes(firm.role)||f==='watch'&&!p.following.includes(firm.name))continue
-  if(term&&![firm.name,firm.person,firm.role,r.name,r.city,staffNames(firm.name)].some(x=>(x||'').toLowerCase().includes(term)))continue
+  if(term&&![firm.name,firm.person,firm.role,r.name,r.city,staffNames(firm.name),...firmLeads(r,firm).flatMap(c=>[c.person,c.role,c.email])].some(x=>(x||'').toLowerCase().includes(term)))continue
   if(!map.has(firm.name))map.set(firm.name,[])
   map.get(firm.name).push({r,firm})
  }
  firms=Array.from(map,([name,items])=>({name,items,count:new Set(items.map(i=>i.r.id)).size})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name))
  const roster=f=>{
   const names=new Map()
-  for(const t of f.items)for(const c of firmLeads(t.r,t.firm))names.set(c.person,c)
-  const members=[...names.values()]
+  for(const t of f.items)for(const c of firmLeads(t.r,t.firm)){
+   if(!names.has(c.person)||contactType(c)==='Project lead')names.set(c.person,c)
+  }
+  const members=[...names.values()].sort((a,b)=>Number(b.projectNamed)-Number(a.projectNamed))
+  if(term){
+   const matches=c=>[c.person,c.role,c.email].some(v=>v?.toLowerCase().includes(term))
+   members.sort((a,b)=>Number(matches(b))-Number(matches(a)))
+  }
   if(!members.length)return ''
   return '<p class="company-roster">'+members.slice(0,2).map(c=>tags([c.person,c.role])).join('<br>')+
    (members.length>2?'<br>+'+(members.length-2)+' more':'')+'</p>'
@@ -323,7 +337,7 @@ function render(){
  bar.setAttribute('data-filter',f)
  const intro={
   brief:view==='brief'?morning():'',
-  all:({ask:'These contractors requested pricing without a confirmed trade time. Open a project to copy a question or prepare an email. Nothing is sent automatically.',decision:'Named estimators, procurement and project leads with published business contacts. Company leads can route questions. Only a project lead has evidence linking the person to this work.',assigned:'Named contacts with a project role and a published phone or email. Check the notice for outreach restrictions.',pastfirms:'Earlier bid rounds, attendance and closed packages. Expand Historical contacts in the project record to see the original evidence.',contractors:'Contractors with project evidence and a published business contact. Check each role and scope before calling.',bluepeople:'Named people at firms matched to The Blue Book. Check each source for the person’s role. Company staff can help route an inquiry even when the project record names only the firm.',bluebook:'Each match links The Blue Book to a firm with a documented project role. Office contacts can help identify the person handling a package.',packages:'Documented subcontractor packages, including scheduled invitations. Exact scopes and cutoff times must be confirmed in the plans and latest addenda.',quotes:'Published subcontractor cutoffs include price proposals that require prior attendance. Check eligibility and addenda. A prime bid deadline alone never qualifies.',requests:'Contractors requesting prices from trades. Where no trade deadline is listed, ask the estimator before pricing.',bidders:'Documented bids include closed and historical packages. A past bid does not establish current interest.',leads:'Project representatives, applicants, developers and estimating contacts with a published email or phone. Check their role before contacting them.'})[f]||'',
+  all:({ask:'These contractors requested pricing without a confirmed trade time. Open a project to copy a question or prepare an email. Nothing is sent automatically.',decision:'Named estimators, procurement and project leads with published business contacts. Company leads can route questions. Only a project lead has evidence linking the person to this work.',assigned:'Named contacts with a project role and a published phone or email. Check the notice for outreach restrictions.',pastfirms:'Earlier bid rounds, attendance and closed packages. Expand Historical contacts in the project record to see the original evidence.',contractors:'Contractors with project evidence and a published business contact. Check each role and scope before calling.',bluepeople:'Named people at firms matched to The Blue Book. Check each source for the person’s role. Company staff can help route an inquiry even when the project record names only the firm.',bluebook:'Each match links The Blue Book to a firm with a documented project role. Office contacts can help identify the person handling a package.',packages:'Documented subcontractor packages, including scheduled invitations. Exact scopes and cutoff times must be confirmed in the plans and latest addenda.',quotes:'Each contractor sets its own cutoff. Check the invitation for eligibility and addenda. All times are Pacific.',requests:'Contractors requesting prices from trades. Where no trade deadline is listed, ask the estimator before pricing.',bidders:'Documented bids include closed and historical packages. A past bid does not establish current interest.',leads:'Project representatives, applicants, developers and estimating contacts with a published email or phone. Check their role before contacting them.'})[f]||'',
   early:'Projects at proposal, review or planning stage with no listed solicitation beyond a forecast. Contact the project team to ask about preconstruction.',
   changes:'Track project updates and bid changes from the past 30 days. An item leaving a board does not establish a cancellation.',
   firms:f==='staff'?'Named leads at companies linked to these projects. Check the contact source for each role. Company referrals can direct you to the project team.':'Track competitors, developers, plan holders and award history. A plan holder has requested documents. That alone does not establish a submitted bid.',
@@ -333,7 +347,7 @@ function render(){
  const summary=stages.map(stage=>[stage,rows.filter(r=>r.tracking?.stage===stage).length]).filter(x=>x[1])
  $('briefing').innerHTML=(view==='brief'?intro:intro?'<p class="muted">'+intro+'</p>':'')+
   (view==='saved'?monthlyLine()+privatePanel()+(summary.length?performanceLine():'')+(results.length||matchedInvites().some(upcoming)?calendar():''):'')+
-  (f==='quotes'&&results.length?'<div class="pair"><strong>'+results.reduce((n,r)=>n+r.quotes.length,0)+' upcoming trade cutoffs · Pacific time</strong>'+action('quote-ics','Download quote dates (.ics)','','bordered')+'</div>':'')+
+  quoteTools(f)+
   (view==='reports'?calendar():'')+
   (view==='all'&&!f&&!$('query').value?'<div class="daily">'+action('narrow','Trade deadlines','quotes','under')+action('narrow','Quote requests','requests','under')+action('narrow','Confirm quote times','ask','under')+action('narrow','Estimators & project leads','decision','under')+action('narrow','Commercial & multifamily','private','under')+action('tab','Early leads','early','under')+'</div>':'')+
   (view==='saved'&&summary.length?'<div class="daily">'+summary.map(([k,n])=>action('stage',k+' · '+n,k,'under','aria-pressed="'+(f===k)+'"')).join('')+'</div>':'')+
@@ -346,7 +360,7 @@ function render(){
  $('results').hidden=onlyPrivate
  const limit=view==='brief'&&!$('query').value&&!f?Math.min(n,3):n
  $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
- '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All preferences paused':criteria())+'</span>'
+ '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All trades and locations':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved||r.tracking)?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
  const gated=!data.full&&view!=='saved'&&(!!p.trade||['ask','staff','requests','quotes','bidders','leads','decision','assigned','bluepeople','bluebook','contractors','pastfirms'].includes(f))
  $('results').innerHTML=!n&&gated?'<div class="zero"><h2>'+(data.trial?'No trial matches':'No free matches')+'</h2><p>'+esc(regional?('Across the East Bay, '+regional.published+' records mention '+p.trade+' in the source and '+regional.possible+' are possible matches. '):'')+'Try the coverage map or clear your filters to see '+(data.trial?'your trial projects':'the two free examples')+'.</p><a class="solid" href="'+esc($('map-link').getAttribute('href'))+'">View coverage map</a> <a href="/account">Account</a> '+action('browse',data.trial?'See trial projects':'See free projects','','under')+'</div>':n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
@@ -369,6 +383,7 @@ function contactLinks(c){
  }).join('')
 }
 function person(c){
+ if(c.portalOnly)return '<div class="line"><b>'+esc(c.name||c.role)+'</b><p>'+tags([c.role,'Official portal only'])+'</p><p>'+esc(c.note)+'</p>'+src(c.portal,'Issuer procurement page')+contactLinks(c)+'</div>'
  const shared=(c.contractor||c.office)&&/^(bids?|bidding|inbox|estimating|estimates|info|newbusiness|office|contact|support|bidroom|sales|general|marketing)@/i.test(c.email||'')
  const phone=(c.phone||'').replace(/(?:ext\.?|x)\s*(\d+)/i,',$1').replace(/[^0-9+,]/g,'')
  return '<div class="line"><b>'+esc(c.name||c.role||'Published contact')+'</b><p>'+tags([c.role,contactType(c)||'',c.historic?'Historical record':'',(c.fieldReview||c.contractor)&&(c.checkedRoute||c.listed)?'Reviewed '+(c.checkedRoute||c.listed):c.listed?'Source date '+dayOf(c.listed):c.asOf?'Checked '+dayOf(c.asOf):''])+'</p>'+
@@ -396,13 +411,15 @@ function showCompany(i){
  if(Array.isArray(roster))for(const c of roster){
   if(![...contacts.values()].some(p=>p.person===c.person))contacts.set(c.person,c)
  }
+ const term=$('query').value.toLowerCase().trim()
+ const priority=c=>(leader(c)?1:0)+(term&&[c.person,c.role,c.email].some(x=>x?.toLowerCase().includes(term))?2:0)
  const pages=[...new Set(f.items.map(({firm})=>firm.qualificationSource||firm.portal).filter(Boolean))]
  const asking=new Set(f.items.filter(({r})=>r.requests.some(x=>x.name===f.name)).map(({r})=>r.id)).size
  const n=role=>new Set(f.items.filter(e=>e.firm.role===role).map(e=>e.r.id)).size
  modal('Company activity',f.name,'<p>'+f.count+' linked projects · '+n('Bidder')+' documented bids · '+n('Awarded contractor')+' recorded awards</p>'+
   '<div class="direct-links"><a href="/directory?q='+encodeURIComponent(f.name)+'">Directory &amp; registration</a>'+pages.map(u=>src(u,'Registration or plan room')).join('')+'</div>'+
   (asking?'<p>'+asking+' current quote requests</p>':'')+
-  (contacts.size?fold('firm-contact','Published contacts ('+contacts.size+')',[...contacts.values()].sort((a,b)=>Number(leader(b))-Number(leader(a))).map(person).join(''),$('filter').value==='staff'):'')+
+  (contacts.size?fold('firm-contact','Published contacts ('+contacts.size+')',[...contacts.values()].sort((a,b)=>priority(b)-priority(a)).map(person).join(''),$('filter').value==='staff'):'')+
   '<p class="muted">Based on the selected records. Coverage varies by issuer. Names are grouped by exact spelling.</p>'+
   [...f.items].sort((a,b)=>(Date.parse(b.firm.asOf)||0)-(Date.parse(a.firm.asOf)||0)).map(x=>'<div class="block">'+action('detail',x.r.name,x.r.id,'under')+'<p>'+tags([x.r.city,x.r.type,x.r.stage])+'</p></div>'+firmEntry(x.firm)).join(''))
 }
@@ -538,7 +555,7 @@ function detail(r,jump=''){
  const requests=ask.length?[...r.requests].sort((a,b)=>Number(needsTime(r,b))-Number(needsTime(r,a))):r.requests
  const outreach=requests.map(f=>{
   // Carry over only the named contact published on this exact invitation.
-  const contact=f.person&&contacts.find(c=>!c.office&&c.projectNamed&&c.person===f.person&&c.source===f.source)
+  const contact=f.person&&contacts.find(c=>!c.office&&!c.portalOnly&&c.projectNamed&&c.person===f.person&&c.source===f.source)
   const phone=f.phone||contact?.phone
   return '<div class="line"><b>'+esc(f.name)+'</b><p>'+esc(f.quoteDeadline?(f.priceProposal?'Subcontract proposal due ':f.planRoom?'Plan room due ':f.solicitation?'DVBE bids due ':'Submit before ')+when(f.quoteDeadline):'Ask for the trade cutoff')+'</p>'+
   (f.eligibility?'<p><strong>'+esc(f.eligibility)+'</strong></p>':'')+'<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+(!restricted&&f.email?'<a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a> ':'')+(!restricted&&phone?'<a href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">'+esc(phone)+'</a> ':'')+src(f.source,f.priceProposal?'Official notice':'Quote instructions')+src(f.instructions,'Proposal instructions')+src(f.primeSource,'Prime deadline')+src(f.portal,'Contractor plan room')+askTime(r,f)+'</div>'
@@ -549,7 +566,9 @@ function detail(r,jump=''){
   const priority=c=>Number(!!c.bluebook)+Number(bookPerson(c))
   contractors.sort((a,b)=>priority(b)-priority(a))
  }
- const people=contacts.filter(c=>!c.contractor&&keyPerson(c)),others=contacts.filter(c=>!c.contractor&&!keyPerson(c))
+ const referrals=contacts.filter(c=>c.referral&&!c.contractor)
+ const people=contacts.filter(c=>!c.contractor&&!c.referral&&keyPerson(c))
+ const others=contacts.filter(c=>!c.contractor&&!c.referral&&!keyPerson(c))
  const latest=!!r.requests.length
  
  const headline=restricted?'Use the prescribed submission channel only. Do not approach other project parties during this RFQ.':''
@@ -566,6 +585,7 @@ function detail(r,jump=''){
   r.boards.map(m=>'<div class="line">'+src(m.url,m.source)+(m.detail?.failed?'<p>Detail link unavailable at last check. Verify with the issuer.</p>':'')+(m.detail?.at?'<small>Detail checked '+when(m.detail.at)+'</small>':'')+(m.reviewed?'<small>District schedule reviewed '+esc(m.reviewed)+'</small>':'')+(m.summary!==r.scope?'<p>'+esc(m.summary)+'</p>':'')+'<small>'+(m.stale?'Recheck source':'Checked '+when(m.checkedAt))+'</small></div>').join('')
  const parties=(people.length?people.map(person).join(''):'')+
   (contractors.length?'<p>Company contacts · check the individual’s role before pricing.</p>'+contractors.map(person).join(''):'')+
+  (referrals.length?'<details class="referrals" '+(filter==='decision'||!people.length&&!contractors.length||$('query').value&&referrals.some(c=>c.name.toLowerCase().includes($('query').value.toLowerCase()))?'open':'')+'><summary>Company referrals ('+referrals.length+')</summary><p class="muted">These roles come from company staff pages. Confirm the project assignment before sending a quote.</p>'+referrals.map(person).join('')+'</details>':'')+
   (others.length?(people.length||contractors.length?'<details><summary>Other contacts ('+others.length+')</summary>'+others.map(person).join('')+'</details>':others.map(person).join('')):'')+
   (!contacts.length?'<p>No current project contact confirmed.</p>':'')+
   (r.office&&!restricted?person(r.office):'')+
@@ -689,7 +709,12 @@ document.addEventListener('click',async e=>{
   catch{field.focus();field.select();btn.textContent='Text selected · copy manually'}
   return
  }
- if(op==='quote-ics')return exportNow('ics',results.map(r=>({...r,events:r.quotes})))
+ if(op==='quote-ics'||op==='quote-csv'){
+  recalc()
+  const selection=filterRows()
+  if(op==='quote-ics')return exportNow('ics',selection.map(r=>({...r,events:r.quotes})))
+  return exportNow(id,selection)
+ }
  if(op==='reload-invites')return loadInvites()
  if(op==='add-invite')return inviteEditor({},r?.name)
  if(op==='edit-invite'||op==='invite-ics'){

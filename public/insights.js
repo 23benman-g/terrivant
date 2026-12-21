@@ -3,21 +3,29 @@ import {datePT,day} from './rank.js'
 const jobRole=/project (?:manager|executive|director|lead)|estimator|estimating|preconstruction|purchasing|procurement|construction manager|contract administrator|development (?:director|manager)|(?:director|president|vp) of (?:housing |real estate )?development|(?:president|vp),? real estate development|director of facilities|quote submission contact|soliciting quotes|quote request contact|bidder-list contact|bid coordinator|bid manager|work package manager/i
 export function contactType(c){
  if(c.historic||!c.source||!(c.email||c.phone))return ''
+ if(c.portalOnly)return 'Official portal only'
  if(c.agencyReview)return 'Planning contact'
  if(!c.person||!/^[\p{L}][\p{L}.'’\-]+\s+[\p{L}]/u.test(c.person)||
   /department|office|outreach|estimating|general|contact|purchasing|questions|bids? desk/i.test(c.person))return c.office?'Office referral':'Published contact'
- const executive=c.office&&c.fieldReview&&/director of construction|chief real estate officer|(?:vice president|vp), (?:development|construction)|vice president of construction|northern california division president|director of field operations|partner, acquisitions & development/i.test(c.role)
+ const executive=c.office&&c.fieldReview&&/director of construction|chief (?:of real estate development|real estate officer)|vice president of housing and real estate development|vp of project management|senior cost manager|(?:vice president|vp), (?:development|construction)|vice president of construction|northern california division president|director of field operations|partner, acquisitions & development/i.test(c.role)
  if((!jobRole.test(c.role)&&!executive)||/attendee|plan holder|consultant|design review|community development director|prior|former/i.test(c.role))return c.office?'Company referral':'Named contact'
  if(c.office||c.nameSource&&!c.assigned)return 'Company lead'
  if(c.projectId!=null||c.projectNamed||c.assigned||c.role==='UC project manager'||c.role==='Soliciting quotes'||c.projectRole)return 'Project lead'
  return 'Named contact'
 }
 export const leader=c=>['Project lead','Company lead'].includes(contactType(c))
+// Legacy invitations sometimes store the organization in the display name.
+// A shared name or source alone cannot establish an assignment.
+export function firmLeads(r,firm){
+ if(firm.historic||!firm.name||!firm.source||r.bids.some(b=>b.restrictedContact))return []
+ return r.contacts.filter(c=>leader(c)&&!c.portalOnly&&(c.firm?c.firm===firm.name:
+  c.source===firm.source&&c.name===c.person+' · '+firm.name))
+}
 export function bestContact(r){
  if(r.bids.some(b=>b.restrictedContact))return
  const score=c=>(contactType(c)==='Project lead'?50:contactType(c)==='Company lead'?20:c.projectNamed?15:c.office?0:5)+
   (r.requests.some(f=>f.source===c.source||f.person&&f.person===c.person)?30:0)+(c.person?2:0)
- return r.contacts.filter(c=>contactType(c)).sort((a,b)=>score(b)-score(a))[0]
+ return r.contacts.filter(c=>!c.portalOnly&&contactType(c)).sort((a,b)=>score(b)-score(a))[0]
 }
 export function todayList(rows,now){
  const today=datePT(now)

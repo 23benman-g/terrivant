@@ -320,4 +320,9 @@ article.firm{display:block}
 .ask-time textarea{display:block;width:100%;min-height:9em;resize:vertical;border:1px solid var(--rule);padding:11px;background:var(--wash);font:inherit;font-size:16px;line-height:1.5}
 .ask-time .btns{margin:8px 0;align-items:center}
 .ask-time .btns a{margin:0}
+.quote-tools{display:flex;justify-content:space-between;gap:12px 20px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding:10px 0 15px}
+.quote-tools .btns{margin:0;gap:8px}
+.quote-tools small{display:block;margin-top:4px;color:var(--harbor-dark)}
+.referrals>summary{padding:14px 0;font-weight:600;cursor:pointer}
+@media(max-width:520px){.quote-tools .btns{width:100%}.quote-tools .btns button{font-size:13px;padding-inline:10px}}
 .firm .company-roster{border-left:2px solid var(--bay);padding-left:12px;color:var(--harbor-dark);line-height:1.6}
