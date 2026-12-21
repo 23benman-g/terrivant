@@ -52,13 +52,28 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  }
  cookie=''
  assert.equal((await login())[0],202)
- assert.ok(mail[0].text.includes(site+'/account#verify='))
+ const signIn=mail[0]
+ assert.equal(signIn.subject,'Sign in to Terrivant')
+ assert.ok(signIn.text.includes(site+'/account#verify='))
+ assert.ok(signIn.html.includes('src="'+site+'/assets/mail-logo.png"'))
+ assert.equal(signIn.html.match(/<a /g).length,1)
+ assert.ok(signIn.html.includes('>Sign in to Terrivant</a>'))
+ assert.ok(signIn.html.includes('works once and expires in 10&nbsp;minutes'))
+ assert.ok(signIn.text.includes('works once and expires in 10 minutes'))
+ assert.ok(!signIn.html.replace(/href="[^"]+"/g,'').includes(code()))
+ assert.ok(!signIn.html.includes('Unsubscribe'))
+ const button=()=>new URL(mail.at(-1).html.match(/href="([^"]+)"/)[1])
+ assert.equal(button().href,signIn.text.split('\n').at(-1))
+ assert.equal(button().origin,site)
+ assert.equal(button().pathname,'/account')
+ assert.equal(button().search,'')
  await login()
  assert.equal(mail.length,1)
  now+=600001
  assert.equal((await call('/api/verify',{code:code()}))[0],401)
  await login()
- const link=code()
+ const link=button().hash.slice(8)
+ assert.equal(link,code())
  assert.equal((await call('/api/verify',{code:link}))[0],200)
  assert.equal((await call('/api/verify',{code:link}))[0],401)
  const a=await account(),owner=a.accountToken
