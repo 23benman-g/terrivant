@@ -314,3 +314,10 @@ article.firm{display:block}
 .month-review p{line-height:1.5;margin-bottom:5px}.month-review .metrics{margin-top:10px}
 #estimate output{display:block;font-size:14px;line-height:1.55;margin-top:9px;color:var(--navy)}
 @media(max-width:760px){.today-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.today-counts button:nth-child(3){border-left:0}.today-counts button{font-size:13px;padding:9px 8px}.today-counts strong{font-size:21px}.today-counts button:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+
+.ask-time{border-top:1px solid var(--rule);padding:10px 0 5px}
+.ask-time summary{cursor:pointer;font-weight:600;color:var(--harbor-dark);padding:6px 0}
+.ask-time textarea{display:block;width:100%;min-height:9em;resize:vertical;border:1px solid var(--rule);padding:11px;background:var(--wash);font:inherit;font-size:16px;line-height:1.5}
+.ask-time .btns{margin:8px 0;align-items:center}
+.ask-time .btns a{margin:0}
+.firm .company-roster{border-left:2px solid var(--bay);padding-left:12px;color:var(--harbor-dark);line-height:1.6}

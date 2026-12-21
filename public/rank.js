@@ -26,6 +26,8 @@ function requests(r,now){
    const m=r.boards.find(b=>b.id===f.verifiedOn&&!b.stale&&!b.disputed&&!b.disposition)
    if(!m?.tradeRequests?.some(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline))return false
    if(!zoned(f.quoteDeadline)||Date.parse(f.quoteDeadline)<=now)return false
+   if(f.priceProposal)return !m.invitation&&!m.deadline&&!m.addenda&&!m.detail?.failed&&m.id===r.id&&m.url===r.source&&
+    m.listedDate===datePT(Date.parse(f.quoteDeadline))&&m.tradeRequests.some(t=>t.priceProposal&&t.source===f.source&&t.quoteDeadline===f.quoteDeadline)
    if(f.solicitation)return !!m.invitation&&Date.parse(m.deadline)>now&&datePT(Date.parse(m.deadline))===datePT(Date.parse(f.quoteDeadline))
   }
   if(f.outreach)return !f.quoteDeadline&&r.boards.some(m=>m.id===f.outreach&&!m.stale&&Date.parse(m.deadline)>now)
@@ -46,7 +48,7 @@ export function events(r,now){
    if(Date.parse(b[k])>now)list.push({label,date:b[k],url:b.source})
   }
  }
- for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
+ for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:f.priceProposal?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
   if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
   if(!m.stale&&Date.parse(m.questions)>now&&Date.parse(m.questions)<Date.parse(m.deadline))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
@@ -76,6 +78,12 @@ export function classify(r,now=Date.now()){
  if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline&&Date.parse(m.deadline)<=now))item.status='closed'
  if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
  item.requests=requests(item,now).sort((a,b)=>(Date.parse(a.quoteDeadline)||Infinity)-(Date.parse(b.quoteDeadline)||Infinity))
+ const offer=item.requests.find(f=>f.priceProposal)
+ if(offer){
+  item.status='restricted'
+  item.scope=offer.note
+  item.boards=item.boards.map(m=>m.id===offer.verifiedOn?{...m,eligibility:offer.eligibility,summary:offer.note,documents:[...(m.documents||[]),{label:'Subcontract instructions',url:offer.instructions}]}:m)
+ }
  item.events=dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
  return item
@@ -100,7 +108,7 @@ export function rank(r,p={},now=Date.now()){
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
- const nextStep=r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+ const nextStep=r.requests?.find(f=>f.priceProposal)?.eligibility||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':
@@ -109,7 +117,7 @@ export function rank(r,p={},now=Date.now()){
   restricted?'Check prequalification and attendance rules first.':
   active?'Read addenda and confirm the quote cutoff with each prime.':
   r.early?'Confirm the next hearing and ask who is handling preconstruction.':
-  contact?'Check the project team and ask for the current bid schedule.':'Check the source for the current project contact.'
+  contact?'Check the project team and ask for the current bid schedule.':'Check the source for the current project contact.')
  return {...r,score:points.reduce((s,x)=>s+x[1],0),points,direct,inferred,contact,recent,terminal,due,nextStep,
   match:city&&sector&&(!p.trade||direct||(!p.exact&&inferred))}
 }

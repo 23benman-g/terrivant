@@ -6,7 +6,8 @@ export function contactType(c){
  if(c.agencyReview)return 'Planning contact'
  if(!c.person||!/^[\p{L}][\p{L}.'’\-]+\s+[\p{L}]/u.test(c.person)||
   /department|office|outreach|estimating|general|contact|purchasing|questions|bids? desk/i.test(c.person))return c.office?'Office referral':'Published contact'
- if(!jobRole.test(c.role)||/attendee|plan holder|consultant|design review|community development director|prior|former/i.test(c.role))return c.office?'Company referral':'Named contact'
+ const executive=c.office&&c.fieldReview&&/director of construction|chief real estate officer|(?:vice president|vp), (?:development|construction)|vice president of construction|northern california division president|director of field operations|partner, acquisitions & development/i.test(c.role)
+ if((!jobRole.test(c.role)&&!executive)||/attendee|plan holder|consultant|design review|community development director|prior|former/i.test(c.role))return c.office?'Company referral':'Named contact'
  if(c.office||c.nameSource&&!c.assigned)return 'Company lead'
  if(c.projectId!=null||c.projectNamed||c.assigned||c.role==='UC project manager'||c.role==='Soliciting quotes'||c.projectRole)return 'Project lead'
  return 'Named contact'
