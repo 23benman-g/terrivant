@@ -33,7 +33,7 @@ export function csv(rows,now){
    r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
    r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | '),
    (r.quotes||[]).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),
-   r.contacts.filter(c=>!c.historic&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource)])).join(' | ')]
+   r.contacts.filter(c=>!c.historic&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource),url(c.contractorSource),url(c.routeSource),url(c.bluebook),url(c.nameSource),url(c.notice)])).join(' | ')]
  })
  return '\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'
 }

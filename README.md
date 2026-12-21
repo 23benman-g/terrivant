@@ -44,3 +44,12 @@ The public API returns the same two approved agency references as the map. A fre
 The morning brief ranks up to six projects and upcoming dates. The additive relevance score has a ceiling of 100. A text match weighs more than a trade inferred from a project type. A plan holder, conference attendee or prequalified firm is never counted as a submitted bidder. Review each issuer record. A date for a prime bid is separate from a subcontractor cutoff. New and changed items use a 30-day window and the board history keeps the latest 500 changes. Retained listings from a failed board stay stale unless an official individual notice was rechecked.
 
 Reports run locally in the browser. CSV and calendar downloads use the current filters. Print or save the weekly brief as PDF for a shorter report. Direct links include /find-work?view=early, /find-work?view=changes, /find-work?view=firms, /find-work?view=reports and /team. Sign in through /api/start to access the full owner experience.
+
+
+## Contractor evidence
+
+Find Work supports the Contractor contacts, Blue Book matches and Past contractor records filters. Each contractor row distinguishes the source for the project role from the firm's published business channel. Check the source associated with the actual package before sending a quote. Plan holder and conference attendance records do not indicate that a firm submitted a bid.
+
+The supplemental data is stored outside public assets. The editable input is in the private editorial repository under research/contractors.json. For a new edition, use a fresh 32-byte key, a new versioned sensitive production variable and a new matching encrypted filename. Keep the existing version available for rollback. The sealing tool for this edition reads TV_CONTRACTOR_LINKS_1 and accepts the reviewed file path as its only argument. Run node scripts/seal-contractors.mjs with the private input and confirm the authenticated round trip before publishing. Keep cleartext inventories and keys out of this repository.
+
+The loader checks project ID, city, name, address, record URL and reference. Award-based additions also match the underlying procurement where specified. Shared office contacts may be attached only through a source-backed role and a reviewed name or alias. Coverage groups repeated contact links by project. The added count excludes matches merged with prior records. Health reports aggregate counts only. For the two approved previews, the existing project-level access rules apply.
