@@ -338,3 +338,11 @@ header .plan:hover,.primary:hover{background:var(--harbor);color:white}
 .record strong{font-family:var(--sans);font-weight:600;font-size:1.12rem;letter-spacing:-.015em}
 #actions a,#actions button{touch-action:manipulation}
 @media(max-width:799px){.heading .trade-entry{padding:8px 10px;margin-top:9px}.heading .trade-entry small{font-size:.72rem}}
+#trade-layer{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;margin-bottom:15px;background:var(--wash);padding:13px 16px;border-radius:4px}
+#trade-layer select,#trade-layer>label:first-child{grid-column:1/-1}
+#trade-layer select{min-width:0;width:100%;font:16px var(--sans);height:42px;color:var(--carbon);background:white;border:1px solid #a9bfc0;border-radius:4px;padding:0 8px}
+#trade-layer label{font-size:14px;color:var(--harbor-dark);font-weight:600}
+#trade-layer .exact{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:450}
+#trade-layer input{margin:0;width:17px;height:17px;flex:none;accent-color:var(--harbor)}
+#trade-layer button{padding:0 16px;min-height:42px}
+#mapLayers{max-width:calc(100% - 98px);overflow:hidden;text-overflow:ellipsis;line-height:1.15;white-space:normal}

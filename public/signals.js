@@ -8,7 +8,7 @@
  const towns=r=>r.city.split(/\s*\/\s*/);
  const unique=values=>[...new Set(values.filter(Boolean))].sort();
  const groups=['All records','Solicitations','Prime dates','Project activity'];
- const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification','Trade package'].includes(r.stage)?1:3;
+ const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification','Trade package','Trade invitation','Date only','Sub-bids only','Proposal listing','Proposal notice'].includes(r.stage)?1:3;
  let data,range=0,limit=20,first=true;
  function link(url,label){
   try{
@@ -28,7 +28,7 @@
   const label=!s.ok?'Check failed':stale?'Needs recheck':'Checked';
   return '<article><div><h2>'+esc(s.name)+'</h2><div class="meta"><span>'+plural(items.length,'record')+'</span>'+
    (cities.length?'<span>'+esc(cities.join(', '))+'</span>':'')+'</div></div>'+
-   '<div><div class="stageLine">'+(stages||(!s.ok?'No saved matches':'No matches in this check'))+'</div>'+
+   '<div><div class="stageLine">'+(stages||(!s.ok?'No saved matches':s.count?'Checked as part of the linked opportunity':'No matches in this check'))+'</div>'+
    '<p class="small">'+esc(unique(items.map(r=>r.trade)).join(' · '))+'</p></div>'+
    '<div><div class="timing '+(stale?'warning':'current')+'">'+label+'</div>'+
    (s.error?'<p class="small warning">'+esc(s.error)+'</p>':'')+
@@ -37,8 +37,8 @@
  }
  function member(r){
   const prime=category(r)===2,project=category(r)===3;
-  const hint=prime?'Ask the prime for the earlier quote cutoff.':project?'No bid inferred from this record.':'Verify eligibility and addenda.';
-  const when=r.deadline?date(r.deadline):r.package?'Listed closing '+r.package.listedDate+' · time needs confirmation':'No deadline confirmed';
+  const hint=r.disputed?'Conflicting dates. Ask the issuer.':r.disposition?'Check the issuer status.':r.invitation?'Contractor plan room. Confirm your trade and eligibility.':r.listedDate&&!r.deadline&&!r.package?'Date only. Confirm the exact time.':prime?'Ask the prime for the earlier quote cutoff.':project?'No bid inferred from this record.':'Verify eligibility and addenda.';
+  const when=r.deadline?date(r.deadline):r.package?'Listed closing '+r.package.listedDate+' · time needs confirmation':r.listedDate?'Listed '+esc(r.listedDate):'No deadline confirmed';
   const projectLink=Number.isSafeInteger(r.catalogId)&&r.catalogId>=0?'<a class="reference" href="/app?project='+r.catalogId+'">Project file</a>':'';
   return '<article><div><h2>'+esc(r.title)+'</h2><div class="meta"><span>'+esc(r.city)+'</span><span>'+esc(r.trade)+'</span></div>'+
    '<p class="small">'+esc(r.source)+(r.ref?' · '+esc(r.ref):'')+'</p></div>'+
@@ -109,7 +109,7 @@
   $('#boards').hidden=!data.full;
   if(data.full){
    $('#q').placeholder='Project, source, trade or city';
-   $('#boards summary').textContent='All '+data.sources.length+' sources · '+failed+' unavailable';
+   $('#boards summary').textContent='All '+data.sources.length+' checks · '+failed+' unavailable';
    $('#sourceList').innerHTML=data.sources.map(s=>board(s,data.records.filter(r=>r.source===s.name))).join('');
   }
   render();

@@ -17,7 +17,8 @@ function filters(){
  return {city:$('city').value,trade:$('trade').value}
 }
 function watch(){
- $('watch').href='/signals?'+new URLSearchParams(filters())
+ $('watch').href='/find-work?'+new URLSearchParams({view:'brief',...filters()})
+ $('watch').textContent='Open my daily brief'
 }
 async function init(){
  const hash=new URLSearchParams(location.hash.slice(1))
@@ -59,11 +60,13 @@ async function init(){
  $('enabled').checked=!!a.alerts?.enabled
  $('delivery').textContent=canEmail?'Unsubscribe at any time. Your address is used only for alerts you request and account messages.':!a.mail?'Email delivery is unavailable. Your saved filter will still work here.':'Daily email is available to Professional members with a verified email address.'
  $('save').textContent=canEmail?'Save alert preferences':'Save on this device'
- const {records}=await call('signals')
+ const [{records},layers]=await Promise.all([call('signals'),call('layers').catch(()=>({}))])
  let saved=a.alerts
  if(!saved)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
  for(const k of ['trade','city']){
   const values=new Set(records.map(r=>r[k]).filter(Boolean))
+  if(k==='trade')for(const trade of layers.trades||[])values.add(trade)
+  if(k==='city')for(const c of layers.cities||[])values.add(c.city)
   if(saved?.[k])values.add(saved[k])
   for(const label of [...values].sort())$(k).add(new Option(label,label))
   $(k).value=saved?.[k]||''
@@ -76,7 +79,7 @@ $('filters').onsubmit=e=>{
  busy($('save'),async()=>{
   if(canEmail)await call('alerts',{...filters(),enabled:$('enabled').checked})
   try{localStorage.setItem(key,JSON.stringify(filters()))}catch{if(!canEmail)throw Error('Storage is unavailable. Use View bid watch to open the filter.')}
-  msg(canEmail?$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Open bid watch to see matches.')
+  msg(canEmail?$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Open your daily brief to see matches.')
  })
 }
 $('login').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await call('login',{email:$('email').value});msg('Check your inbox for a one-time link. It expires in ten minutes.')})}

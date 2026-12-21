@@ -2,7 +2,7 @@
 export const day=86400000
 export const datePT=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(ms)
 export const current=(date,now,days=7)=>Date.parse(date)<=now&&Date.parse(date)>now-days*day
-export const names={open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',planning:'Project record'}
+export const names={invitation:'Trade invitation',listing:'Date only',open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',planning:'Project record'}
 export function stateOf(b,now){
  if(!b?.source||!Object.hasOwn(names,b.kind))return 'unknown'
  if(!['open','restricted'].includes(b.kind))return b.kind
@@ -22,6 +22,11 @@ function requests(r,now){
  const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
  return r.firms.filter(f=>{
   if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
+  if(f.invitation){
+   const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
+   if(!m||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
+   return f.scheduleOnly?true:m.deadline===f.quoteDeadline
+  }
   const prime=Date.parse(f.primeDeadline)
   if(!zoned(f.primeDeadline)||!targets.includes(prime)||prime<=now)return false
   return !f.quoteDeadline||zoned(f.quoteDeadline)&&Date.parse(f.quoteDeadline)>now&&Date.parse(f.quoteDeadline)<=prime
@@ -36,26 +41,29 @@ export function events(r,now){
  }
  for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
-  if(m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
+  if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
+  if(m.invitation||m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   list.push({label:m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.url})
  }
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
 export function classify(r,now=Date.now()){
  // Never turn a conflicting bulletin or a secondary-only time into a calendar reminder.
- const dates=r.boards.filter(m=>!m.stale&&m.deadline).map(m=>Date.parse(m.deadline))
+ const dates=r.boards.filter(m=>!m.invitation&&!m.stale&&m.deadline).map(m=>Date.parse(m.deadline))
  const conflict=r.bids.length===1&&dates.length&&r.bids[0].due&&!dates.includes(Date.parse(r.bids[0].due))
  const unconfirmed=r.bids.some(b=>/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))
  const removed=r.changes.some(h=>h.type==='removed'&&!r.boards.some(b=>b.id===h.id)&&h.before?.deadline&&r.bids.some(b=>Date.parse(b.due)===Date.parse(h.before.deadline))&&Date.parse(h.at)>Date.parse(r.bids[0]?.checked||'1970-01-01'))
  const pack=r.package, packageConflict=pack?.conflict
  const packageExpired=pack&&(!packageConflict&&Date.parse(pack.bodyDeadline)<=now||datePT(now)>pack.listedDate)
- const dateWarning=packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
- const statuses=r.bids.map(b=>({...b,status:(conflict||removed)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
+ const notice=r.boards.find(m=>!m.stale&&(m.disposition||m.disputed))
+ const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
+ const statuses=r.bids.map(b=>({...b,status:(notice||conflict||removed)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
  const early=['Planned','Proposed','In review'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
-  (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
+  (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.boards.some(m=>m.invitation)?'invitation':r.boards.some(m=>m.listedDate&&!m.deadline)?'listing':r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
  const item={...r,status,early,bids:statuses,dateWarning}
+ if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
  item.requests=requests(item,now)
  item.events=dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
@@ -81,7 +89,7 @@ export function rank(r,p={},now=Date.now()){
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
- const nextStep=pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+ const nextStep=r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':

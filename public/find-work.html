@@ -13,31 +13,47 @@
 <link rel="stylesheet" href="/directory.css">
 <link rel="stylesheet" href="/find-work.css">
 <script type="module" src="/find-work.js"></script>
+<link rel="stylesheet" href="/navigate.css">
+<script defer src="/navigate.js"></script>
 </head>
 <body>
 <header><div class="mast">
 <a class="brand" href="/" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
-<nav aria-label="Main navigation"><a href="/find-work" aria-current="page">Find Work</a><a id="map" href="/">Map</a><a href="/signals">Bid watch</a><a href="/directory">Directory</a></nav>
-<a class="account" href="/account">Account</a><a class="workspace" href="/team">Team</a>
+<nav class="simple-nav" aria-label="Main navigation">
+ <a href="/find-work">Find Work</a><a id="map-link" href="/">Map</a><a class="saved-nav" href="/find-work?view=saved">Saved</a>
+ <details><summary>More</summary><div class="menu-list">
+ <a class="mobile-nav" href="/find-work?view=saved">Saved &amp; tracking</a>
+ <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
+ <a href="/signals">Bid watch</a>
+ <a href="/find-work?view=changes">Recent changes</a>
+ <a href="/find-work?view=early">Early leads</a>
+ <a class="divider" href="/directory">Contractor directory</a>
+ <a href="/find-work?view=firms">Company history</a>
+ <a href="/find-work?view=reports">Reports &amp; calendar</a>
+ <a href="/team">Team board</a>
+ <a class="divider" href="/app">Member explorer</a>
+ <a href="/account">Account &amp; alerts</a>
+ </div></details>
+</nav>
 </div></header>
 <main>
 <div id="topline"><div class="kicker"><span>East Bay</span><span id="today"></span></div><a id="fresh" href="/signals">Checking sources…</a></div>
-<div class="titlebar"><div><h1>Find Work</h1><p id="summary" class="muted">Looking up opportunities…</p></div><button id="profile" class="solid" disabled>Set up my trade</button></div>
+<div class="titlebar"><div><h1>Find Work</h1><p id="summary" class="muted">Looking up opportunities…</p></div><button id="profile" class="solid" disabled>Preferences</button></div>
 <div id="status" hidden role="status"></div>
 <div id="ready" hidden>
-<section class="trade-station" aria-label="Filter by trade">
- <div class="trade-select"><label for="quick-trade">Your trade</label><select id="quick-trade"><option value="">All trades</option></select></div>
- <div id="trade-coverage" aria-live="polite"></div>
- <a id="trade-directory" href="/directory">Find trade partners →</a>
-</section>
 <div id="tabs" aria-label="Find work views"></div>
-<div id="briefing"></div>
-<div class="controls">
-<label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="query" type="search" placeholder="Project, company, city or reference" aria-label="Search by project, company, city or reference" maxlength="110"></label>
+<div class="workbar">
+<select aria-label="Your trade" id="quick-trade"><option value="">All trades</option></select>
+<label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="query" autocomplete="off" type="search" placeholder="Project, company, city or reference" aria-label="Search by project, company, city or reference" maxlength="110"></label>
+<button class="filter-toggle" id="filters" aria-controls="tuning" aria-expanded="false"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 6h10m5 0h3M1 14h3m5 0h10"/><circle cx="13.5" cy="6" r="2.4"/><circle cx="6.5" cy="14" r="2.4"/></svg><span>Filters</span></button>
+</div>
+<div class="tuning" id="tuning" hidden>
 <select id="filter" aria-label="Show opportunities"></select>
 <select id="sort" aria-label="Sort results"><option value="fit">Best fit</option><option value="due">Next date</option><option value="recent">Latest change</option><option value="contact">Contacts first</option></select>
 <button id="reset">Reset</button>
 </div>
+<div id="scope-line" hidden><div id="trade-coverage"></div><a id="trade-directory" href="/directory">Trade partners →</a></div>
+<div id="briefing"></div>
 <div id="meta"></div>
 <div id="results"></div>
 <div id="end"></div>

@@ -14,19 +14,29 @@
   <link rel="stylesheet" href="/directory.css">
   <link rel="stylesheet" href="/pages.css">
   <script defer src="/account.js"></script>
+<link rel="stylesheet" href="/navigate.css">
+<script defer src="/navigate.js"></script>
 </head>
 <body id="top">
   <header>
     <div class="mast">
       <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
-      <nav aria-label="Main navigation">
-        <a href="/find-work">Find Work</a>
-        <a href="/">Map</a>
-        <a href="/signals">Bid watch</a>
-        <a href="/directory">Directory</a>
-      </nav>
-      <a class="account" aria-current="page" href="/account">Account</a>
-      <a class="workspace" href="/app">Workspace</a>
+      <nav class="simple-nav" aria-label="Main navigation">
+ <a href="/find-work">Find Work</a><a id="map-link" href="/">Map</a><a class="saved-nav" href="/find-work?view=saved">Saved</a>
+ <details><summary>More</summary><div class="menu-list">
+ <a class="mobile-nav" href="/find-work?view=saved">Saved &amp; tracking</a>
+ <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
+ <a href="/signals">Bid watch</a>
+ <a href="/find-work?view=changes">Recent changes</a>
+ <a href="/find-work?view=early">Early leads</a>
+ <a class="divider" href="/directory">Contractor directory</a>
+ <a href="/find-work?view=firms">Company history</a>
+ <a href="/find-work?view=reports">Reports &amp; calendar</a>
+ <a href="/team">Team board</a>
+ <a class="divider" href="/app">Member explorer</a>
+ <a href="/account">Account &amp; alerts</a>
+ </div></details>
+</nav>
     </div>
   </header>
 <main>

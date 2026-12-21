@@ -1,3 +1,6 @@
+import {classify} from '../public/rank.js'
+import {desk,pursuits} from '../lib/desk.mjs'
+import {boardLinks} from '../lib/channel.mjs'
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
 import {guardBoard} from '../lib/research.mjs'
@@ -34,7 +37,9 @@ async function digest(){
  }
  const doc=await reviewed(),watch=guardBoard(visible(await signals(),true,now),doc)
  const updates=reviewedAlerts(inventory(),doc,watch,now)
- return deliver({accounts,now,records:[...watch.records,...updates],mark})
+ const allowedQuotes=new Set(build(inventory(),doc,watch,true,now).rows.flatMap(r=>classify(r,now).quotes.map(q=>q.url)))
+ const current=watch.records.filter(m=>!m.disputed&&!m.disposition&&(!m.invitation||allowedQuotes.has(m.url)))
+ return deliver({accounts,now,records:[...current,...updates],mark})
 }
 export default async function handler(req,res){
  const send=(code,value,type='application/json; charset=utf-8')=>{
@@ -59,14 +64,19 @@ export default async function handler(req,res){
   if(['preview','signals','work'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
   }
-  if(action==='layers'&&get)return send(200,layers(inventory(),await reviewed()))
+  if(action==='layers'&&get){
+   const trade=url.searchParams.get('trade')||''
+   if(!short(trade))return err(422,'Invalid trade.')
+   return send(200,layers(inventory(),await reviewed(),Date.now(),trade,url.searchParams.get('exact')==='1'))
+  }
   if(action==='work'&&get){
    const snap=inventory()
    const [doc,rawWatch,full,prefs]=await Promise.all([reviewed(),signals(),allowed(user),user?read('finder/'+user.id):{}])
    const data=build(snap,doc,guardBoard(visible(rawWatch,true),doc),full)
-   const profile=full?(await read('workspace/'+user.id)).value?.profile:null
+   const workspace=full?(await read('workspace/'+user.id)).value:null
+   const profile=workspace?.profile
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
-    settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
+    manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
   }
   if(action==='preview'&&get){
    let feed,full=false
@@ -77,7 +87,10 @@ export default async function handler(req,res){
    let data
    try{data=await signals()}catch{data=initial();data.unavailable=true}
    const full=await allowed(user),result=guardBoard(visible(data,full),await reviewed())
-   if(full)for(const r of [...result.records,...result.history])r.catalogId=inventory().matches[r.id]
+   if(full){
+    const snap=inventory(),ids=boardLinks(snap,projects(snap,await reviewed()),result)
+    for(const r of [...result.records,...result.history])r.catalogId=ids[r.id]
+   }
    return send(200,{...result,unavailable:!!data.unavailable})
   }
   if(action==='start'&&get){
@@ -168,6 +181,16 @@ export default async function handler(req,res){
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
   if(!user||!await allowed(user))return err(user?403:401,'Professional access required.')
+  if(['requests','pursuit'].includes(action)&&(get||post)){
+   const available=async id=>{
+    const snap=inventory(),doc=await reviewed()
+    if(/^\d+$/.test(id))return projects(snap,doc).find(p=>p.id===Number(id))
+    const watch=guardBoard(visible(await signals(),true),doc)
+    const row=watch.records.find(r=>r.id===id)
+    if(row&&boardLinks(snap,projects(snap,doc),watch)[id]==null)return {name:row.title}
+   }
+   return await desk({action,user,post,body,read,write,send,err,defaultProfile,available,auth:()=>equal(body.owner,mac('finder/'+user.id))})
+  }
   if(action==='explorer'&&get)return send(200,inventory().html,'text/html; charset=utf-8')
   if(action==='explorer-js'&&get)return send(200,inventory().js,'text/javascript; charset=utf-8')
   if(action==='shortlist'&&post){
@@ -180,9 +203,9 @@ export default async function handler(req,res){
    if(adding)list.add(id);else list.delete(id)
    const saved=Array.from(list)
    value.profile.eastBay.saved=saved
-   const next={revision:value.revision+1,profile:value.profile,updatedAt:new Date().toISOString()}
+   const next={...value,revision:value.revision+1,profile:value.profile,updatedAt:new Date().toISOString()}
    if(!await write(key,next,record.revision))return err(409,'Workspace updated in another window.')
-   return send(200,{saved})
+   return send(200,{saved,revision:next.revision})
   }
   if(action==='alerts'&&post){
    if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
@@ -209,7 +232,9 @@ export default async function handler(req,res){
    if(raw.length>512000)return err(413,'Workspace too large.')
    if(!validProfile(body.profile))return err(422,'Check your saved changes.')
    if(value.revision!==body.revision)return err(409,'A newer version is available.')
-   const next={revision:value.revision+1,profile:body.profile,updatedAt:new Date().toISOString()}
+   const opportunities={...value.opportunities}
+   for(const id of Object.keys(opportunities))if(/^\d+$/.test(id)&&!(id in body.profile.eastBay.pipe))delete opportunities[id]
+   const next={opportunities,revision:value.revision+1,profile:body.profile,updatedAt:new Date().toISOString()}
    return await write(key,next,record.revision)?send(200,next):err(409,'Another tab saved changes.')
   }
   return err(404,'Page not found.')

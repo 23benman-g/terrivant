@@ -45,6 +45,7 @@ const layers={
  construction:['In construction','Construction is the latest reported stage.','Construction'],
  saved:['Saved projects','Free projects saved on this device.','Bookmark']
 };
+let selectedTrade=new URL(location.href).searchParams.get('trade')||'',exactTrade=new URL(location.href).searchParams.get('exact')==='1'
 let layer='all',counts=null,lookup=new Map(),loadingLayers=false;
 const inLayer=r=>layer==='all'||(layer==='saved'?saved.includes(r.ref):counts?.examples[r.ref]?.includes(layer));
 const totalIn=r=>layer==='all'?r.total:layer==='saved'?data.examples.filter(x=>x.city===r.city&&inLayer(x)).length:lookup.get(r.city)?.[layer]||0;
@@ -54,12 +55,26 @@ function layerMenu(){
   const n=key==='all'?data.active:key==='saved'?saved.length:counts.cities.reduce((sum,r)=>sum+r[key],0);
   return '<button class="layerChoice" data-do="choose:'+key+'" aria-pressed="'+(key===layer)+'">'+ic(glyph,21)+'<span>'+name+'<small>'+hint+'</small></span><strong>'+n+'</strong>'+ic(key===layer?'Check':'ChevronRight',17)+'</button>'
  }).join('');
- modal('Map layers','<p class="muted">Counts cover the full East Bay. Select a layer to filter the map and project list together.</p>'+opts+
+ const select=counts?.trades?'<form id="trade-layer"><label for="map-trade">Filter by trade</label><select id="map-trade"><option value="">All trades</option>'+counts.trades.map(t=>'<option '+(selectedTrade===t?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select><label class="exact"><input type="checkbox" id="exact-trade" '+(exactTrade?'checked':'')+'> Published scope only</label><button class="primary" type="submit">Apply</button></form>':''
+ modal('Map layers',select+'<p class="muted">Trade counts include possible matches unless you select published scope only.</p>'+opts+
   (counts?'':loadingLayers?'<p role="status">Checking current counts…</p>':'<p class="muted">Current layer counts are unavailable. You can still browse all projects.</p>'+button('retryLayers','Reload layers','outline wide'))+
   '<p class="foot">Pins mark communities. Zoom in to separate nearby areas or choose All areas to browse by name.</p>','layerSheet')
+ const form=$('#trade-layer')
+ if(form)form.onsubmit=async e=>{
+  e.preventDefault()
+  if(loadingLayers)return
+  selectedTrade=$('#map-trade').value;exactTrade=$('#exact-trade').checked
+  e.submitter.disabled=true;e.submitter.textContent='Loading…'
+  await loadLayers()
+  if(dialog.open&&dialog.classList.contains('layerSheet')&&counts)chooseLayer(selectedTrade?'trade':'all',true)
+ }
 }
 function chooseLayer(key,clear=false){
  if(!Object.hasOwn(layers,key)||(!counts&&!['all','saved'].includes(key)))return;
+ const dest=new URL(location.href)
+ if(key==='trade'){dest.searchParams.set('trade',selectedTrade);dest.searchParams.set('exact',exactTrade?'1':'0')}
+ else{dest.searchParams.delete('trade');dest.searchParams.delete('exact')}
+ history.replaceState(null,'',dest)
  layer=key;mode=key==='saved'?'saved':'all';
  dialog.close();
  if(clear||!query()){selectedCity='';$('#find').value=''}
@@ -70,11 +85,15 @@ async function loadLayers(){
  loadingLayers=true;
  const prior=layer;
  try{
-  const response=await fetch('/api/layers',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const response=await fetch('/api/layers'+(selectedTrade?'?'+new URLSearchParams({trade:selectedTrade,exact:exactTrade?'1':'0'}):''),{cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error();
   const next=await response.json();
   if(!next?.examples||!Array.isArray(next.cities)||!next.cities.every(r=>typeof r.city==='string'&&
      ['early','bids','changes','contacts','construction'].every(key=>Number.isSafeInteger(r[key])&&r[key]>=0)))throw Error();
+  if(selectedTrade&&next.trades?.includes(selectedTrade)){
+   layers.trade=[selectedTrade,exactTrade?'Published scope only':'Published and possible matches','HardHat']
+   if(new URL(location.href).searchParams.has('trade'))layer='trade'
+  }else{selectedTrade='';delete layers.trade}
   counts=next;lookup=new Map(next.cities.map(r=>[r.city,r]));
  }catch{
   counts=null;lookup.clear();
@@ -82,7 +101,7 @@ async function loadLayers(){
  }
  loadingLayers=false;
  if(dialog.open&&dialog.classList.contains('layerSheet'))layerMenu();
- if(data&&prior!=='all'&&prior!=='saved')display(false)
+ if(data&&(layer==='trade'||prior!=='all'&&prior!=='saved'))display(false)
 }
 function cities(only=null){
  const sorted=data.regions.filter(r=>totalIn(r)&&(!only||only.includes(r.city))).sort((a,b)=>a.city.localeCompare(b.city));
@@ -147,20 +166,17 @@ function display(scroll=true){
  const areas=areasVisible(q),n=areas.reduce((s,r)=>s+lockedIn(r),0);
  const town=areas.length===1?areas[0]:null;
  $('.title h1').textContent=onlySaved?'Saved projects':q?town?town.city:'Search results':layer==='all'?'East Bay projects':layers[layer][0];
- $('#mapLayers').innerHTML=ic('Layers',18)+(layer==='all'?'Layers':layers[layer][0]+' · '+(ex.length+n))+ic('ChevronDown',15);
+ $('#mapLayers').innerHTML=ic('Layers',18)+(layer==='all'?'Layers':esc(layers[layer][0])+' · '+(ex.length+n))+ic('ChevronDown',15);
  $('#mapLayers').classList.toggle('active',layer!=='all');
  $('#mapLayers').setAttribute('aria-label','Map layers, '+layers[layer][0]+', '+(ex.length+n)+' projects');
  $('.legendOpen').hidden=!ex.length;$('.legendLock').hidden=!n;$('.legend').hidden=!n&&!ex.length;
  $('.map').classList.toggle('filtered',layer!=='all');
  $('#count').innerHTML=onlySaved?ex.length+' saved on this device':ex.length+' free'+(n?'<span class="divide"></span>'+ic('lock',15)+n+' locked':'');
  $('#listtools').innerHTML=q||layer!=='all'?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
- $('.saved').innerHTML=ic(onlySaved?'BookmarkCheck':'Bookmark',20)+'<span>Saved'+(saved.length?' ('+saved.length+')':'')+'</span>';
- $('.saved').classList.toggle('on',onlySaved);
  $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
- $('.login').textContent='Account';
- $('.plan').textContent=data.full?'Explorer':'View plan';
- $('.plan').dataset.do=data.full?'app':'plans';
- $('.saved').setAttribute('aria-pressed',String(onlySaved));
+ const tradeLink=$('.trade-entry')
+ tradeLink.href='/find-work?'+new URLSearchParams({view:'all',...(layer==='trade'?{trade:selectedTrade,exact:exactTrade?'1':'0'}:{}),...(selectedCity?{city:selectedCity}:{})})
+ tradeLink.querySelector('span').textContent=layer==='trade'?'See matching work':'Browse by trade'
  $('#results').innerHTML=ex.map(r=>{
   const b=r.bids[0],state=bidState(b),on=saved.includes(r.ref);
   const name=r.ref==='27-11815-C'?'Measure FF curb ramp repairs':r.name;
@@ -330,6 +346,7 @@ document.addEventListener('click',e=>{
  if(a==='choose')chooseLayer(k);
  if(a==='retryLayers'){target.disabled=true;target.textContent='Loading…';loadLayers()}
  if(a==='app'){
+  if(layer==='trade')return location.assign('/find-work?'+new URLSearchParams({view:'all',trade:selectedTrade,exact:exactTrade?'1':'0',city:selectedCity||''}))
   const params=new URLSearchParams({layer:layer==='saved'?'all':layer});
   const areas=areasVisible(query());
   if(areas.length===1)params.set('city',areas[0].city);
@@ -346,12 +363,20 @@ document.addEventListener('click',e=>{
  if(a==='show')sheet(i);
  if(a==='save'){
   const r=data.examples[i];saved=saved.includes(r.ref)?saved.filter(x=>x!==r.ref):[...saved,r.ref];
-  try{localStorage.setItem('tv-free-saves',JSON.stringify(saved))}catch{}
+  try{
+   localStorage.setItem('tv-free-saves',JSON.stringify(saved))
+   const key='terrivant.finder.v2',prefs=JSON.parse(localStorage.getItem(key)||'{}')
+   const ids=new Set(prefs.saved||[])
+   if(Number.isSafeInteger(r.id)&&r.id>=0){
+    if(saved.includes(r.ref))ids.add(String(r.id));else ids.delete(String(r.id))
+    localStorage.setItem(key,JSON.stringify({...prefs,saved:[...ids]}))
+   }
+  }catch{}
   display(false);
   if(dialog.open){
    sheet(i,true);
    dialog.querySelector('[data-do="save:'+i+'"]').focus({preventScroll:true})
-  }else ($('.save[data-do="save:'+i+'"]')||$('.saved')).focus({preventScroll:true})
+  }else ($('.save[data-do="save:'+i+'"]')||$('#mapLayers')).focus({preventScroll:true})
  }
  if(a==='calendar'){
   if(bidState(data.examples[i].bids[0])!=='open'){sheet(i,true);return}
@@ -375,7 +400,7 @@ dialog.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()
 });
 new ResizeObserver(()=>{if(data){constrain();draw()}}).observe(map);
-new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'City, trade or bid':'City, trade, project or bid number'}).observe($('#find'));
+new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'Search cities':'Search cities or preview projects'}).observe($('#find'));
 async function init(){
  try{
   const res=await fetch('/api/preview',{cache:'no-store'});if(!res.ok)throw Error();
@@ -385,6 +410,7 @@ async function init(){
      !next.regions.every(r=>typeof r.city==='string'&&Number.isSafeInteger(r.total))||
      !next.examples.every(r=>next.regions.some(m=>m.city===r.city&&Array.isArray(m.point))))throw Error();
   data=next;
+  if(data.full)$('#map-link').textContent='Map';
   saved=saved.filter(ref=>data.examples.some(r=>r.ref===ref));
   if(first){
    $('.controls').innerHTML=button('zoom:1',ic('Plus',21),'square','Zoom in')+button('zoom:0',ic('Minus',21),'square','Zoom out')+button('fit',ic('fit',20),'square','Fit map');
