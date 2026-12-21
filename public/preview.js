@@ -13,6 +13,7 @@ let data,mode='all',selectedCity='',saved=[],groups=[],offset={x:0,y:0,z:1},expa
 const dialog=$('dialog'),map=$('#map');
 try{const v=JSON.parse(localStorage.getItem('tv-free-saves'));if(Array.isArray(v))saved=v}catch{}
 function modal(title,body,k=''){
+ if(k!=='geo')clearMap()
  dialog.className=k;
  dialog.innerHTML='<div class="bar"><h2 id="detailTitle">'+esc(title)+'</h2>'+button('close',ic('X',22),'square','Close')+'</div><div class="inside">'+body+'</div>';
  if(!dialog.open)dialog.showModal();else if(!k||k!=='details')dialog.querySelector('.bar button').focus({preventScroll:true});
@@ -33,6 +34,7 @@ function plans(city='',localCount=0){
 const layers={
  all:['All projects','Current project files across the East Bay.','Map'],
  early:['Early opportunities','Planned, proposed or in review, before a bid notice.','DraftingCompass'],
+ awarded:['Awarded','A contract award is recorded.','Check'],
  bids:['Open bids','Current public calls with a future submission date.','CalendarClock'],
  changes:['Recent changes','Project or procurement changes in the last seven days.','Activity'],
  contacts:['Bid contacts','A published phone or email, including past bids.','PhoneCall'],
@@ -97,14 +99,133 @@ async function loadLayers(){
  if(dialog.open&&dialog.classList.contains('layerSheet'))layerMenu();
  if(data&&(layer==='trade'||prior!=='all'&&prior!=='saved'))display(false)
 }
+async function memberLocations(container,cities){
+ const title=container.querySelector('.area-detail')
+ if(!data.full||!title)return
+ try{
+  const [work,ranking]=await Promise.all([fetch('/api/work',{cache:'no-store'}).then(r=>r.json()),import('/rank.js')])
+  if(!title.isConnected)return
+  if(!work.full){title.textContent='Sign in again to see your projects.';return}
+  const list=work.rows.filter(r=>!r.signal&&cities.includes(r.city)).map(r=>ranking.classify(r))
+  const fits={
+   trade:r=>r.trades.includes(selectedTrade)||!exactTrade&&r.suggested.includes(selectedTrade),
+   early:r=>r.early,bids:r=>r.bids.some(b=>b.status==='open'),awarded:r=>r.status==='award',
+   contacts:r=>r.bids.some(b=>b.source&&(b.contact?.email||b.contact?.phone)),
+   changes:r=>r.changes.some(h=>ranking.current(h.at,Date.now())),construction:r=>r.stage==='Construction',
+   saved:r=>work.workspace.includes(r.id)||work.settings?.saved?.includes(String(r.id))
+  }
+  const matching=list.filter(fits[layer]||(()=>true)).sort((a,b)=>b.quotes.length-a.quotes.length||Number(b.status==='open')-Number(a.status==='open'))
+  title.innerHTML=matching.map(r=>{
+   const project=r.contacts.find(c=>!c.historic&&(c.phone||c.email))
+   const at=r.quotes[0]||r.events[0]
+   const date=at?at.label+' · '+new Date(at.date).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT':''
+   return '<details><summary>'+esc(r.name)+'</summary><p>'+esc([ranking.names[r.status],r.address,date].filter(Boolean).join(' · '))+'</p><p>'+esc(r.scope)+'</p>'+
+    (project&&!r.bids.some(b=>b.restrictedContact)?'<p>'+esc([project.name,project.role,project.phone,project.email].filter(Boolean).join(' · '))+'</p>':'')+
+    '<a href="/find-work?project='+encodeURIComponent(r.id)+'">Full record →</a></details>'
+  }).join('')||'No projects currently match this layer.'
+ }catch{if(title.isConnected)title.textContent='Open Find Work to view project details.'}
+}
+
+let liveMap
+function clearMap(){if(liveMap){liveMap.remove();liveMap=null}}
+dialog.addEventListener('close',clearMap)
+function geography(){
+ clearMap()
+ const controls='<form id="radius"><input type="search" list="nearby" placeholder="City or ZIP" aria-label="Center city or ZIP" maxlength="50"><datalist id="nearby">'+Object.keys(areaPoints).map(c=>'<option value="'+esc(c)+'"></option>').join('')+'</datalist><select aria-label="Radius"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select><button class="primary">Search</button></form>'
+ modal('Explore the East Bay',controls+'<div class="geoTools"><button id="roads" aria-pressed="true">Street</button><button id="photo" aria-pressed="false">Aerial</button><button id="geoLayers">Filters</button></div><p id="geoMsg" role="status"></p><div id="liveMap"></div><small id="geoHelp">Approximate straight-line miles between Census areas. Pins represent communities. Hayward Acres uses its ZIP area.</small><div id="locations"></div><div id="miniProject"></div>','geo')
+ const input=$('#radius input')
+ if(pointAt(query()))input.value=$('#find').value
+ let center,rad,areas=[],circle
+ const drawLocations=()=>{
+  const count=areas.reduce((n,r)=>n+totalIn(r),0)
+  $('#geoMsg').textContent=layers[layer][0]+' · '+count+' projects in '+areas.length+' areas'
+  $('#locations').innerHTML=areas.map((r,i)=>'<button type="button" data-region="'+i+'">'+esc(r.city)+(center?' · '+r.miles.toFixed(1)+' mi':'')+'<b>'+totalIn(r)+' →</b></button>').join('')
+ }
+ let mapView,markers
+ const drawMarkers=()=>{
+  markers.clearLayers()
+  const clusters=[]
+  for(const a of areas){
+   const xy=mapView.latLngToLayerPoint(a.pos)
+   const group=clusters.find(g=>g.point.distanceTo(xy)<39)
+   if(group)group.rows.push(a)
+   else clusters.push({point:xy,rows:[a]})
+  }
+  for(const group of clusters){
+   const rows=group.rows,many=rows.length>1,sum=rows.reduce((n,r)=>n+totalIn(r),0)
+   const name=rows.map(r=>r.city).join(', '),label=name+' · '+sum+' projects'
+   const icon=L.divIcon({className:many?'geoPin grouped':'geoPin',html:String(sum),iconSize:[34,34]})
+   const marker=L.marker(rows[0].pos,{icon,title:label,alt:label}).addTo(markers)
+   marker.on('click',()=>{
+    if(many&&mapView.getZoom()<16)mapView.fitBounds(rows.map(r=>r.pos),{maxZoom:mapView.getZoom()+3,padding:[35,35]})
+    else showArea(rows)
+   })
+  }
+ }
+ const showArea=rows=>{
+  $('#miniProject').innerHTML='<button id="backAreas">← All results</button>'+rows.map(r=>{
+   const params=new URLSearchParams({view:'all',city:r.city,trade:layer==='trade'?selectedTrade:'',exact:exactTrade?'1':'0'})
+   if(['early','bids','awarded','construction','contacts','changes'].includes(layer))params.set('filter',({early:'planning',bids:'open',awarded:'award',construction:'building',contacts:'bidcontacts',changes:'recent'})[layer])
+   return '<h3>'+esc(r.city)+' · '+totalIn(r)+'</h3>'+data.examples.filter(e=>e.city===r.city&&inLayer(e)).map(e=>button('show:'+data.examples.indexOf(e),esc(e.name),'mini-open')).join('')+
+    (data.full?'<a href="/find-work?'+esc(params.toString())+'">Show matching work →</a>':lockedIn(r)?'<p>'+lockedIn(r)+' member records · <a href="/account">Sign in</a></p>':'')
+  }).join('')
+  if(data.full){
+   $('#miniProject').insertAdjacentHTML('beforeend','<div class="area-detail">Looking up projects…</div>')
+   memberLocations($('#miniProject'),rows.map(r=>r.city))
+  }
+  $('#locations').hidden=true
+  $('#backAreas').onclick=()=>{$('#miniProject').innerHTML='';$('#locations').hidden=false}
+  $('#backAreas').focus({preventScroll:true})
+ }
+ $('#locations').onclick=e=>{const b=e.target.closest('button[data-region]');if(b){const r=areas[+b.dataset.region];mapView?.setView(r.pos,13);showArea([r])}}
+ const update=()=>{
+  const q=input.value.trim()
+  center=pointAt(q);rad=Number($('#radius select').value)
+  if(q&&!center){$('#geoMsg').textContent='Choose an East Bay city or ZIP from this area.';return}
+  $('#miniProject').innerHTML='';$('#locations').hidden=false
+  areas=data.regions.filter(r=>totalIn(r)&&areaPoints[r.city]).map(r=>({...r,pos:areaPoints[r.city],miles:center?distanceMiles(center,areaPoints[r.city]):0})).filter(r=>r.miles<=rad).sort((a,b)=>a.miles-b.miles||a.city.localeCompare(b.city))
+  drawLocations()
+  if(!mapView)return
+  if(circle)circle.remove()
+  if(center){
+   circle=L.circle(center,{radius:rad*1609.344,color:'#178d90',weight:2,fillOpacity:.08}).addTo(mapView)
+   mapView.fitBounds(L.latLng(center).toBounds(2*rad*1609.344),{animate:false})
+  }else mapView.fitBounds([[37.46,-122.40],[38.09,-121.59]],{padding:[6,6]})
+  drawMarkers()
+ }
+ $('#radius').onsubmit=e=>{e.preventDefault();update()}
+ $('#radius select').onchange=update
+ $('#geoLayers').onclick=()=>{clearMap();layerMenu()}
+ if(!window.L){$('#liveMap').hidden=true;$('#roads').disabled=$('#photo').disabled=true;update();return}
+ liveMap=mapView=L.map('liveMap',{minZoom:8,maxZoom:17,scrollWheelZoom:false,attributionControl:true})
+ mapView.attributionControl.setPrefix(false)
+ markers=L.layerGroup().addTo(mapView)
+ mapView.on('zoomend',drawMarkers)
+ let base
+ const background=aerial=>{
+  if(base)base.remove()
+  $('#photo').setAttribute('aria-pressed',String(aerial));$('#roads').setAttribute('aria-pressed',String(!aerial))
+  const tile=L.tileLayer(aerial?'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    referrerPolicy:'strict-origin-when-cross-origin',maxZoom:17,maxNativeZoom:aerial?16:17,
+    attribution:aerial?'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})
+  let loaded=0
+  tile.on('tileload',()=>{if(base===tile){loaded++;if($('#liveMap'))$('#liveMap').classList.remove('offline')}})
+  tile.on('tileerror',()=>{if(!loaded&&base===tile&&$('#liveMap'))$('#liveMap').classList.add('offline')})
+  base=tile;tile.addTo(mapView)
+ }
+ $('#photo').onclick=()=>background(true);$('#roads').onclick=()=>background(false)
+ update();background(false)
+ requestAnimationFrame(()=>{if(liveMap)liveMap.invalidateSize()})
+}
+
 function cities(only=null){
  const sorted=data.regions.filter(r=>totalIn(r)&&(!only||only.includes(r.city))).sort((a,b)=>a.city.localeCompare(b.city));
  const n=sorted.reduce((v,r)=>v+lockedIn(r),0);
  modal(only?'Projects in this area':'Browse by area',
- '<p class="muted">'+layers[layer][0]+' · '+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+' locked '+(n===1?'project':'projects')+'</p>'+
+ '<p class="muted">'+layers[layer][0]+' · '+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+(data.full?' more ':' locked ')+(n===1?'project':'projects')+'</p>'+
  (only?'':'<label class="filterTown">'+ic('Search',18)+'<input type="search" aria-label="Find a community" placeholder="Find a community" id="town"></label>')+
  '<div class="townList">'+sorted.map(r=>button('town:'+data.regions.indexOf(r),'<strong>'+esc(r.city)+'</strong>'+
- '<span>'+(totalIn(r)>lockedIn(r)?(totalIn(r)-lockedIn(r))+' free':'')+(lockedIn(r)?ic('lock',15)+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
+ '<span>'+(totalIn(r)>lockedIn(r)?(totalIn(r)-lockedIn(r))+' free':'')+(lockedIn(r)?(data.full?'':ic('lock',15))+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
  '<p '+(sorted.length?'hidden':'')+' id="noTown">No matching community.</p>'+
  (only?button('areas','See all communities','outline wide'):'')+
  button('layers','Change map layer','outline wide')+(data.full?button('app','Open explorer','primary wide'):button('plans','View Professional · $99/month','primary wide')),'townSheet');
@@ -150,15 +271,17 @@ function sheet(j,keep=false){
  '<p class="muted">Pins mark communities. The image illustrates the surrounding area.</p>'+button('save:'+j,ic(saved.includes(r.ref)?'BookmarkCheck':'Bookmark')+(saved.includes(r.ref)?(data.owner?'Saved to account':'Saved on this device'):'Save project'),'primary wide'),'details');
  if(keep)dialog.scrollTop=old
 }
-const matchRow=(r,q)=>[r.city,r.name,r.address,r.ref,r.type,r.publisher,r.scope,...fitFor(r).tags].join(' ').toLowerCase().includes(q);
+const zipFit=(city,q)=>!!(areaPoints[city]&&pointAt(q)&&distanceMiles(areaPoints[city],pointAt(q))<=10);
+const matchRow=(r,q)=>/^\d{5}$/.test(q)?zipFit(r.city,q):[r.city,r.name,r.address,r.ref,r.type,r.publisher,r.scope,...fitFor(r).tags].join(' ').toLowerCase().includes(q);
 const showRow=(r,q)=>inLayer(r)&&(selectedCity?r.city===selectedCity:matchRow(r,q));
 const query=()=>$('#find').value.trim().toLowerCase();
-const areasVisible=q=>mode==='all'?data.regions.filter(r=>totalIn(r)&&(selectedCity?r.city===selectedCity:r.city.toLowerCase().includes(q))):[];
+const areasVisible=q=>mode==='all'?data.regions.filter(r=>totalIn(r)&&(selectedCity?r.city===selectedCity:(/^\d{5}$/.test(q)?zipFit(r.city,q):r.city.toLowerCase().includes(q)))):[];
 function display(scroll=true){
  const q=query(),onlySaved=mode==='saved';
  const ex=data.examples.map((r,i)=>({...r,i})).filter(r=>showRow(r,q));
  const areas=areasVisible(q),n=areas.reduce((s,r)=>s+lockedIn(r),0);
  const town=areas.length===1?areas[0]:null;
+ $('#geoButton').textContent=/^\d{5}$/.test(q)?'Within 10 mi · adjust':'Street & aerial';
  $('.title h1').textContent=onlySaved?'Saved projects':q?town?town.city:'Search results':layer==='all'?'East Bay projects':layers[layer][0];
  $('#mapLayers').innerHTML=ic('Layers',18)+(layer==='all'?'Layers':esc(layers[layer][0])+' · '+(ex.length+n))+ic('ChevronDown',15);
  $('#mapLayers').classList.toggle('active',layer!=='all');
@@ -180,7 +303,7 @@ function display(scroll=true){
   tags(r)+'<span class="agency">'+esc(r.publisher)+(b?'<span>Checked '+bidDay(b.checked)+'</span>':'')+'</span>','record')+
   button('save:'+r.i,ic(on?'BookmarkCheck':'Bookmark',20),'save'+(on?' marked':''),on?'Remove saved '+r.name:'Save '+r.name)+'</article>'
  }).join('')+(ex.length?'':'<p class="empty">'+(onlySaved&&!q?'Use the bookmark on a project to save it here.':n?'These projects are available in the member explorer.':layer!=='all'?'No matches in this layer. Choose another layer or clear the search.':'No matching city or free file. Try a city, trade or bid number.')+'</p>')+
- (!onlySaved&&n?data.full?button('app',ic('Map',22)+'<span><strong>'+(layer==='trade'?'See matching work':'Open this view in Explorer')+'</strong><small>View member project files</small></span>','locked'):button('plans',ic('lock',22)+'<span><strong>'+n+' locked '+(n===1?'project':'projects')+'</strong><small>Explore Professional access</small></span>','locked'):'')+
+ (!onlySaved&&n?data.full?button('app',ic('Map',22)+'<span><strong>'+(layer==='trade'?'See matching work':'Open this view in Explorer')+'</strong><small>View member project files</small></span>','locked'):button('plans',ic('lock',22)+'<span><strong>'+n+(data.full?' more ':' locked ')+(n===1?'project':'projects')+'</strong><small>Explore Professional access</small></span>','locked'):'')+
  '<div class="quickLinks"><a href="/find-work">'+ic('HardHat',18)+'Find Work</a><a href="/signals">'+ic('Activity',18)+'Bid watch</a><a href="/directory">'+ic('Building2',18)+'Directory</a><a href="/account">'+ic('Bell',18)+'Email alerts</a></div>'+
  '<p class="foot">Locations are grouped by community. Check the original notice for changes before bidding.</p>';
  $('#results').setAttribute('aria-busy','false');
@@ -243,8 +366,8 @@ function draw(){
  const pos=(a,b)=>'style="left:'+Math.round(a)+'px;top:'+Math.round(b)+'px"';
  let html=markers.map(m=>'<button class="freepin" data-do="show:'+m.i+'" aria-label="'+esc(m.city)+' free project" '+pos(m.x,m.y)+'>'+ic('pin',38)+'</button>').join('');
  for(const [i,g] of groups.entries()){
-  const label=g.cities.join(', ')+' · '+g.n+' locked';
-  html+='<button class="lockpin" data-do="group:'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+pos(g.x,g.y)+'>'+ic('lock',14)+g.n+'</button>'
+  const label=g.cities.join(', ')+' · '+g.n+(data.full?' projects':' locked');
+  html+='<button class="lockpin" data-do="group:'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+pos(g.x,g.y)+'>'+(data.full?'':ic('lock',14))+g.n+'</button>'
  }
  const boxes=[...markers,...groups].map(({x:a,y:b})=>[a-27,b-18,a+27,b+18]);
  for(const g of [...markers,...groups.filter(x=>!markers.some(m=>m.city===x.city))]){
@@ -336,6 +459,7 @@ document.addEventListener('click',async e=>{
  const [a,k]=target.dataset.do.split(':'),i=Number(k);
  if(a==='plans'){const areas=areasVisible(query());const one=areas.length===1&&query()?areas[0]:null;one?plans(one.city,lockedIn(one)):plans()}
  if(a==='layers')layerMenu();
+ if(a==='geography')geography();
  if(a==='choose')chooseLayer(k);
  if(a==='retryLayers'){target.disabled=true;target.textContent='Loading…';loadLayers()}
  if(a==='app'){
@@ -392,7 +516,7 @@ document.addEventListener('click',async e=>{
   if(bidState(data.examples[i].bids[0])!=='open'){sheet(i,true);return}
   const url=URL.createObjectURL(new Blob([bidIcs(data.examples[i].bids[0])],{type:'text/calendar'})),el=document.createElement('a');el.href=url;el.download='Terrivant-dates.ics';el.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
- if(a==='group'&&groups[i])cities(groups[i].cities);
+ if(a==='group'&&groups[i]){if(data.full){geography();const pick=groups[i].cities.find(c=>areaPoints[c]);if(pick){$('#radius input').value=pick;$('#radius').requestSubmit()}}else cities(groups[i].cities)}
  if(a==='about')modal('How we verify projects','<h3>Planning and bidding</h3><p>We match projects to public records using the address, project name and contract number. Planning approval alone does not establish an open bid.</p><h3>Deadlines</h3><p>Open calls need a sourced future deadline and a check within the last seven days. Mandatory visits and prequalification may restrict who can submit. Always check the latest addenda.</p><h3>Location and imagery</h3><p>Map markers represent communities. Lock counts combine nearby areas as you zoom out. Images are generated illustrations of the neighborhood or landscape, not survey photos.</p>');
  if(a==='close')dialog.close();
  if(a==='saved'||a==='reset'){
@@ -403,14 +527,14 @@ document.addEventListener('click',async e=>{
  if(a==='enlarge')enlarge()
 });
 $('#find').oninput=()=>{selectedCity='';if(data){offset={x:0,y:0,z:1};display()}};
-$('#find').onkeydown=e=>{if(e.key==='Enter')$('#find').blur()};
+$('#find').onkeydown=e=>{if(e.key==='Enter')/^\d{5}$/.test(query())?geography():$('#find').blur()};
 dialog.addEventListener('click',e=>{
  if(e.target!==dialog)return;
  const r=dialog.getBoundingClientRect();
  if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()
 });
 new ResizeObserver(()=>{if(data){constrain();draw()}}).observe(map);
-new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'Search cities':'Search cities or preview projects'}).observe($('#find'));
+new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'City or ZIP':'Search cities, ZIP or free projects'}).observe($('#find'));
 async function init(){
  try{
   const res=await fetch('/api/preview',{cache:'no-store'});if(!res.ok)throw Error();
@@ -430,6 +554,7 @@ async function init(){
    $('.legendOpen').insertAdjacentHTML('afterbegin',ic('pin',18));
    $('.legendLock').insertAdjacentHTML('afterbegin',ic('lock',15))
   }
+  if(data.full){$('.legendLock').textContent='Projects by area';$('.legendOpen').textContent='Featured'}
   display(first);loadLayers()
  }catch{if(!data){
   $('#results').setAttribute('aria-busy','false');

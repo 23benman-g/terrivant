@@ -1,3 +1,4 @@
+import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
 import {rank,classify,names,current,datePT,day} from './rank.js'
 import {report} from './exports.js'
 
@@ -16,7 +17,7 @@ const title=(text)=>'<h3>'+esc(text)+'</h3>'
 const key='terrivant.finder.v2'
 const getLocal=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 const defaults={trade:'',city:'',sector:'',mode:'all',exact:false,configured:false,saved:[],following:[],reviewedAt:0}
-const tabs={brief:'Today',all:'All work',early:'Early leads',changes:'Changes',firms:'Companies',saved:'Saved',reports:'Reports'}
+const tabs={brief:'Today',all:'All work',early:'Early leads',changes:'Changes',firms:'Companies',saved:'My Bids',reports:'Calendar'}
 const url=new URL(location.href)
 let data,p,rows,results=[],firms=[],view=Object.hasOwn(tabs,url.searchParams.get('view'))?url.searchParams.get('view'):'brief'
 let cap=24,saveQueue=Promise.resolve(),timer,now=Date.now(),browseAll=false
@@ -72,17 +73,17 @@ const filterModes={
  saved:[['','Saved & tracked'],['tracking','All tracked'],...['Watching','Contacted','Bidding','Submitted','Won','Lost'].map(v=>[v,v])],
  firms:[['','All roles'],['competitors','Bidders & awards'],['leads','Plan holders & primes'],['watch','Following']],
  changes:[['','Last 30 days'],['new','Since last review'],['saved','Saved or followed'],['deadline','Date changes'],['addenda','Addenda'],['result','Awards and cancellations']],
- default:[['','All opportunities'],['packages','Trade packages'],['quotes','Trade deadlines'],['requests','Quote requests'],['bidders','Documented bids'],['leads','Project leads'],['open','Open bids'],['bids','Bids & qualifications'],['gc','Prime schedules'],['contractors','Contractor contacts'],['bluebook','Blue Book matches'],['bluepeople','Blue Book people'],['pastfirms','Past contractor records'],['contact','Published contacts'],['direct','Trade mentioned'],['watch','Followed companies'],['week','Dates in 7 days'],['upcoming','Dates in 14 days'],['listing','Listed date only']]
+ default:[['','All opportunities'],['fresh','Changed in 24 hours'],['walks','Site visits in 7 days'],['private','Commercial & multifamily'],['archive','Closed, awards & results'],['planning','Planning'],['award','Award recorded'],['building','In construction'],['bidcontacts','Bid contacts'],['recent','Updated this week'],['packages','Trade packages'],['quotes','Trade deadlines'],['requests','Quote requests'],['bidders','Documented bids'],['leads','Project leads'],['open','Open bids'],['bids','Bids & qualifications'],['gc','Prime schedules'],['contractors','Contractor contacts'],['bluebook','Blue Book matches'],['bluepeople','Blue Book people'],['pastfirms','Past contractor records'],['contact','Published contacts'],['direct','Trade mentioned'],['watch','Followed companies'],['week','Dates in 7 days'],['upcoming','Dates in 14 days'],['listing','Listed date only']]
 }
 function openView(next,initial=false){
- view=next;cap=24;browseAll=false
+ view=next;cap=24;browseAll=false;chosenDay='';calendarMonth=''
  const requested=initial?url.searchParams.get('filter'):''
  $('filter').innerHTML=options(filterModes[view]||filterModes.default,requested)
  if(initial&&requested&&$('filter').value===requested&&!p.trade&&!p.city)browseAll=true
  $('query').value='';$('sort').value=requested==='quotes'?'due':'fit';$('sort').hidden=['changes','firms'].includes(view)
  $('query').placeholder=view==='firms'?'Company, city or project':'Search projects, cities or companies'
  const u=new URL(location.href)
- u.searchParams.set('view',view);u.searchParams.delete('project')
+ u.searchParams.set('view',view);u.searchParams.delete('project');if(!initial)u.searchParams.delete('company')
  history.replaceState(null,'',u)
  document.dispatchEvent(new Event('work-view'))
  $('tuning').hidden=!requested&&view!=='reports'
@@ -95,17 +96,18 @@ function openView(next,initial=false){
 const bookPerson=c=>!!(c.contractor&&c.bluebook&&c.person&&!c.historic)
 function filterRows(){
  const f=$('filter').value,term=$('query').value.trim().toLowerCase()
- const tests={packages:r=>r.requests.length||r.stage==='Sub-bids only'||['scheduled','package'].includes(r.status),week:r=>Date.parse(r.due)<now+7*day,tracking:r=>tracking()[r.id],listing:r=>r.status==='listing',quotes:r=>r.quotes.length,requests:r=>r.requests.length,bidders:r=>r.firms.some(f=>f.role==='Bidder'),leads:r=>r.contacts.some(keyPerson),saved:r=>r.saved,open:r=>r.status==='open',bids:bid,gc:r=>r.status==='prime',contractors:r=>r.contacts.some(c=>c.contractor&&!c.historic),bluebook:r=>r.contacts.some(c=>c.bluebook&&!c.historic),bluepeople:r=>r.contacts.some(bookPerson),pastfirms:r=>r.contacts.some(c=>c.contractor&&c.historic),contact:r=>r.contact,direct:r=>p.trade?r.direct:r.trades.length,watch:followed,upcoming:r=>Date.parse(r.due)<=now+14*day}
+ const tests={planning:r=>r.early,award:r=>r.status==='award',building:r=>r.stage==='Construction',bidcontacts:r=>r.bids.some(b=>b.source&&(b.contact?.email||b.contact?.phone)),recent:r=>r.recent,fresh:r=>!r.terminal&&r.changes.some(h=>current(h.at,now,1)),walks:r=>!r.terminal&&r.events.some(e=>/visit/i.test(e.label)&&Date.parse(e.date)<=now+7*day),private:r=>!r.terminal&&/^(Commercial|Multifamily|Mixed-use|Retail|Healthcare|Hospitality|Office|Industrial)$/i.test(r.type),archive:r=>r.terminal,packages:r=>r.requests.length||r.stage==='Sub-bids only'||['scheduled','package'].includes(r.status),week:r=>!r.terminal&&r.events.some(e=>Date.parse(e.date)<=now+7*day),tracking:r=>tracking()[r.id],listing:r=>r.status==='listing',quotes:r=>r.quotes.length,requests:r=>r.requests.length,bidders:r=>r.firms.some(f=>f.role==='Bidder'),leads:r=>r.contacts.some(keyPerson),saved:r=>r.saved,open:r=>r.status==='open',bids:bid,gc:r=>r.status==='prime',contractors:r=>r.contacts.some(c=>c.contractor&&!c.historic),bluebook:r=>r.contacts.some(c=>c.bluebook&&!c.historic),bluepeople:r=>r.contacts.some(bookPerson),pastfirms:r=>r.contacts.some(c=>c.contractor&&c.historic),contact:r=>r.contact,direct:r=>p.trade?r.direct:r.trades.length,watch:followed,upcoming:r=>Date.parse(r.due)<=now+14*day}
  const order={fit:byFit,due:(a,b)=>byDue(a,b)||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
  return rows.filter(r=>{
+  if(view==='all'&&r.terminal&&!term&&!f)return false
   if(view==='saved'&&!r.saved&&!tracking()[r.id])return false
   if(view==='saved'&&stages.includes(f)&&tracking()[r.id]?.stage!==f)return false
-  if(view==='early'&&!r.early)return false
+  if(view==='early'&&(!r.early||r.terminal))return false
   if(!browseAll&&!['saved','firms'].includes(view)){
    if(!r.match)return false
    if(view!=='early'&&(p.mode==='early'&&!r.early||p.mode==='bids'&&!bid(r)))return false
   }
-  if(view==='brief'&&!term&&(r.terminal||['Won','Lost'].includes(tracking()[r.id]?.stage)))return false
+  if(view==='brief'&&(r.terminal||['Won','Lost'].includes(tracking()[r.id]?.stage)))return false
   if(!['changes','firms'].includes(view)&&tests[f]&&!tests[f](r))return false
   return !term||[r.name,r.city,r.address,r.type,r.ref,r.scope,r.publisher,...r.trades,...r.firms.flatMap(q=>[q.name,q.person,q.role]),...r.bids.map(b=>b.ref),...r.contacts.flatMap(q=>[q.name,q.person,q.role,q.email])].join(' ').toLowerCase().includes(term)
  }).sort(order[$('sort').value])
@@ -114,13 +116,13 @@ function recalc(){
  now=Date.now()
  rows=data.rows.map(item=>{
   const r=rank(classify(item,now),p,now)
-  r.saved=stored(r);r.tracking=tracking()[r.id]
+  r.saved=stored(r);r.tracking=tracking()[r.id];r.follow=data.full&&!r.signal?data.due[r.id]||r.tracking?.follow:r.tracking?.follow??data.due[r.id]
   return r
  })
 }
 function leadCard(r){
  const e=r.quotes[0]||r.events[0],item=tracking()[r.id]
- const scope=p.trade&&r.direct?'Published scope':p.trade&&r.inferred?'Possible match':r.package?'Finishes':r.trades[0]||r.suggested[0]||''
+ const scope=p.trade&&r.direct?'Published scope':p.trade&&r.inferred?'Possible match':r.package?'Finishes':r.trades[0]||(r.suggested[0]?'Possible '+r.suggested[0]:'')
  const label=r.quotes.length?'Trade deadline':r.stage==='Sub-bids only'?'Sub-bids only':names[r.status]
  const date=r.boards.find(m=>m.listedDate&&!m.deadline&&!m.stale)?.listedDate
  const person=r.contacts.find(c=>keyPerson(c)&&!c.historic)
@@ -130,22 +132,59 @@ function leadCard(r){
  '<div class="who">'+(r.contact?action('contact','Contacts',r.id,'under'):'')+
  '<span>'+tags([item?r.city:'',reason])+'</span></div></div>'+
  '<div class="timing">'+(e?'<small>'+esc(e.label)+'</small>'+action('timing',when(e.date),r.id,'when'):date?'<small>Time unconfirmed</small>'+action('timing',date,r.id,'when'):'<small>'+esc(r.status==='stale'?'Check with issuer':'No confirmed deadline')+'</small>')+
- (data.due[r.id]?'<small>Follow up '+esc(data.due[r.id])+'</small>':'')+'</div>'+
+ (r.follow?'<small>Follow up '+esc(r.follow)+'</small>':'')+'</div>'+
  action('save',r.saved?'Saved ✓':'Save',r.id,'save','aria-pressed="'+r.saved+'" aria-label="'+(r.saved?'Remove from saved':'Save')+' · '+esc(r.name)+'"')+'</article>'
 }
-function brief(){
+let calendarMonth='',chosenDay=''
+function calendar(){
+ const entries=agenda(results,now)
+ const currentDay=datePT(now)
+ const month=calendarMonth||currentDay.slice(0,7)
+ const first=new Date(month+'-01T12:00Z')
+ const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
+ const byDay=new Map()
+ for(const e of entries){
+  if(!byDay.has(e.day))byDay.set(e.day,[])
+  byDay.get(e.day).push(e)
+ }
+ const cells=Array.from({length:count},(_,i)=>{
+  const k=month+'-'+String(i+1).padStart(2,'0'),n=byDay.get(k)?.length||0
+  return action('pick-day',String(i+1),k,(n?'busy ':'')+(k===currentDay?'today':''),'aria-label="'+k+' · '+n+' events" aria-pressed="'+(chosenDay===k)+'" '+(!n?'disabled':''))
+ }).join('')
+ const filtered=entries.filter(e=>chosenDay?e.day===chosenDay:e.day.startsWith(month))
+ const label=first.toLocaleString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
+ const list=filtered.map(e=>'<div class="appointment"><small>'+esc(e.time?when(e.time):short(e.day+'T12:00Z'))+'</small><div>'+esc(e.label)+'<br>'+action('detail',e.r.name,e.r.id,'under')+'</div></div>').join('')
+ return '<section class="calendar"><div class="month"><div class="pair">'+action('month','‹','-1','','aria-label="Previous month"')+'<strong>'+esc(label)+'</strong>'+action('month','›','1','','aria-label="Next month"')+'</div><div class="dates">'+[...'SMTWTFS'].map(t=>'<small>'+t+'</small>').join('')+'<span></span>'.repeat(first.getUTCDay())+cells+'</div></div><div class="diary"><div class="pair"><strong>'+filtered.length+' scheduled · PT</strong>'+action('month',chosenDay?'Show month':'Today',chosenDay?'all':'0','under')+'</div>'+(list||'<p>No confirmed dates in this selection.</p>')+'</div></section>'
+}
+function performanceLine(){
+ const s=performanceTotals(tracking())
+ return '<div class="metrics">'+[['Submitted',s.pending],['Won',s.won],['Win rate',s.rate===null?'—':s.rate+'%'],['Won value',s.priced?currency(s.value):'—']].map(([label,n])=>'<div><small>'+label+'</small><strong>'+esc(n)+'</strong></div>').join('')+'</div><small>Win rate uses decided bids. Won value includes only the contract amounts you entered.</small>'
+}
+function quickFacts(r,contacts,trade,restricted){
+ const c=contacts.find(c=>c.projectNamed&&(c.phone||c.email))||contacts.find(keyPerson)||contacts.find(c=>c.email||c.phone)
+ const target=r.boards.flatMap(m=>m.stale?[]:m.documents||[]).find(d=>/plans|manual|specification|instructions|rfq/i.test(d.label))||r.bids.flatMap(b=>b.documents||[])[0]
+ const quote=r.quotes[0]
+ const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':r.requests.length?'Ask for cutoff':'No cutoff published'
+ const ref=target?.url||r.requests[0]?.source||r.bids[0]?.source||r.source
+ const priority=restricted?'Use official channel':c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
+ const scoped=(r.scope||r.name).split(/(?<=\.)\s/)[0]
+ return '<div class="facts"><p>'+esc(scoped.length>154?scoped.slice(0,151)+'…':scoped)+'</p>'+
+ '<div><span>Trade</span>'+action('jump',trade,'scope','under')+'</div><div><span>Quote due</span>'+action('jump',date,'timing','under')+'</div>'+
+ '<div><span>Contact</span>'+action('jump',priority,restricted?'timing':'contact','under')+'</div>'+
+ '<div><span>Documents</span>'+src(ref,target?target.label||target.title||'Open plans':r.requests.length?'Contractor invitation':'Check original notice')+'</div></div>'
+}
+function morning(){
  if(!results.length||$('query').value||$('filter').value)return ''
- const due=rows.filter(r=>data.due[r.id]&&data.due[r.id]<=datePT(now+day*6)).sort((a,b)=>data.due[a.id].localeCompare(data.due[b.id]))
- const changes=rows.filter(r=>(r.saved||followed(r)||tracking()[r.id])&&latest(r)>Math.max(now-7*day,p.reviewedAt))
- const deadlines=results.filter(r=>r.quotes.length).sort(byDue)
- const upcoming=results.filter(r=>r.due&&Date.parse(r.due)<now+day*7).sort(byDue)
- const pieces=[]
- if(due.length)pieces.push(action('detail','Follow up · '+due[0].name,due[0].id,'under'))
- if(changes.length)pieces.push(action('watchUpdates',changes.length+' on your watchlist changed','','under'))
- if(deadlines.length)pieces.push(action('narrow',deadlines.length+' with trade deadlines','quotes','under'))
- if(upcoming.length)pieces.push(action('narrow',upcoming.length+' with dates this week','week','under'))
- if(!pieces.length)return ''
- return '<div class="daily">'+pieces.slice(0,3).join('')+'</div>'
+ const active=results.filter(r=>!r.terminal),recent=active.filter(r=>r.changes.some(h=>current(h.at,now,1)))
+ const dates=active.filter(r=>r.events.some(e=>Date.parse(e.date)<=now+7*day))
+ const people=active.filter(r=>r.contacts.some(keyPerson))
+ const watched=rows.filter(r=>(r.saved||r.tracking||followed(r))&&latest(r)>Math.max(now-7*day,p.reviewedAt))
+ const due=rows.filter(r=>r.follow&&r.follow<=datePT(now+6*day)).sort((a,b)=>a.follow.localeCompare(b.follow))
+ const walks=active.filter(r=>r.events.some(e=>/visit/i.test(e.label)&&Date.parse(e.date)<=now+7*day))
+ const item=(list,label,k)=>action('narrow',list.length+' '+label,k,'under')
+ return '<div class="daily">'+item(recent,'updated in 24h','fresh')+item(dates,'dates in 7 days','week')+item(people,'with project contacts','leads')+
+ (walks.length?item(walks,walks.length===1?'walkthrough':'walkthroughs','walks'):'')+(watched.length?action('watchUpdates',watched.length+' watched changes','','under'):'')+
+ (due.length?action('detail','Follow up · '+due[0].name,due[0].id,'under'):'')+'</div>'
 }
 const bidderRoles=['Bidder','Ranked proposer','Awarded contractor']
 const partnerRoles=['Soliciting quotes','Pre-bid attendee','Prequalified contractor','Plan holder','Prequalified firm','Prequalification attendee','Prime schedule','General contractor']
@@ -191,7 +230,12 @@ function render(){
  if(p.trade&&p.exact)here.searchParams.set('exact','1');else here.searchParams.delete('exact')
  if(p.city)here.searchParams.set('city',p.city);else here.searchParams.delete('city')
  if(here.href!==location.href)history.replaceState(null,'',here)
- results=filterRows()
+ results=activeRows(filterRows())
+ const heading={brief:'Today',all:'Find Work',saved:'My Bids',early:'Early leads',firms:'Company history',changes:'Recent changes',reports:'Bid calendar'}
+ document.querySelector('h1').textContent=heading[view]
+ document.title=heading[view]+' · Terrivant'
+ $('quick-trade').hidden=view==='saved'||view==='firms'
+ document.querySelector('.workbar').classList.toggle('no-trade',$('quick-trade').hidden)
  $('quick-trade').value=p.trade
  const scoped=rows.filter(r=>(!r.signal||p.trade&&(r.direct||r.inferred))&&(!p.city||r.city===p.city)&&(!p.sector||r.type===p.sector))
  const direct=scoped.filter(r=>r.direct).length, possible=scoped.filter(r=>r.inferred).length
@@ -209,16 +253,19 @@ function render(){
  if(f&&bar.getAttribute('data-filter')!==f){$('tuning').hidden=false;bar.setAttribute('aria-expanded','true')}
  bar.setAttribute('data-filter',f)
  const intro={
-  brief:view==='brief'?brief():'',
+  brief:view==='brief'?morning():'',
   all:({pastfirms:'Earlier bid rounds, attendance and closed packages. Expand Historical contacts in the project record to see the original evidence.',contractors:'Contractors with project evidence and a published business contact. Check each role and scope before calling.',bluepeople:'Named people at firms matched to The Blue Book. Check each source for the person’s role. Company staff can help route an inquiry even when the project record names only the firm.',bluebook:'Each match links The Blue Book to a firm with a documented project role. Office contacts can help identify the person handling a package.',packages:'Documented subcontractor packages, including scheduled invitations. Exact scopes and cutoff times must be confirmed in the plans and latest addenda.',quotes:'These contractors published a trade submission time. Confirm addenda and allow time for review. A prime bid deadline alone never qualifies.',requests:'Contractors requesting prices from trades. Where no trade deadline is listed, ask the estimator before pricing.',bidders:'Documented bids include closed and historical packages. A past bid does not establish current interest.',leads:'Project representatives, applicants, developers and estimating contacts with a published email or phone. Check their role before contacting them.'})[f]||'',
   early:'Projects at proposal, review or planning stage with no listed solicitation beyond a forecast. Contact the project team to ask about preconstruction.',
   changes:'Track project updates and bid changes from the past 30 days. An item leaving a board does not establish a cancellation.',
   firms:'Track competitors, developers, plan holders and award history. A plan holder has requested documents. That alone does not establish a submitted bid.',
   saved:'',
-  reports:'Build a report from the opportunities below. Print a weekly brief or save it as a PDF, export all matches to CSV or add upcoming dates to your calendar.'
+  reports:''
  }[view]
  const summary=stages.map(stage=>[stage,rows.filter(r=>tracking()[r.id]?.stage===stage).length]).filter(x=>x[1])
  $('briefing').innerHTML=(view==='brief'?intro:intro?'<p class="muted">'+intro+'</p>':'')+
+  (view==='saved'?(summary.length?performanceLine():'')+(results.length?calendar():''):'')+
+  (view==='reports'?calendar():'')+
+  (view==='all'&&!f&&!$('query').value?'<div class="daily">'+action('narrow','Trade deadlines','quotes','under')+action('narrow','Quote requests','requests','under')+action('narrow','Commercial & multifamily','private','under')+action('tab','Early leads','early','under')+'</div>':'')+
   (view==='saved'&&summary.length?'<div class="daily">'+summary.map(([k,n])=>action('stage',k+' · '+n,k,'under','aria-pressed="'+(f===k)+'"')).join('')+'</div>':'')+
   (view==='changes'?'<div class="btns">'+action('review','Mark all reviewed','','bordered')+(p.reviewedAt?'<small>Last review · '+when(new Date(p.reviewedAt).toISOString())+'</small>':'')+'</div>':'')+
   (view==='reports'?'<div class="btns">'+action('export','Print / PDF','print','solid')+action('export','Download CSV','csv')+action('export','Calendar (.ics)','ics')+action('onlySaved','Saved only')+'</div>':'')
@@ -264,8 +311,20 @@ function firmEntry(f){
 function showCompany(i){
  const f=firms[i]
  if(!f)return
+ const contacts=new Map()
+ for(const {r,firm} of f.items){
+  for(const c of r.contacts){
+   if(c.historic||!(c.email||c.phone)||![c.firm,c.name,c.name?.split(' · ').pop()].includes(f.name))continue
+   contacts.set([c.person,c.email,c.phone].join('|'),c)
+  }
+ }
+ const pages=[...new Set(f.items.map(({firm})=>firm.qualificationSource||firm.portal).filter(Boolean))]
+ const asking=new Set(f.items.filter(({r})=>r.requests.some(x=>x.name===f.name)).map(({r})=>r.id)).size
  const n=role=>new Set(f.items.filter(e=>e.firm.role===role).map(e=>e.r.id)).size
  modal('Company activity',f.name,'<p>'+f.count+' linked projects · '+n('Bidder')+' documented bids · '+n('Awarded contractor')+' recorded awards</p>'+
+  '<div class="direct-links"><a href="/directory?q='+encodeURIComponent(f.name)+'">Directory &amp; registration</a>'+pages.map(u=>src(u,'Registration or plan room')).join('')+'</div>'+
+  (asking?'<p>'+asking+' current quote requests</p>':'')+
+  (contacts.size?fold('firm-contact','Published contacts ('+contacts.size+')',[...contacts.values()].map(person).join('')):'')+
   '<p class="muted">Based on the selected records. Coverage varies by issuer. Names are grouped by exact spelling.</p>'+
   [...f.items].sort((a,b)=>(Date.parse(b.firm.asOf)||0)-(Date.parse(a.firm.asOf)||0)).map(x=>'<div class="block">'+action('detail',x.r.name,x.r.id,'under')+'<p>'+tags([x.r.city,x.r.type,x.r.stage])+'</p></div>'+firmEntry(x.firm)).join(''))
 }
@@ -294,15 +353,18 @@ function trackForm(r){
  const v=tracking()[r.id]
  const number=(k,name)=>'<label>'+name+'<input type="number" inputmode="decimal" min="0" max="100000000" step="0.01" name="'+k+'" value="'+esc(v?.[k]||'')+'" placeholder="0"></label>'
  return '<form id="estimate"><label>My status<select name="stage">'+options(stages.map(s=>[s,s]),v?.stage)+'</select></label>'+
+ '<div class="follow-fields"><label>Follow up<input type="date" name="follow" value="'+esc(r.follow||'')+'"></label><label id="won-field" '+(v?.stage==='Won'?'':'hidden')+'>Won amount ($)<input name="won" type="number" min="0" max="1000000000000" step="0.01" value="'+esc(v?.won||'')+'"></label></div>'+
+ '<label>Private note<textarea name="memo" rows="2" maxlength="600" placeholder="Next step or call notes">'+esc(v?.memo||'')+'</textarea></label>'+
  '<details '+(v?.qty?'open':'')+'><summary>Add a private estimate</summary><p class="muted">Enter the quantity from your takeoff and your own unit rates. No rates are assumed.</p><div class="numbers">'+number('qty','Quantity')+
  '<label>Unit<select name="unit">'+options(units.map(s=>[s,s]),v?.unit)+'</select></label>'+number('low','Low rate ($)')+number('high','High rate ($)')+'</div><output aria-live="polite"></output></details>'+
- '<div class="btns"><button class="solid" type="submit">'+(v?'Update tracking':'Start tracking')+'</button>'+(v?action('untrack','Stop tracking',r.id):'')+'</div><small>Shown in Saved · '+(data.signed?'Private to your account':'Saved in this browser')+'</small><p role="status"></p></form>'
+ '<div class="btns"><button class="solid" type="submit">'+(v?'Update tracking':'Start tracking')+'</button>'+(v?action('untrack','Stop tracking',r.id):'')+'</div><small>My Bids · '+(data.signed?'Private to your account':'Saved in this browser')+'</small><p role="status"></p></form>'
 }
 function connectForm(r){
  const form=$('estimate')
  const read=()=>{
   const f=new FormData(form)
-  const item={stage:f.get('stage'),unit:f.get('unit'),qty:+f.get('qty'),low:+f.get('low'),high:+f.get('high')||+f.get('low')}
+  $('won-field').hidden=f.get('stage')!=='Won'
+  const item={stage:f.get('stage'),memo:String(f.get('memo')||'').trim(),follow:f.get('follow')||'',won:f.get('stage')==='Won'?+f.get('won'):0,unit:f.get('unit'),qty:+f.get('qty'),low:+f.get('low'),high:+f.get('high')||+f.get('low')}
   const valid=(!item.qty&&!item.low&&!item.high)||(item.qty>0&&item.low>0&&item.high>=item.low&&item.qty*item.high<=1e12)
   form.querySelector('output').textContent=valid&&item.qty?'My estimate · '+range(item):valid?'':'Enter a positive quantity and ordered rates.'
   return valid?item:false
@@ -315,7 +377,7 @@ function connectForm(r){
   try{
    if(data.full){
     const x=await deskCall('pursuit',{id:String(r.id),revision:data.workspaceRevision,item})
-    data.workspaceRevision=x.revision;data.pursuits=x.items
+    data.workspaceRevision=x.revision;data.pursuits=x.items;if(item&&!r.signal)data.due[r.id]=item.follow
     toast(item?'Tracking updated':'Tracking removed')
    }else{
     p.pursuits??={}
@@ -391,7 +453,7 @@ function detail(r,jump=''){
    ...r.bids.filter(b=>Number.isFinite(b.amount)).map(b=>(b.amountLabel||'Published amount')+' · '+currency(b.amount))])]
  const docs=r.bids.map(b=>'<div class="line"><b>'+tags([names[b.status],b.title])+'</b><p>'+esc(b.note)+'</p>'+
    (b.eligibility?'<p>'+esc(b.eligibility)+'</p>':'')+'<small>'+tags([b.agency,b.checked?'Checked '+b.checked:''])+'</small>'+src(b.source,'Procurement record')+'</div>').join('')+
-  r.boards.map(m=>'<div class="line">'+src(m.url,m.source)+(m.summary!==r.scope?'<p>'+esc(m.summary)+'</p>':'')+'<small>'+(m.stale?'Recheck source':'Checked '+when(m.checkedAt))+'</small></div>').join('')
+  r.boards.map(m=>'<div class="line">'+src(m.url,m.source)+(m.detail?.failed?'<p>Detail link unavailable at last check. Verify with the issuer.</p>':'')+(m.detail?.at?'<small>Detail checked '+when(m.detail.at)+'</small>':'')+(m.reviewed?'<small>District schedule reviewed '+esc(m.reviewed)+'</small>':'')+(m.summary!==r.scope?'<p>'+esc(m.summary)+'</p>':'')+'<small>'+(m.stale?'Recheck source':'Checked '+when(m.checkedAt))+'</small></div>').join('')
  const parties=(people.length?people.map(person).join(''):'')+
   (contractors.length?'<p>Company contacts · check the individual’s role before pricing.</p>'+contractors.map(person).join(''):'')+
   (others.length?(people.length||contractors.length?'<details><summary>Other contacts ('+others.length+')</summary>'+others.map(person).join('')+'</details>':others.map(person).join('')):'')+
@@ -406,13 +468,15 @@ function detail(r,jump=''){
  const rollup=contacts.length?'Contacts ('+contacts.length+')':r.office?'Department referral':'Contact information'
  modal(r.quotes.length?'Trade deadline':names[r.status],r.name,
   '<p>'+tags([r.city,r.address,r.ref])+'</p>'+
-  '<div class="focus-line">'+(r.events.length?'<b>'+tags([r.events[0].label,when(r.events[0].date)])+'</b>':'')+'<p>'+esc(headline||r.nextStep)+'</p></div>'+
+  quickFacts(r,contacts,r.package?'Finishes · confirm scope':r.direct?p.trade+' · sourced':r.inferred?p.trade+' · possible':r.trades.slice(0,3).join(', ')||'Check scope',restricted)+
+  '<div class="focus-line"><p>'+esc(headline||r.dateWarning||r.boards.find(m=>!m.stale&&m.eligibility)?.eligibility||r.nextStep)+'</p></div>'+
   '<div class="btns immediate">'+action('save',r.saved?'Saved ✓':'Save',r.id,'bordered','aria-pressed="'+r.saved+'"')+action('jump-track',item?item.stage:'Track work',r.id,'solid')+
   src(r.requests[0]?.source||r.bids[0]?.source||r.source,r.requests.length?'Invitation':'Source')+'</div>'+
-  (latest?fold('requests','Where to send quotes',outreach,true):'')+
+  (latest?fold('requests','Where to send quotes',outreach,jump==='requests'):'')+
   fold('contact',rollup,parties,jump==='contact')+
   fold('timing','Dates & documents',timeline(r)+'<div class="direct-links">'+evidenceLinks(r)+'</div>'+docs,jump==='timing')+
   fold('scope','Scope & contract value',scope)+
+  (r.firms.some(f=>f.packageTrade)?fold('pricing','Historical base bids','<p>Published bids include nonresponsive submissions. Award status requires separate confirmation.</p>'+r.firms.filter(f=>f.packageTrade).sort((a,b)=>Number(b.packageTrade===p.trade)-Number(a.packageTrade===p.trade)).map(f=>'<div class="line"><b>'+tags([f.packageTrade,currency(f.amount)])+'</b><p>'+tags([f.name,/Non-responsive/i.test(f.note)?'Nonresponsive':''])+'</p>'+src(f.source,'Bid results')+'</div>').join('')):'')+
   fold('people','Bidders & project team ('+r.firms.length+')','<p class="muted">Plan holders may never submit a bid. Only recorded submissions are labeled as bidders.</p>'+
     (r.firms.length?r.firms.map(firmEntry).join(''):'<p>No verified company roles yet.</p>'),jump==='people')+
   fold('track',item?'Track work · '+item.stage+(item.qty?' · '+range(item):''):'Track work & estimate',trackForm(r),jump==='track')+
@@ -471,6 +535,17 @@ document.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-do]')
  if(!btn||btn.disabled)return
  const {do:op,id}=btn.dataset,r=get(id)
+ if(op==='jump'){const box=$(id);if(box){box.open=true;box.scrollIntoView({block:'start'});box.querySelector('summary').focus({preventScroll:true})}return}
+ if(op==='pick-day'){chosenDay=chosenDay===id?'':id;render();return}
+ if(op==='month'){
+  chosenDay=''
+  if(id!=='all'){
+   const first=new Date((calendarMonth||datePT(now).slice(0,7))+'-01T12:00Z')
+   first.setUTCMonth(first.getUTCMonth()+Number(id))
+   calendarMonth=id==='0'?'':first.toISOString().slice(0,7)
+  }
+  render();return
+ }
  if(op==='queue')return queue()
  if(op==='resolve'){
   try{btn.disabled=true;await deskCall('requests',{id,field:btn.dataset.field,resolve:true});await queue()}catch(error){btn.disabled=false;btn.textContent=error.message}
@@ -533,6 +608,13 @@ async function init(){
  $('fresh').classList.toggle('delay',!current(data.at,now,1)||data.healthy!==data.sourceCount)
 
  recalc();openView(view,true)
+ if(view==='firms'&&url.searchParams.get('company')){
+  const name=url.searchParams.get('company')
+  $('query').value=name;render()
+  const idx=firms.findIndex(f=>f.name===name)
+  if(idx>=0)showCompany(idx)
+  else message(data.full?'No published project history under this exact name.':'Company history requires a member account.')
+ }
  $('ready').hidden=false;$('profile').disabled=false
  if(url.searchParams.has('project')){
   const r=get(url.searchParams.get('project'))
@@ -543,3 +625,5 @@ async function init(){
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data&&Date.now()-now>60000){recalc();render()}})
 init().catch(()=>{$('summary').textContent='Unable to open Find Work.';$('status').hidden=false;$('status').innerHTML='Refresh this page to try again or open <a href="/signals">Bid watch</a>.'})
+
+setInterval(()=>{if(data&&p&&!document.hidden&&!$('sheet').open&&!document.activeElement?.closest('#ready')){recalc();render()}},60000)

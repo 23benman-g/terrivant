@@ -12,27 +12,31 @@
 <link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
 <link rel="stylesheet" href="/preview.css">
-<script defer src="/icons.js"></script><script defer src="/bid-state.js"></script><script defer src="/atlas.js"></script><script defer src="/preview.js"></script>
+<link rel="stylesheet" href="/vendor/leaflet.css"><script defer src="/vendor/leaflet.js"></script><script defer src="/places.js"></script><script defer src="/icons.js"></script><script defer src="/bid-state.js"></script><script defer src="/atlas.js"></script><script defer src="/preview.js"></script>
 <link rel="stylesheet" href="/navigate.css">
 <script defer src="/navigate.js"></script>
 </head><body>
 <header>
- <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
+ <a href="/find-work?view=brief" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
  <label id="searchbox"><input type="search" autocomplete="off" id="find" placeholder="Search the map by city or project" aria-label="Search cities and free projects"></label>
  <nav id="actions" class="simple-nav" aria-label="Main navigation">
- <a href="/find-work">Find Work</a><a id="map-link" href="/">Map</a><a class="saved-nav" href="/find-work?view=saved">Saved</a>
+ <a class="home-nav" href="/find-work?view=brief">Home</a>
+ <a href="/find-work?view=all">Find Work</a>
+ <a id="map-link" href="/">Map</a>
+ <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="dir-nav" href="/directory">Directory</a>
  <details><summary>More</summary><div class="menu-list">
- <a class="mobile-nav" href="/find-work?view=saved">Saved &amp; tracking</a>
+ <a class="mobile-nav" href="/find-work?view=brief">Home</a>
+ <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="mobile-nav" href="/directory">Directory</a>
  <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
- <a href="/signals">Bid watch</a>
  <a href="/find-work?view=changes">Recent changes</a>
- <a href="/find-work?view=early">Early leads</a>
- <a class="divider" href="/directory">Contractor directory</a>
+ <a href="/find-work?view=reports">Calendar &amp; reports</a>
  <a href="/find-work?view=firms">Company history</a>
- <a href="/find-work?view=reports">Reports &amp; calendar</a>
+ <a class="divider" href="/account">Account &amp; alerts</a>
  <a href="/team">Team board</a>
- <a class="divider" href="/app">Member explorer</a>
- <a href="/account">Account &amp; alerts</a>
+ <a href="/signals">Bid watch</a>
+ <a href="/app">Member explorer</a>
  </div></details>
 </nav>
 </header>
@@ -41,7 +45,7 @@
   <div id="surface"></div><div id="pins"></div>
   <div class="mapView"></div><div class="controls" role="group" aria-label="Map controls"></div>
   <button id="mapLayers" data-do="layers" aria-haspopup="dialog" aria-label="Map layers">Layers</button>
-  <div class="legend"><span class="legendOpen">Free project</span><span class="legendLock">Locked by area</span></div>
+  <button data-do="geography" id="geoButton">Street &amp; aerial</button><div class="legend"><span class="legendOpen">Free project</span><span class="legendLock">Locked by area</span></div>
  </section>
  <section class="list" aria-label="Projects">
   <div class="heading">

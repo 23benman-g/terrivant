@@ -346,3 +346,23 @@ header .plan:hover,.primary:hover{background:var(--harbor);color:white}
 #trade-layer input{margin:0;width:17px;height:17px;flex:none;accent-color:var(--harbor)}
 #trade-layer button{padding:0 16px;min-height:42px}
 #mapLayers{max-width:calc(100% - 98px);overflow:hidden;text-overflow:ellipsis;line-height:1.15;white-space:normal}
+#geoButton{z-index:6;background:white;color:#185d61;border:1px solid #9cbdbb;border-radius:4px;position:absolute;bottom:18px;right:15px;padding:0 12px;font-size:14px;min-height:41px}
+dialog.geo{width:min(680px,100vw);height:100dvh}
+.geo #radius{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+.geo #radius :is(input,select){background:#fff;border:1px solid #a5beba;border-radius:3px;font:inherit;min-width:0;padding:7px;color:var(--carbon)}
+.geo #radius .primary{padding-inline:12px}
+#geoMsg,.geo #geoHelp{font:400 13px/1.45 var(--sans);margin:6px 0;color:#486568;display:block}
+.geoTools{display:flex;gap:18px;margin:8px 0;font-size:14px}
+.geoTools button{min-height:38px;border-bottom:2px solid transparent}
+.geoTools [aria-pressed=true]{border-color:var(--bay);color:#175e60;font-weight:600}
+#geoLayers{margin-left:auto}
+.geo #liveMap{width:100%;height:clamp(220px,43dvh,550px);background:#edf4f4;isolation:isolate}
+.geo #liveMap.offline:after{content:'Basemap unavailable · use the area list';background:white;position:absolute;top:0;right:0;padding:4px;z-index:999;font:12px var(--sans)}
+#liveMap .geoPin{display:grid;place-items:center;border-radius:50%;color:white;background:#1a696c;border:2px solid white;font:600 14px var(--sans);box-shadow:0 1px 4px #142f3f44}
+#liveMap .geoPin.grouped{background:#24474c;outline:4px solid #73cdcd88}
+#locations button,#miniProject button{width:100%;color:#21595b;min-height:46px;justify-content:space-between;border-bottom:1px solid var(--rule);text-align:left}
+@media(max-width:730px){#geoButton{bottom:10px;right:10px;min-height:36px;padding:0 9px;font-size:13px}#map .legend{display:none}.geo .inside{padding:13px}.geo #radius input{width:100%}}
+.area-detail details{padding-block:12px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.area-detail summary{cursor:pointer;font-weight:600}
+.area-detail p{font-size:14px;line-height:1.45}
+.area-detail a{color:var(--harbor-dark)}

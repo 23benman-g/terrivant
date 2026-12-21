@@ -14,7 +14,8 @@
   const path=location.pathname.replace(/\.html$/,'')
   const view=new URL(location.href).searchParams.get('view')
   for(const a of nav.querySelectorAll('a')){
-   const own=a.pathname===path&&(!a.search||new URL(a.href).searchParams.get('view')===view)
+   const target=new URL(a.href)
+   const own=a.pathname===path&&(path!=='/find-work'||(target.searchParams.get('view')===view&&(!target.searchParams.has('filter')||target.searchParams.get('filter')===new URL(location.href).searchParams.get('filter'))))
    if(own&&!(path==='/find-work'&&!a.search&&view==='saved'))a.setAttribute('aria-current','page')
    else a.removeAttribute('aria-current')
   }

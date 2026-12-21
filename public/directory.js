@@ -103,6 +103,10 @@
     const detail = element('div','trade-detail');
     if(row.trades.length)detail.append(element('div','trade-tags',row.trades.join(' · ')));
     if(!row.note || row.note!==row.trades.join(' · '))detail.append(element('p','note',row.note));
+    if(row.role==='General contractor'){
+      const history=link('/find-work?view=firms&company='+encodeURIComponent(row.name),'reference','Project history',row.name)
+      actions.append(history)
+    }
     if(row.checked)actions.append(element('small','checked','Checked '+row.checked));
     article.append(company,detail,contact,actions);
     return article;

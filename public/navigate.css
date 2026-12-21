@@ -30,3 +30,14 @@ body>header .brand:focus-visible,body>header .simple-nav :focus-visible{outline:
 }
 @media(max-width:355px){body>header .simple-nav,#actions.simple-nav{gap:10px;font-size:12px}body>header:has(.simple-nav) .brand:after{display:none}}
 body>header .mast:has(.simple-nav){flex-wrap:nowrap}body>header .mast nav.simple-nav{width:auto;order:initial;justify-content:flex-end;border-top:0}
+body>header .simple-nav>a{letter-spacing:.005em}
+body>header:has(#actions.simple-nav) #searchbox{min-width:0}
+@media(max-width:1040px){
+ body>header:has(#actions) #actions.simple-nav>a:is(.dir-nav,.home-nav,.saved-nav){display:none}
+ body>header:has(#actions) #actions.simple-nav a.mobile-nav{display:flex!important}
+}
+@media(max-width:780px){
+ body>header .simple-nav>a:is(.dir-nav,.home-nav,.saved-nav){display:none}
+ body>header .simple-nav .menu-list a.mobile-nav{display:flex!important}
+}
+.simple-nav .menu-list{box-shadow:0 12px 24px #13393612}

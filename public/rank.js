@@ -22,6 +22,7 @@ function requests(r,now){
  const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
  return r.firms.filter(f=>{
   if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
+  if(f.outreach)return !f.quoteDeadline&&r.boards.some(m=>m.id===f.outreach&&!m.stale&&Date.parse(m.deadline)>now)
   if(f.invitation){
    const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
    if(!m||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
@@ -42,8 +43,9 @@ export function events(r,now){
  for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
   if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
+  if(!m.stale&&Date.parse(m.questions)>now&&Date.parse(m.questions)<Date.parse(m.deadline))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
   if(m.invitation||m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
-  list.push({label:m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.url})
+  list.push({label:m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.reviewed?m.documents[0].url:m.url})
  }
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
@@ -63,6 +65,9 @@ export function classify(r,now=Date.now()){
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.boards.some(m=>m.invitation)?'invitation':r.boards.some(m=>m.listedDate&&!m.deadline)?'listing':r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
  const item={...r,status,early,bids:statuses,dateWarning}
+ if(r.signal&&r.boards.some(m=>!m.stale&&m.reviewed))item.status=r.stage==='Attendance required'?'restricted':'qualification'
+ if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}
+ if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline&&Date.parse(m.deadline)<=now))item.status='closed'
  if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
  item.requests=requests(item,now)
  item.events=dateWarning?[]:events(item,now)

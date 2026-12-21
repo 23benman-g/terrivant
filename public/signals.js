@@ -8,7 +8,7 @@
  const towns=r=>r.city.split(/\s*\/\s*/);
  const unique=values=>[...new Set(values.filter(Boolean))].sort();
  const groups=['All records','Solicitations','Prime dates','Project activity'];
- const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification','Trade package','Trade invitation','Date only','Sub-bids only','Proposal listing','Proposal notice'].includes(r.stage)?1:3;
+ const category=r=>r.stage==='Prime bid date'?2:['Bid notice','RFP','RFQ','Prequalification','Trade package','Trade invitation','Date only','Sub-bids only','Proposal listing','Proposal notice','Attendance required'].includes(r.stage)?1:3;
  let data,range=0,limit=20,first=true;
  function link(url,label){
   try{
