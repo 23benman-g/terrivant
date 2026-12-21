@@ -225,7 +225,7 @@ function cities(only=null){
  '<p class="muted">'+layers[layer][0]+' · '+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+(data.full?' more ':' locked ')+(n===1?'project':'projects')+'</p>'+
  (only?'':'<label class="filterTown">'+ic('Search',18)+'<input type="search" aria-label="Find a community" placeholder="Find a community" id="town"></label>')+
  '<div class="townList">'+sorted.map(r=>button('town:'+data.regions.indexOf(r),'<strong>'+esc(r.city)+'</strong>'+
- '<span>'+(totalIn(r)>lockedIn(r)?(totalIn(r)-lockedIn(r))+' free':'')+(lockedIn(r)?(data.full?'':ic('lock',15))+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
+ '<span>'+(totalIn(r)>lockedIn(r)?(totalIn(r)-lockedIn(r))+(data.full?' featured':' free'):'')+(lockedIn(r)?(data.full?'':ic('lock',15))+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
  '<p '+(sorted.length?'hidden':'')+' id="noTown">No matching community.</p>'+
  (only?button('areas','See all communities','outline wide'):'')+
  button('layers','Change map layer','outline wide')+(data.full?button('app','Open explorer','primary wide'):button('plans','View Professional · $99/month','primary wide')),'townSheet');
@@ -288,7 +288,7 @@ function display(scroll=true){
  $('#mapLayers').setAttribute('aria-label','Map layers, '+layers[layer][0]+', '+(ex.length+n)+' projects');
  $('.legendOpen').hidden=!ex.length;$('.legendLock').hidden=!n;$('.legend').hidden=!n&&!ex.length;
  $('.map').classList.toggle('filtered',layer!=='all');
- $('#count').innerHTML=onlySaved?ex.length+' saved':ex.length+' free'+(n?'<span class="divide"></span>'+ic('lock',15)+n+' locked':'');
+ $('#count').innerHTML=onlySaved?ex.length+' saved':data.full?(ex.length+n)+' projects':ex.length+' free'+(n?'<span class="divide"></span>'+ic('lock',15)+n+' locked':'');
  $('#listtools').innerHTML=q||layer!=='all'?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
  $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
  const tradeLink=$('.trade-entry')
@@ -472,6 +472,12 @@ document.addEventListener('click',async e=>{
  if(a==='areas')cities();
  if(a==='town'){
   const area=data.regions[i];if(!area)return;
+  if(data.full&&areaPoints[area.city]){
+   geography()
+   $('#radius input').value=area.city;$('#radius').requestSubmit()
+   Array.from($('#locations').children).find(b=>b.textContent.startsWith(area.city+' ·'))?.click()
+   return
+  }
   dialog.close();selectedCity=area.city;$('#find').value=area.city;
   if(expanded)enlarge();
   offset={x:0,y:0,z:2};display();
@@ -516,7 +522,7 @@ document.addEventListener('click',async e=>{
   if(bidState(data.examples[i].bids[0])!=='open'){sheet(i,true);return}
   const url=URL.createObjectURL(new Blob([bidIcs(data.examples[i].bids[0])],{type:'text/calendar'})),el=document.createElement('a');el.href=url;el.download='Terrivant-dates.ics';el.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
- if(a==='group'&&groups[i]){if(data.full){geography();const pick=groups[i].cities.find(c=>areaPoints[c]);if(pick){$('#radius input').value=pick;$('#radius').requestSubmit()}}else cities(groups[i].cities)}
+ if(a==='group'&&groups[i])cities(groups[i].cities);
  if(a==='about')modal('How we verify projects','<h3>Planning and bidding</h3><p>We match projects to public records using the address, project name and contract number. Planning approval alone does not establish an open bid.</p><h3>Deadlines</h3><p>Open calls need a sourced future deadline and a check within the last seven days. Mandatory visits and prequalification may restrict who can submit. Always check the latest addenda.</p><h3>Location and imagery</h3><p>Map markers represent communities. Lock counts combine nearby areas as you zoom out. Images are generated illustrations of the neighborhood or landscape, not survey photos.</p>');
  if(a==='close')dialog.close();
  if(a==='saved'||a==='reset'){

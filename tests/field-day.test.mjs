@@ -74,3 +74,19 @@ test('duplicate board notices collapse while retaining user-tracked rows',()=>{
  assert.equal(activeRows([a,a,{...a,source:'https://example.org/b'}]).length,2)
  assert.equal(activeRows([a,{...a,saved:true}]).length,2)
 })
+test('city alternate needs an authenticated origin, recognizable page and permits no rate-limit retry',async()=>{
+ const {monitor}=await import('../lib/monitor.mjs')
+ const calls=[]
+ const r=await monitor({now,request:async (url,options)=>{
+  if(url.includes('/Bids.aspx')&&url.includes('orinda'))throw Error('Temporary failure')
+  if(url.endsWith('/bids.aspx')){
+   calls.push(url)
+   assert.equal(options.redirect,'error')
+   return new Response('Bid Postings · Open Bids · There are no open bid postings at this time.')
+  }
+  return new Response('Unavailable',{status:429})
+ }})
+ assert.deepEqual(calls,['https://www.cityoforinda.gov/bids.aspx'])
+ assert.equal(r.sources.filter(s=>s.ok).length,1)
+ assert.equal(r.records.length,0)
+})

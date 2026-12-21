@@ -161,16 +161,16 @@ function performanceLine(){
  return '<div class="metrics">'+[['Submitted',s.pending],['Won',s.won],['Win rate',s.rate===null?'—':s.rate+'%'],['Won value',s.priced?currency(s.value):'—']].map(([label,n])=>'<div><small>'+label+'</small><strong>'+esc(n)+'</strong></div>').join('')+'</div><small>Win rate uses decided bids. Won value includes only the contract amounts you entered.</small>'
 }
 function quickFacts(r,contacts,trade,restricted){
- const c=contacts.find(c=>c.projectNamed&&(c.phone||c.email))||contacts.find(keyPerson)||contacts.find(c=>c.email||c.phone)
+ const c=contacts.find(c=>c.projectNamed&&(c.phone||c.email)&&r.requests.some(f=>f.quoteDeadline&&[c.name,c.firm,c.name?.split(' · ').pop()].includes(f.name)))||contacts.find(c=>c.projectNamed&&(c.phone||c.email))||contacts.find(keyPerson)||contacts.find(c=>c.email||c.phone)
  const target=r.boards.flatMap(m=>m.stale?[]:m.documents||[]).find(d=>/plans|manual|specification|instructions|rfq/i.test(d.label))||r.bids.flatMap(b=>b.documents||[])[0]
  const quote=r.quotes[0]
  const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':r.requests.length?'Ask for cutoff':'No cutoff published'
  const ref=target?.url||r.requests[0]?.source||r.bids[0]?.source||r.source
- const priority=restricted?'Use official channel':c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
+ const priority=restricted?'Use official channel':quote&&r.requests.find(f=>f.quoteDeadline)?.name?r.requests.find(f=>f.quoteDeadline).name:c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
  const scoped=(r.scope||r.name).split(/(?<=\.)\s/)[0]
  return '<div class="facts"><p>'+esc(scoped.length>154?scoped.slice(0,151)+'…':scoped)+'</p>'+
  '<div><span>Trade</span>'+action('jump',trade,'scope','under')+'</div><div><span>Quote due</span>'+action('jump',date,'timing','under')+'</div>'+
- '<div><span>Contact</span>'+action('jump',priority,restricted?'timing':'contact','under')+'</div>'+
+ '<div><span>Contact</span>'+action('jump',priority,restricted?'timing':quote?'requests':'contact','under')+'</div>'+
  '<div><span>Documents</span>'+src(ref,target?target.label||target.title||'Open plans':r.requests.length?'Contractor invitation':'Check original notice')+'</div></div>'
 }
 function morning(){
