@@ -77,7 +77,7 @@ export default async function handler(req,res){
   if(['monitor','daily'].includes(action)){
    if(!get||!process.env.CRON_SECRET||!equal(req.headers.authorization,'Bearer '+process.env.CRON_SECRET))return err(401,'Scheduler only.')
    if(action==='daily')return send(200,await digest())
-   const snap=await refresh(),ok=snap.sources.filter(s=>s.ok).length
+   const snap=await refresh(req.headers['user-agent']==='vercel-cron/1.0'?'scheduler':'manual'),ok=snap.sources.filter(s=>s.ok).length
    return send(ok?200:503,{at:snap.at,healthy:ok,total:snap.sources.length,count:snap.records.length})
   }
   if(action==='import'&&post){
