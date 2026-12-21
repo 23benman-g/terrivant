@@ -22,6 +22,12 @@ function requests(r,now){
  const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
  return r.firms.filter(f=>{
   if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
+  if(f.verifiedOn){
+   const m=r.boards.find(b=>b.id===f.verifiedOn&&!b.stale&&!b.disputed&&!b.disposition)
+   if(!m?.tradeRequests?.some(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline))return false
+   if(!zoned(f.quoteDeadline)||Date.parse(f.quoteDeadline)<=now)return false
+   if(f.solicitation)return !!m.invitation&&Date.parse(m.deadline)>now&&datePT(Date.parse(m.deadline))===datePT(Date.parse(f.quoteDeadline))
+  }
   if(f.outreach)return !f.quoteDeadline&&r.boards.some(m=>m.id===f.outreach&&!m.stale&&Date.parse(m.deadline)>now)
   if(f.invitation){
    const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
@@ -69,7 +75,7 @@ export function classify(r,now=Date.now()){
  if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}
  if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline&&Date.parse(m.deadline)<=now))item.status='closed'
  if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
- item.requests=requests(item,now)
+ item.requests=requests(item,now).sort((a,b)=>(Date.parse(a.quoteDeadline)||Infinity)-(Date.parse(b.quoteDeadline)||Infinity))
  item.events=dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
  return item

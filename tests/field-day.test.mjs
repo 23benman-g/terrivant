@@ -107,3 +107,49 @@ test('county and capital indexes retain the first page and follow pagination whi
  assert.deepEqual(r.sources.filter(s=>s.ok).map(s=>s.count),[2,2])
  assert.equal(r.records.length,4)
 })
+import {mergeRequests} from '../lib/monitor.mjs'
+import {reviewedTeam} from '../lib/channel.mjs'
+test('contractor clocks stay separate from prime time, are unique by invitation and expire independently',()=>{
+ const id='baycities-b92be129b5734054f64d'
+ const parent={id,stage:'Prime bid date',url:'https://example.org/prime',checkedAt:new Date(now).toISOString(),deadline:'2027-01-05T14:00:00-08:00'}
+ const q={id:'bcbay-test',joinTo:id,deadline:'2027-01-05T20:00:00.000Z',agency:'Trade desk',url:'https://example.org/1'}
+ const second={...q,agency:'Another desk',url:'https://example.org/2',deadline:'2027-01-05T18:00:00.000Z'}
+ mergeRequests([parent],[q,q,second])
+ const firms=boardTeams([parent],[],{}).firms
+ const row={signal:true,boards:[parent],bids:[],changes:[],firms}
+ const r=classify(row,now)
+ assert.deepEqual(r.events.map(e=>e.date),[second.deadline,q.deadline,parent.deadline])
+ assert.deepEqual(r.requests.map(f=>f.name),['Another desk','Trade desk'])
+ assert.equal(classify({...row,boards:[{...parent,stale:true}]},now).quotes.length,0)
+ assert.equal(classify({...row,boards:[{...parent,deadline:'2027-01-06T22:00:00Z'}]},now).quotes.length,0)
+ assert.equal(classify({...row,firms:firms.map(f=>({...f,asOf:'2027-01-05'}))},Date.parse('2027-01-05T19:00Z')).quotes.length,1)
+})
+test('the correct contractor and project identifiers are required, even with the same title',()=>{
+ const entry={_id:'6b1093ebab8e8425ec77091a',name:'CDOT 04-2Y3014 Hwy 123 Berkeley & Albany',number:'260250',location:{state:'CA',country:'US',city:'Berkeley'},datePublished:'2026-12-01T18:00Z',dateBidsDue:'2027-01-13T20:00Z'}
+ const get=p=>parseFeed('bcbay','BC.publicPage = '+JSON.stringify({company:{_id:'5430e7be5cdc2e0300dd8cb7'},projects:[{...entry,...p}]}),now)
+ assert.equal(get({}).length,1)
+ for(const fields of [{number:'1'},{name:'Cancelled'},{_id:'aaaaaaaaaaaaaaaaaaaaaaaa'},{dateBidsDue:'2026-12-01T19:00Z'}])assert.equal(get(fields).length,0)
+})
+test('trade ad requires the explicit quote instruction, identity and an active request',()=>{
+ const ad='A&B Construction requests Subcontractor Quotes DUBLIN / PLEASANTON ACCESS IMPROVEMENTS Bid/Contract # 57RR-112 Awarding Agency BART Bid Date 01/05/2027 at 14:00 Project Details Robert Rosas bids@a-bconstruction.net Submit prior to 10:00 AM on the Bid Date.'
+ assert.equal(parseFeed('abrail',ad,now)[0].deadline,'2027-01-05T10:00:00-08:00')
+ assert.throws(()=>parseFeed('abwater',ad,now))
+ for(const text of [ad+' Cancelled',ad.replace('prior to','by'),ad.replace('14:00','12:00')])assert.equal(parseFeed('abrail',text,now).length,0)
+})
+test('DVBE time requires the right project, does not replace an earlier bid and ends on time',()=>{
+ const text='Giant Construction, Inc. is seeking certified and qualified DVBE subcontractors for Miramonte High School Pool Repair Project - Phase 2 at 750 Moraga Way, Orinda BID DUE DATE: 01-05-2027 at 09:30 AM (510)972-8750'
+ const q=parseFeed('dvbe',text,now)[0]
+ assert.equal(q.deadline,'2027-01-05T09:30:00-08:00')
+ assert.ok(q.joinTo)
+ assert.equal(parseFeed('dvbe',text+' Withdrawn',now).length,0)
+ assert.equal(parseFeed('dvbe',text,Date.parse('2027-01-05T16:05:00Z'))[0].invitation,true)
+ assert.equal(parseFeed('dvbe',text,Date.parse(q.deadline)).length,0)
+})
+test('project contacts require full matching identity and honor communication restrictions',()=>{
+ const row={id:1,city:'Oakland',name:'Park',address:'1 Main St',source:'https://example.org',ref:'21'}
+ const data={1:{key:Object.values(row).slice(1),people:[{name:'One',role:'Designer',source:row.source,phone:'555-555-5555'}]}}
+ assert.equal(reviewedTeam(row,[],data).length,1)
+ for(const v of ['ref','city','name','address','source'])assert.equal(reviewedTeam({...row,[v]:'changed'},[],data).length,0)
+ assert.equal(reviewedTeam(row,[{restrictedContact:true}],data).length,0)
+ assert.equal(reviewedTeam({...row,stage:'Closed'},[],data).length,0)
+})

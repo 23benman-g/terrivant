@@ -431,8 +431,8 @@ function detail(r,jump=''){
  const contacts=r.contacts.filter(c=>!c.historic).sort((a,b)=>Number(!!keyPerson(b))-Number(!!keyPerson(a)))
  const historic=r.contacts.filter(c=>c.historic)
  const quotes=r.quotes
- const outreach=r.requests.map(f=>'<div class="line"><b>'+esc(f.name)+'</b><p>'+esc(f.quoteDeadline?(f.planRoom?'Plan room due ':'Submit before ')+when(f.quoteDeadline):'Ask for the trade cutoff')+'</p>'+
-  '<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+src(f.source,'Quote instructions')+src(f.portal,'Contractor plan room')+'</div>').join('')
+ const outreach=r.requests.map(f=>'<div class="line"><b>'+esc(f.name)+'</b><p>'+esc(f.quoteDeadline?(f.planRoom?'Plan room due ':f.solicitation?'DVBE bids due ':'Submit before ')+when(f.quoteDeadline):'Ask for the trade cutoff')+'</p>'+
+  '<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+src(f.source,'Quote instructions')+src(f.primeSource,'Prime deadline')+src(f.portal,'Contractor plan room')+'</div>').join('')
  const contractors=contacts.filter(c=>c.contractor)
  const filter=$('filter').value
  if(filter==='bluebook'||filter==='bluepeople'){
