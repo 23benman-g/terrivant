@@ -1829,12 +1829,15 @@
     "name": "LJ Interiors, Inc.",
     "role": "Trade contractor",
     "area": "Livermore",
-    "phone": "925-818-9708",
+    "phone": "925-456-2216",
     "email": "",
-    "url": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/#:~:text=LJ%20Interiors%2C%20Inc.",
-    "source": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/",
-    "notes": "Alameda County lists insulation and acoustics.",
-    "checked": "2026-12-20"
+    "url": "https://www.ljint.com/services/",
+    "source": "https://www.ljint.com/services/",
+    "notes": "Acoustical, decorative and suspended ceiling installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Acoustical ceilings"
+    ]
   },
   {
     "name": "Loza and Sons Inc",
@@ -2411,13 +2414,16 @@
   {
     "name": "The Door Guy Services, LLC",
     "role": "Trade contractor",
-    "area": "Oakland",
+    "area": "Bay Area (service area)",
     "phone": "510-422-9282",
-    "email": "",
-    "url": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/#:~:text=The%20Door%20Guy%20Services%2C%20LLC",
-    "source": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/",
-    "notes": "Alameda County lists door replacement and access control.",
-    "checked": "2026-12-20"
+    "email": "info@thedoorguyservices.com",
+    "url": "https://www.thedoorguyservices.com/",
+    "source": "https://www.thedoorguyservices.com/",
+    "notes": "Commercial door, hardware and access control installation and repairs.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Doors & hardware"
+    ]
   },
   {
     "name": "The Traffic Guys LLC",
@@ -2667,7 +2673,7 @@
     "email": "zaktilestone@gmail.com",
     "url": "https://www.zaktile.com/",
     "source": "https://www.zaktile.com/",
-    "notes": "Tile and stone installation; listed East Bay service area. Confirm commercial scope.",
+    "notes": "Commercial and residential tile installation; East Bay service area.",
     "checked": "2026-12-20",
     "trades": [
       "Tile"
@@ -2800,6 +2806,48 @@
     "checked": "2026-12-20",
     "trades": [
       "Millwork & finish carpentry"
+    ]
+  },
+  {
+    "name": "Arrow Acoustics",
+    "role": "Trade contractor",
+    "area": "Hayward",
+    "phone": "510-783-4900",
+    "email": "",
+    "url": "https://www.arrowacoustics.com/",
+    "source": "https://www.arrowacoustics.com/",
+    "notes": "Acoustical ceiling and specialty wall panel installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Acoustical ceilings"
+    ]
+  },
+  {
+    "name": "Tri Valley Doors",
+    "role": "Trade contractor",
+    "area": "Livermore",
+    "phone": "925-456-3667",
+    "email": "info@trivalleydoors.com",
+    "url": "https://trivalleydoors.com/",
+    "source": "https://trivalleydoors.com/",
+    "notes": "Architectural doors, frames and hardware for commercial projects.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Doors & hardware"
+    ]
+  },
+  {
+    "name": "DellaMaggiore Tile & Stone",
+    "role": "Trade contractor",
+    "area": "San Jose (Bay Area service)",
+    "phone": "408-286-3991",
+    "email": "",
+    "url": "https://www.dellamaggiore.com/en/bay-area-commercial-tile-stone",
+    "source": "https://www.dellamaggiore.com/en/bay-area-commercial-tile-stone",
+    "notes": "Commercial tile and stone installation across the Bay Area.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
     ]
   }
 ]

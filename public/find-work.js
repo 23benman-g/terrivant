@@ -377,7 +377,7 @@ async function init(){
   if(data.trades.includes(watch.trade))p.trade=watch.trade
  }
  const requestedTrade=url.searchParams.get('trade')
- if(requestedTrade&&data.trades.includes(requestedTrade)){p.trade=requestedTrade;p.exact=false}
+ if(requestedTrade&&data.trades.includes(requestedTrade)&&requestedTrade!==p.trade){p.trade=requestedTrade;p.exact=false}
  if(p.trade&&!data.trades.includes(p.trade))p.trade=''
  $('quick-trade').innerHTML=options([['','All trades'],...data.trades.map(a=>[a,a])],p.trade)
  $('today').textContent=fmt(new Date().toISOString(),{weekday:'short',day:'numeric',month:'short',year:'numeric'})
