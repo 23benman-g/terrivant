@@ -1,4 +1,6 @@
-import {trialLimit,trialWork,trialAlerts} from '../lib/trial.mjs'
+import {submissions,withSubmissions} from '../lib/submissions.mjs'
+import {notifyPriority} from '../lib/priority.mjs'
+import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
@@ -28,27 +30,28 @@ const getRaw=async req=>{
  for await(const chunk of req){if((size+=chunk.length)>1100000)throw RangeError();chunks.push(Buffer.from(chunk))}
  return Buffer.concat(chunks)
 }
-async function digest(){
+async function digest(urgent=false){
  const now=Date.now()
  const hour=new Intl.DateTimeFormat('en-US',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(now)
- if(!mailReady()||hour!=='07')return {configured:mailReady(),sent:0}
+ if(!mailReady()||!urgent&&hour!=='07')return {configured:mailReady(),sent:0}
  const accounts=[]
  for(const a of await prefs()){
-  if(!a.enabled||!a.email)continue
-  const {full,trial}=await entitlement({id:a.id})
-  if(full||trial)accounts.push({...a,trial,unsubscribe:stopLink(a.id)})
+  if(!(urgent?a.priority:a.enabled)||!a.email)continue
+  const {full,trial,picks}=await entitlement({id:a.id})
+  if(full||trial)accounts.push({...a,trial,picks,unsubscribe:stopLink(a.id)})
  }
  const mark=async(id,lastDay)=>{
   const key='alerts/'+id,r=await read(key)
   if(r.value&&!await write(key,{...r.value,lastDay},r.revision))throw Error('Conflict')
  }
- const doc=await reviewed(),watch=guardBoard(visible(await signals(),true,now),doc)
+ const doc=await reviewed(),watch=await withSubmissions(guardBoard(visible(await signals(),true,now),doc),read,now)
  const updates=reviewedAlerts(inventory(),doc,watch,now)
  const rows=build(inventory(),doc,watch,true,now).rows
+ if(urgent)return notifyPriority({accounts,rows,now,read,write,deliver})
  const allowedQuotes=new Set(rows.flatMap(r=>classify(r,now).quotes.map(q=>q.url)))
  const current=watch.records.filter(m=>!m.disputed&&!m.disposition&&(!m.invitation||allowedQuotes.has(m.url)))
- const records=[...current,...updates],limited=trialAlerts(rows,records)
- for(const a of accounts)if(a.trial)a.trialRecords=limited
+ const records=[...current,...updates]
+ for(const a of accounts)if(a.trial)a.trialRecords=trialAlerts(rows,records,a.picks)
  return deliver({accounts,now,records,mark})
 }
 export default async function handler(req,res){
@@ -69,7 +72,7 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,guardBoard(visible(obj.value||initial(),true),f)),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:sourceCount,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,await withSubmissions(guardBoard(visible(obj.value||initial(),true),f),read)),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:sourceCount,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
   if(['preview','signals','work'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
@@ -82,21 +85,21 @@ export default async function handler(req,res){
   }
   if(action==='work'&&get){
    const snap=inventory()
-   const [doc,rawWatch,{full,trial},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
-   const watch=guardBoard(visible(rawWatch,true),doc)
+   const [doc,rawWatch,{full,trial,picks},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
+   const watch=await withSubmissions(guardBoard(visible(rawWatch,true),doc),read)
    const catalog=build(snap,doc,watch,true)
-   const data=full?catalog:trial?trialWork(catalog):build(snap,doc,watch,false)
+   const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
    if(!full)data.regional=tradeCoverage(catalog.rows)
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
-    manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
+    submissionsUnavailable:!!watch.submissionsUnavailable,manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
   }
   if(action==='preview'&&get){
    let feed,scope={}
    try{[feed,scope]=await Promise.all([reviewed(),entitlement(user)])}catch{feed=inventory().feed}
    const {full=false,trial=false}=scope
-   const data=preview(feed,full,trial)
+   const data=preview(feed,full,trial,scope.picks)
    if(user){
     const existing=(await read((full?'workspace/':'finder/')+user.id)).value
     const list=full?existing?.profile?.eastBay?.saved:existing?.settings?.saved
@@ -129,13 +132,13 @@ export default async function handler(req,res){
    res.setHeader('Set-Cookie',[cookie('state','',0),token({id:'owner',owner:true})])
    return redirect('/find-work')
   }
-  if(['monitor','daily','trial-reminders'].includes(action)){
+  if(['monitor','daily','priority','trial-reminders'].includes(action)){
    if(!get||!process.env.CRON_SECRET||!equal(req.headers.authorization,'Bearer '+process.env.CRON_SECRET))return err(401,'Scheduler only.')
    if(action==='trial-reminders'){
     const result=await trialReminders()
     return send(result.failed?503:200,result)
    }
-   if(action==='daily')return send(200,await digest())
+   if(action==='daily'||action==='priority'){const stats=await digest(action==='priority');return send(stats.failed?503:200,stats)}
    const snap=await refresh(req.headers['user-agent']==='vercel-cron/1.0'?'scheduler':'manual'),ok=snap.sources.filter(s=>s.ok).length
    return send(ok?200:503,{at:snap.at,healthy:ok,total:snap.sources.length,count:snap.records.length})
   }
@@ -155,10 +158,10 @@ export default async function handler(req,res){
    const id=stopId(url)
    if(!id)return err(400,'Check the unsubscribe link.')
    const page=message=>send(200,'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Terrivant alerts</title><link rel="stylesheet" href="/pages.css"><main><h1>Terrivant alerts</h1>'+message+'</main></html>','text/html; charset=utf-8')
-   if(get)return page('<form method="post"><button>Unsubscribe from daily emails</button></form>')
+   if(get)return page('<form method="post"><button>Unsubscribe from project emails</button></form>')
    const key='alerts/'+id,prev=await read(key)
-   if(prev.value&&!await write(key,{...prev.value,enabled:false},prev.revision))return err(409,'Please retry.')
-   return page('<p>Daily emails are off.</p><a href="/account">Manage account</a>')
+   if(prev.value&&!await write(key,{...prev.value,enabled:false,priority:false},prev.revision))return err(409,'Please retry.')
+   return page('<p>Daily and priority emails are off.</p><a href="/account">Manage account</a>')
   }
   if(action==='sandbox-events'&&post){
    const receipt=testReceipt(await getRaw(req),req.headers['stripe-signature'])
@@ -172,6 +175,14 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(action==='submissions'&&(get||post)){
+   if(raw?.length>7000||!body||typeof body!=='object')return err(422,'Invalid submission.')
+   return await submissions({user,get,body,read,write,send,err,auth:()=>equal(body.owner,mac('finder/'+user.id)),
+    options:async()=>{
+     const snap=inventory(),list=build(snap,await reviewed(),{sources:[],records:[]},false)
+     return {cities:list.cities,trades:list.trades}
+    }})
+  }
   if(action==='invitations'&&(get||post)){
    if(raw?.length>12000)return err(413,'Invitation too long.')
    if(!body||typeof body!=='object')return err(422,'Invalid invitation.')
@@ -206,7 +217,13 @@ export default async function handler(req,res){
   }
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
   if(action==='trial'&&post){
+   if(!short(body?.trade??'')||!short(body?.city??''))return err(422,'Check your area and trade.')
    return await beginTrial({user,body,read,write,db,send,err,auth:()=>equal(body?.owner,mac('finder/'+user.id)),
+     choose:async({trade,city})=>{
+      const doc=await reviewed()
+      const work=build(inventory(),doc,await withSubmissions(guardBoard(visible(await signals(),true),doc),read),true)
+      return selectTrial(work.rows,trade,city)
+     },
      claim:()=>canClaim(req,user,true),
      onStarted:trial=>{
       res.setHeader('Set-Cookie',trialCookie(trial.start))
@@ -222,7 +239,7 @@ export default async function handler(req,res){
    const candidate=!!user?.email&&!rights.paid&&!rights.trialUsed&&!row?.subscription_id
    const trialBlocked=candidate&&!await canClaim(req,user)
    if(user?.email&&rights.trialEnds&&!recentTrial(req))res.setHeader('Set-Cookie',trialCookie(trial.value.start))
-   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email?mac('finder/'+user.id):undefined,trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email||user?.owner?mac('finder/'+user.id):undefined,trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,priority:!!profile.priority,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   const scope=await entitlement(user)
@@ -230,16 +247,17 @@ export default async function handler(req,res){
   if(!scope.full&&!(scope.trial&&action==='alerts'&&post))return err(user?403:401,'Professional access required.')
   if(action==='alerts'&&post){
    if(!equal(body?.owner,mac('finder/'+user.id)))return err(403,'Reload your account before editing alerts.')
-   if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
+   if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||((body.enabled||body.priority===true)&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
    const key='alerts/'+user.id,prev=await read(key)
-   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,lastDay:prev.value?.lastDay}
+   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,priority:body.priority===true,
+    since:prev.value?.priority&&prev.value.city===body.city&&prev.value.trade===body.trade?prev.value.since:Date.now(),lastDay:prev.value?.lastDay}
    return await write(key,next,prev.revision)?send(200,{ok:true}):err(409,'Reload to save your changes.')
   }
   if(['requests','pursuit'].includes(action)&&(get||post)){
    const available=async id=>{
     const snap=inventory(),doc=await reviewed()
     if(/^\d+$/.test(id))return projects(snap,doc).find(p=>p.id===Number(id))
-    const watch=guardBoard(visible(await signals(),true),doc)
+    const watch=await withSubmissions(guardBoard(visible(await signals(),true),doc),read)
     const row=watch.records.find(r=>r.id===id)
     if(row&&boardLinks(snap,projects(snap,doc),watch)[id]==null)return {name:row.title}
    }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Submit an invitation · Terrivant</title>
+<meta name="description" content="Submit an East Bay trade package for review by Terrivant.">
+<link rel="icon" href="/assets/app-icon.svg?v=coastal1">
+<link rel="preload" href="/assets/coastal-light.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/atlas.css">
+<link rel="stylesheet" href="/directory.css">
+<link rel="stylesheet" href="/find-work.css">
+<script type="module" src="/submit.js"></script>
+<link rel="stylesheet" href="/navigate.css">
+<script defer src="/navigate.js"></script>
+<link rel="canonical" href="https://terrivant.com/submit">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Terrivant">
+<meta property="og:title" content="Submit an invitation · Terrivant">
+<meta property="og:description" content="Submit an East Bay trade package for review by Terrivant.">
+<meta property="og:url" content="https://terrivant.com/submit">
+<meta property="og:image" content="https://terrivant.com/assets/orinda.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/submit.css">
+</head>
+<body>
+<header><div class="mast">
+<a class="brand" href="/" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal1" width="174" height="30"></a>
+<nav class="simple-nav" aria-label="Main navigation">
+ <a class="home-nav" href="/find-work?view=brief">Today</a>
+ <a href="/find-work?view=all">Find Work</a>
+ <a id="map-link" href="/map">Map</a>
+ <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="dir-nav" href="/directory">Directory</a>
+ <details><summary>More</summary><div class="menu-list">
+ <a href="/submit">Submit a bid invitation</a>
+ <a class="divider" href="/account">Account &amp; alerts</a>
+ <a class="mobile-nav" href="/find-work?view=brief">Today</a>
+ <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
+ <a class="mobile-nav" href="/directory">Directory</a>
+ <a href="/find-work?view=all&amp;filter=quotes">Trade deadlines</a>
+ <a href="/find-work?view=changes">Recent changes</a>
+ <a href="/find-work?view=reports">Calendar &amp; reports</a>
+ <a href="/find-work?view=firms">Company history</a>
+ <a href="/team">Team board</a>
+ <a href="/signals">Bid watch</a>
+ <a href="/app">Member explorer</a>
+ <a href="/">About Terrivant</a>
+ </div></details>
+</nav>
+</div></header>
+<main class="submission">
+ <div class="kicker">For general contractors</div>
+ <h1>Invite subcontractors to bid</h1>
+ <p>Share one East Bay package per invitation. Terrivant checks the published notice, trade scope and quote cutoff before listing it. There’s no charge to submit.</p>
+ <p id="notice" role="status">Checking your account…</p>
+ <a id="signin" class="solid" href="/account" hidden>Sign in with your work email</a>
+ <form id="send" hidden>
+  <label>Company<input name="company" required maxlength="100" autocomplete="organization"></label>
+  <label>Project and package<input name="title" required minlength="4" maxlength="130" placeholder="Project name and package number"></label>
+  <label>East Bay community<select required name="city"></select></label>
+  <label>Trade<select required name="trade"></select></label>
+  <label class="wide">Scope and requirements<textarea required rows="3" name="scope" minlength="15" maxlength="650" placeholder="Include the work requested, eligibility, mandatory walks and how to submit."></textarea></label>
+  <label>Quotes due, Pacific time<input type="datetime-local" name="due" required><small>Use the subcontractor deadline.</small></label>
+  <label>Public invitation URL<input name="url" required type="url" maxlength="500" placeholder="https://" pattern="https://.*"><small>Use a public link without a password or private token.</small></label>
+  <label>Estimating contact<input name="person" required maxlength="90"></label>
+  <label>Business email for quotes<input name="email" required type="email" maxlength="140"></label>
+  <label class="wide consent"><input name="confirm" type="checkbox" required>I’m authorized to share this invitation and publish the business contact above. I checked the deadline against the latest addendum.</label>
+  <div class="wide"><button class="solid">Submit for review</button></div>
+ </form>
+ <section id="history" hidden><h2></h2><div id="items"></div></section>
+</main></body></html>

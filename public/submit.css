@@ -1,0 +1,12 @@
+main.submission{max-width:960px;margin:clamp(28px,5vw,66px) auto;padding:0 clamp(16px,4vw,48px)}
+.submission h1{font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.035em;margin:12px 0 18px}
+.submission p{line-height:1.55;max-width:68ch;margin:10px 0;overflow-wrap:anywhere}
+.submission #notice{color:#205c60;margin-bottom:22px}
+.submission form{border-block:1px solid var(--rule);padding:24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 24px}
+.submission label{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;font-weight:550}
+.submission :is(input:not([type=checkbox]),textarea,select){color:var(--carbon);padding:10px 12px;border:1px solid #9aaeb0;border-radius:3px;width:100%;min-width:0;font:400 16px/1.4 var(--sans);background:white;appearance:auto;cursor:text}
+.submission select{cursor:pointer}.submission small{font-weight:400}.submission .wide{grid-column:1/-1}
+.submission .consent{display:flex;align-items:flex-start;gap:12px;font-weight:400}.consent input{width:19px;height:19px;flex:none;accent-color:var(--navy)}
+.submission section{margin-top:32px}.submission article{padding:22px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.submission article a{color:var(--navy)}.submission .btns{justify-content:flex-start;margin:14px 0 0}
+@media(max-width:650px){.submission form{grid-template-columns:minmax(0,1fr)}}

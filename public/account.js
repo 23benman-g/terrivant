@@ -70,6 +70,7 @@ async function init(){
  if(a.trialUsed&&!a.paid&&!a.trialEnds)$('access').textContent='Your trial has ended. You can still browse the two free projects.'+(a.billing?'':' Paid signups aren’t open yet.')
  $('trial').hidden=!trial
  $('trial-notice').hidden=!trial
+ $('trial-match').hidden=!trial
  if(trial)$('access').textContent=selection+' for seven days. No card or automatic renewal. One trial per mailbox and one per browser every 30 days.'
  if(a.trialEnds)$('access').textContent=selection+'. Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':' Paid signups aren’t open yet.')
  if(a.passkey&&a.mail)$('access').textContent='To try Professional, sign out and use your work email.'
@@ -88,6 +89,8 @@ async function init(){
  $('portal').hidden=!(a.customer&&a.billing)
  canEmail=Boolean(a.member&&a.mail&&a.email)
  $('consent').hidden=!canEmail
+ $('fast-consent').hidden=!canEmail
+ $('priority').checked=!!a.alerts?.priority
  $('enabled').checked=!!a.alerts?.enabled
  $('delivery').textContent=a.trialEnds&&canEmail?'During your trial, alerts cover only your selected trial projects. You can unsubscribe at any time.':canEmail?'Unsubscribe at any time. Your address is used only for alerts you request and account messages.':!a.mail?'Email delivery is unavailable. Your saved filter will still work here.':'Daily email is available to Professional members with a verified email address.'
  $('save').textContent=canEmail?'Save alert preferences':'Save on this device'
@@ -102,6 +105,11 @@ async function init(){
   for(const label of [...values].sort())$(k).add(new Option(label,label))
   $(k).value=saved?.[k]||''
   $(k).onchange=preview
+  if(trial){
+   const pick=$('pick-'+k)
+   for(const label of [...values].sort())pick.add(new Option(label,label))
+   pick.value=$(k).value
+  }
  }
  function preview(){
   watch()
@@ -119,15 +127,15 @@ async function init(){
 $('filters').onsubmit=e=>{
  e.preventDefault()
  busy($('save'),async()=>{
-  if(canEmail)await call('alerts',{owner:accountToken,...filters(),enabled:$('enabled').checked})
+  if(canEmail)await call('alerts',{owner:accountToken,...filters(),enabled:$('enabled').checked,priority:$('priority').checked})
   try{localStorage.setItem(key,JSON.stringify(filters()))}catch{if(!canEmail)throw Error('Storage is unavailable. Use View bid watch to open the filter.')}
-  msg(canEmail?$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Select See matching projects to review your list.')
+  msg(canEmail?$('priority').checked?($('enabled').checked?'Daily and priority alerts are on.':'Priority alerts are on. Daily alerts are off.'):$('enabled').checked?'Daily email alerts are on.':'Filters saved. Email alerts are off.':'Saved on this device. Select See matching projects to review your list.')
  })
 }
 $('login').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await call('login',{email:$('email').value});msg('Check your inbox for a one-time link. It expires in ten minutes.')})}
 $('logout').onclick=()=>busy($('logout'),async()=>{await call('logout',{});location.replace('/account')})
 $('trial').onclick=()=>busy($('trial'),async()=>{
-  await call('trial',{confirm:true,owner:accountToken,reminder:$('reminder').checked})
+  await call('trial',{confirm:true,city:$('pick-city').value,trade:$('pick-trade').value,owner:accountToken,reminder:$('reminder').checked})
   location.replace('/account')
 })
 for(const k of ['checkout','portal'])$(k).onclick=()=>busy($(k),async()=>{const {url}=await call(k,k==='checkout'?{plan:$('interval').value}:{});location.assign(url)})

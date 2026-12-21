@@ -29,6 +29,7 @@
  <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
  <a class="dir-nav" href="/directory">Directory</a>
  <details><summary>More</summary><div class="menu-list">
+ <a href="/submit">Submit a bid invitation</a>
  <a class="divider" href="/account">Account &amp; alerts</a>
  <a class="mobile-nav" href="/find-work?view=brief">Today</a>
  <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
@@ -82,6 +83,7 @@
             <label>Trade<select id="trade"><option value="">All trades</option></select></label>
           </div>
           <label id="consent" hidden><input type="checkbox" id="enabled">Email me matching project and bid updates in the 7 a.m. Pacific hour when matches are available.</label>
+          <label id="fast-consent" hidden><input type="checkbox" id="priority">Also send priority updates for new trade requests, deadlines within 48 hours, date changes and saved work. Sent after source checks, which normally run every 30 minutes.</label>
           <button type="submit" id="save">Save on this device</button>
           <a id="watch" href="/signals">View bid watch</a>
         </form>
@@ -100,6 +102,12 @@
       </ul>
       <p id="annual">Annual plan · $990 per year when available</p>
       <p id="access" role="status"></p>
+      <div id="trial-match" hidden>
+        <h3>Choose your trial projects</h3>
+        <p>Keep the two free examples and get up to eight more projects matched by trade and area. When matches run short, we include other East Bay work. Your selection stays fixed for seven days.</p>
+        <div class="fields"><label>Trade<select id="pick-trade"><option value="">All trades</option></select></label>
+        <label>Area<select id="pick-city"><option value="">East Bay</option></select></label></div>
+      </div>
       <label id="trial-notice" hidden><input type="checkbox" id="reminder" checked>Remind me by email one day before my trial ends.</label>
       <button type="button" id="trial" hidden>Start my 7-day trial</button>
       <label id="term" hidden>Billing interval<select id="interval"><option value="month">$99 monthly</option><option value="year">$990 annually</option></select></label>

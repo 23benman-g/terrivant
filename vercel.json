@@ -21,6 +21,7 @@
     ]}
   ],
   "crons": [
+    {"path":"/api/priority","schedule":"13,43 * * * *"},
     {"path":"/api/monitor","schedule":"7,37 * * * *"},
     {"path":"/api/trial-reminders","schedule":"*/15 * * * *"},
     {"path":"/api/daily","schedule":"12,42 13-15 * * *"}

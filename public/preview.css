@@ -407,3 +407,15 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 .locked{padding:16px;border-radius:0;text-decoration:none}
 .details .wide+.wide{margin-top:12px}
 @media(max-width:380px){#fast-layers button{font-size:12.5px}}
+.geo #measure{grid-column:1/-1;width:100%;height:37px}
+.geoTools,.territory{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;font:500 14px var(--sans);margin:7px 0}
+.territory :is(input,select){font:400 15px var(--sans);padding:7px 8px;min-width:80px;width:110px;max-width:100%;flex:1;border:1px solid #a6b8b7;border-radius:2px;color:#264949;background:#fff}
+.territory button{min-height:38px;color:#185e64}.territory button:disabled{opacity:.42}
+#geoHint{font-size:13px;color:#19565a}#geoHelp a{color:#19565a;text-decoration:underline}
+#liveMap.drawing{cursor:crosshair}
+#liveMap .site-pin{display:grid;place-items:center;color:#007474;filter:drop-shadow(0 1px 2px #0003)}
+#liveMap .site-pin.approx{color:#995617}
+#locations button span{text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}
+#locations button small{display:block;font-size:12px;color:#526565;margin-top:3px}
+#locations button b{white-space:nowrap}
+@media(max-width:410px){.geoTools,.territory{column-gap:10px;font-size:13px}.geo #radius :is(input,select){font-size:16px}.geo #radius .primary{padding-inline:9px}}

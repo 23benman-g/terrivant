@@ -114,7 +114,7 @@ function projectLink(id,city){
  return '/find-work?'+new URLSearchParams({view:'all',from:'map',city,trade:layer==='trade'?selectedTrade:'',exact:exactTrade?'1':'0',project:id})
 }
 function townFiles(area,list=filesIn(area)){
- return list.map(r=>'<a class="town-file" href="'+esc(projectLink(r.id,area.city))+'"><span><strong>'+esc(r.name)+'</strong><small>'+esc([r.stage,r.type,r.address].filter(Boolean).join(' · '))+'</small></span>'+ic('ChevronRight',18)+'</a>').join('')
+ return list.map(r=>'<a class="town-file" href="'+esc(projectLink(r.id,area.city))+'"><span><strong>'+esc(r.name)+'</strong><small>'+esc([r.stage,r.type,r.address,r.site?(r.site.kind===2?'Parcel estimate':'Address match'):'Town only'].filter(Boolean).join(' · '))+'</small></span>'+ic('ChevronRight',18)+'</a>').join('')
 }
 function stageSummary(area){
  if(!area||layer!=='all'||!area.stages||!lockedIn(area))return ''
@@ -141,19 +141,29 @@ function clearMap(){if(liveMap){liveMap.remove();liveMap=null}}
 dialog.addEventListener('close',clearMap)
 function geography(){
  clearMap()
- const controls='<form id="radius"><input type="search" list="nearby" placeholder="City or ZIP" aria-label="Center city or ZIP" maxlength="50"><datalist id="nearby">'+Object.keys(areaPoints).map(c=>'<option value="'+esc(c)+'"></option>').join('')+'</datalist><select aria-label="Radius"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select><button class="primary">Search</button></form>'
- modal('Explore the East Bay',controls+'<div class="geoTools"><button id="roads" aria-pressed="true">Street</button><button id="photo" aria-pressed="false">Aerial</button><button id="geoLayers">Filters</button></div><p id="geoMsg" role="status"></p><div id="liveMap"></div><small id="geoHelp">Approximate straight-line miles between Census areas. Pins represent communities. Hayward Acres uses its ZIP area.</small><div id="locations"></div><div id="miniProject"></div>','geo')
+ const controls='<form id="radius"><input type="search" list="nearby" placeholder="City or ZIP" aria-label="Center city or ZIP" maxlength="50"><datalist id="nearby">'+Object.keys(areaPoints).map(c=>'<option value="'+esc(c)+'"></option>').join('')+'</datalist><select id="distance" aria-label="Radius"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select><button class="primary">Search</button><select id="measure" aria-label="Distance type"><option value="air">Straight-line miles</option><option value="drive">Driving miles between towns</option></select></form>'
+ modal('Explore the East Bay',controls+'<div class="geoTools"><button id="roads" aria-pressed="true">Street</button><button id="photo" aria-pressed="false">Aerial</button><button id="geoLayers">Filters</button><button id="sitePins" aria-pressed="false">Project pins</button></div><div class="territory"><button id="startDraw">Draw area</button><button id="undoArea" hidden>Undo</button><button id="clearArea" hidden>Clear area</button><select id="savedAreas" aria-label="Saved searches"></select><button id="deleteArea" disabled>Delete</button></div><div id="geoHint" role="status"></div><p id="geoMsg" role="status"></p><div id="liveMap"></div><small id="geoHelp">Approximate straight-line miles between Census areas. Pins represent communities. Hayward Acres uses its ZIP area.</small><div class="territory"><input id="areaName" aria-label="Name geographic search" maxlength="44" placeholder="Name this search"><button id="saveArea">Save on device</button></div><div id="locations"></div><div id="miniProject"></div>','geo')
  const input=$('#radius input')
  if(pointAt(query()))input.value=$('#find').value
- let center,rad,areas=[],circle
+ let center,rad,areas=[],circle,territory,sites=false,modeDrive=false
+ const baseRows=()=>data.regions.filter(r=>totalIn(r)&&areaPoints[r.city])
+ const pins=()=>baseRows().flatMap(r=>(data.full?filesIn(r):data.examples.filter(f=>f.city===r.city&&inLayer(f))).filter(f=>f.site).map(f=>({city:r.city,pos:f.site.pos,file:f})))
+ const countOf=r=>r.file?1:totalIn(r)
+ const pinText=r=>r.file.site.kind===2?'Parcel estimate':'Address match'
+ const heading=r=>r.file?r.file.name:r.city
+ const nameOf=r=>r.file?'<span>'+esc(r.file.name)+'<small>'+esc(r.city)+' · '+pinText(r)+'</small></span>':esc(r.city)
+ const attribution='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'
+ const sources=['https://www.arcgis.com/home/item.html?id=4610acbf49364583986d45ee4106cc3f','https://gis.cityofconcord.org/gsrv1/rest/services/BaseMap/MapServer/22','https://gis.cccounty.us/arcgis/rest/services/CCMAP/Assessment_Parcels_ArcPro/MapServer/0']
  const drawLocations=()=>{
-  const count=areas.reduce((n,r)=>n+totalIn(r),0)
-  $('#geoMsg').textContent=layers[layer][0]+' · '+count+' projects in '+areas.length+' areas'
-  $('#locations').innerHTML=areas.map((r,i)=>'<button type="button" data-region="'+i+'">'+esc(r.city)+(center?' · '+r.miles.toFixed(1)+' mi':'')+'<b>'+totalIn(r)+' →</b></button>').join('')
+  const count=areas.reduce((n,r)=>n+countOf(r),0)
+  $('#geoMsg').textContent=layers[layer][0]+' · '+count+(sites?' mapped project'+(count===1?'':'s'):' projects in '+areas.length+' areas')
+  $('#geoHelp').innerHTML=(sites?'Teal pins match an address. Ochre pins estimate a position within the parcel. Unmatched and locked files stay off this layer. ':'Numbers represent communities. ')+(modeDrive?'OSRM road distances between community centers, December 2026. '+attribution:'Straight-line miles from the city or ZIP center.')
+  $('#locations').innerHTML=areas.map((r,i)=>'<button type="button" data-region="'+i+'">'+nameOf(r)+(center?' · '+r.miles.toFixed(1)+' mi':'')+'<b>'+(sites?'':totalIn(r))+' →</b></button>').join('')||'<p>No '+(sites?'mapped sites in your accessible files. Switch off Project pins to see community totals.':'locations in this search.')+'</p>'
  }
  let mapView,markers
  const drawMarkers=()=>{
   markers.clearLayers()
+  if(territory?.drawing())return
   const clusters=[]
   for(const a of areas){
    const xy=mapView.latLngToLayerPoint(a.pos)
@@ -162,9 +172,9 @@ function geography(){
    else clusters.push({point:xy,rows:[a]})
   }
   for(const group of clusters){
-   const rows=group.rows,many=rows.length>1,sum=rows.reduce((n,r)=>n+totalIn(r),0)
-   const name=rows.map(r=>r.city).join(', '),label=name+' · '+sum+' projects'
-   const icon=L.divIcon({className:many?'geoPin grouped':'geoPin',html:String(sum),iconSize:[34,34]})
+   const rows=group.rows,many=rows.length>1,sum=rows.reduce((n,r)=>n+countOf(r),0)
+   const name=rows.map(heading).join(', '),label=name+' · '+sum+' projects'
+   const icon=L.divIcon({className:many?'geoPin grouped':sites?'site-pin '+(rows[0].file.site.kind===2?'approx':'exact'):'geoPin',html:sites&&!many?ic('pin',27):String(sum),iconSize:[34,34]})
    const marker=L.marker(rows[0].pos,{icon,title:label,alt:label}).addTo(markers)
    marker.on('click',()=>{
     if(many&&mapView.getZoom()<16)mapView.fitBounds(rows.map(r=>r.pos),{maxZoom:mapView.getZoom()+3,padding:[35,35],animate:false})
@@ -174,6 +184,7 @@ function geography(){
  }
  const showArea=rows=>{
   $('#miniProject').innerHTML='<button id="backAreas">← All results</button>'+rows.map(r=>{
+   if(r.file)return '<h3>'+esc(r.city)+' · '+pinText(r)+'</h3>'+townFiles(r,[r.file])+link(sources[r.file.site.kind],'Location source')
    const first='<h3>'+esc(r.city)+' · '+totalIn(r)+'</h3>'
    if(data.full)return first+townFiles(r)+'<a href="'+esc(workUrl(r.city))+'">Show matching work →</a>'
    return first+data.examples.filter(e=>e.city===r.city&&inLayer(e)).map(e=>button('show:'+data.examples.indexOf(e),esc(e.name),'mini-open')).join('')+
@@ -184,28 +195,40 @@ function geography(){
   $('#backAreas').focus({preventScroll:true});$('#miniProject').scrollIntoView({block:'nearest'})
  }
  $('#locations').onclick=e=>{const b=e.target.closest('button[data-region]');if(b){const r=areas[+b.dataset.region];mapView?.setView(r.pos,13);showArea([r])}}
- const update=()=>{
+ const update=(refit=true)=>{
   const q=input.value.trim()
-  center=pointAt(q);rad=Number($('#radius select').value)
+  modeDrive=$('#measure').value==='drive'
+  if(modeDrive&&q&&!Number.isFinite(driveDistance(q,q))){$('#geoMsg').textContent='Enter a community name for driving miles. ZIP searches use straight-line miles.';return}
+  center=pointAt(q);rad=Number($('#distance').value)
   if(q&&!center){$('#geoMsg').textContent='Choose an East Bay city or ZIP from this area.';return}
   $('#miniProject').innerHTML='';$('#locations').hidden=false
-  areas=data.regions.filter(r=>totalIn(r)&&areaPoints[r.city]).map(r=>({...r,pos:areaPoints[r.city],miles:center?distanceMiles(center,areaPoints[r.city]):0})).filter(r=>r.miles<=rad).sort((a,b)=>a.miles-b.miles||a.city.localeCompare(b.city))
+  const targets=sites?pins():baseRows().map(r=>({...r,pos:areaPoints[r.city]}))
+  areas=targets.filter(r=>territory.includes(r.pos)).map(r=>({...r,miles:!center?0:modeDrive?driveDistance(q,r.city):distanceMiles(center,r.pos)})).filter(r=>r.miles<=rad).sort((a,b)=>a.miles-b.miles||a.city.localeCompare(b.city))
   drawLocations()
   if(!mapView)return
-  if(circle)circle.remove()
-  if(center){
+  if(circle&&refit){circle.remove();circle=undefined}
+  if(!refit){drawMarkers();return}
+  if(center&&modeDrive){
+   mapView.fitBounds([center,...areas.map(r=>r.pos)],{padding:[29,29],maxZoom:13,animate:false})
+  }else if(center){
    circle=L.circle(center,{radius:rad*1609.344,color:'#178d90',weight:2,fillOpacity:.08}).addTo(mapView)
    mapView.fitBounds(L.latLng(center).toBounds(2*rad*1609.344),{animate:false})
   }else mapView.fitBounds([[37.46,-122.40],[38.09,-121.59]],{padding:[6,6]})
   drawMarkers()
  }
  $('#radius').onsubmit=e=>{e.preventDefault();update()}
- $('#radius select').onchange=update
+ $('#distance').onchange=()=>update()
+ $('#measure').onchange=()=>update()
+ $('#sitePins').onclick=()=>{
+  sites=!sites;$('#sitePins').setAttribute('aria-pressed',String(sites))
+  update(false)
+ }
  $('#geoLayers').onclick=()=>{clearMap();layerMenu()}
- if(!window.L){$('#liveMap').hidden=true;$('#roads').disabled=$('#photo').disabled=true;update();return}
+ if(!window.L){territory=mapTerritory(null,update);$('#liveMap').hidden=true;$('#roads').disabled=$('#photo').disabled=true;update();return}
  liveMap=mapView=L.map('liveMap',{minZoom:8,maxZoom:17,scrollWheelZoom:false,attributionControl:true})
  mapView.attributionControl.setPrefix(false)
  markers=L.layerGroup().addTo(mapView)
+ territory=mapTerritory(mapView,update)
  mapView.on('zoomend',drawMarkers)
  let base
  const background=aerial=>{
