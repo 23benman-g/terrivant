@@ -12,6 +12,21 @@ export function stateOf(b,now){
  if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification'
  return b.kind==='restricted'||Date.parse(b.walk)<=now?'restricted':'open'
 }
+// A GC's quote request must still agree with the current parent schedule.
+// Matching times are valid only when the GC explicitly requested trade prices.
+const zoned=v=>/T.*(?:Z|[+-]\d\d:\d\d)$/.test(v||'')&&Number.isFinite(Date.parse(v))
+function requests(r,now){
+ if(r.dateWarning||r.boards.length&&r.boards.every(m=>m.stale))return []
+ const live=r.bids.filter(b=>['open','restricted'].includes(b.status)).map(b=>b.due)
+ if(r.bids.length&&!live.length&&r.bids.some(b=>b.status!=='notice'))return []
+ const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
+ return r.firms.filter(f=>{
+  if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
+  const prime=Date.parse(f.primeDeadline)
+  if(!zoned(f.primeDeadline)||!targets.includes(prime)||prime<=now)return false
+  return !f.quoteDeadline||zoned(f.quoteDeadline)&&Date.parse(f.quoteDeadline)>now&&Date.parse(f.quoteDeadline)<=prime
+ })
+}
 export function events(r,now){
  const list=[]
  for(const b of r.bids.filter(b=>['open','restricted','qualification'].includes(b.status))){
@@ -19,12 +34,12 @@ export function events(r,now){
    if(Date.parse(b[k])>now)list.push({label,date:b[k],url:b.source})
   }
  }
- for(const f of r.firms)if(Date.parse(f.quoteDeadline)>now)list.push({label:'Quote to '+f.name,date:f.quoteDeadline,url:f.source})
+ for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
   if(m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   list.push({label:m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.url})
  }
- return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
+ return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
 export function classify(r,now=Date.now()){
  // Never turn a conflicting bulletin or a secondary-only time into a calendar reminder.
@@ -38,7 +53,11 @@ export function classify(r,now=Date.now()){
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':r.signal?r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
- return {...r,status,early,bids:statuses,dateWarning,events:dateWarning?[]:events({...r,bids:statuses},now)}
+ const item={...r,status,early,bids:statuses,dateWarning}
+ item.requests=requests(item,now)
+ item.events=dateWarning?[]:events(item,now)
+ item.quotes=item.events.filter(e=>e.quote)
+ return item
 }
 export const cityMatch=(r,city)=>!city||r.city.split(/\s*[/,;|]\s*/).includes(city)
 export function rank(r,p={},now=Date.now()){
@@ -55,14 +74,16 @@ export function rank(r,p={},now=Date.now()){
  else add('All trades selected',15)
  if(city)add(p.city?'In your area':'East Bay',p.city?15:10)
  if(sector)add(p.sector?'Project type match':'Any project type',p.sector?10:5)
- add(active?'Open bid':prime?'Prime schedule':restricted?'Eligibility to check':r.early?'Early stage':'Project lead',active?20:prime?17:restricted?10:r.early?12:terminal?0:5)
+ add(r.quotes?.length?'Trade cutoff':active?'Open bid':prime?'Prime schedule':restricted?'Eligibility to check':r.early?'Early stage':'Project lead',r.quotes?.length||active?20:prime?17:restricted?10:r.early?12:terminal?0:5)
  if(contact)add('Published contact',10)
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
  const nextStep=r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+  next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':
+  r.requests?.length?'Ask '+r.requests[0].name+' when trade prices must arrive.':
   prime?'Ask the prime for trade plans and an earlier quote cutoff.':
   restricted?'Check prequalification and attendance rules first.':
   active?'Read addenda and confirm the quote cutoff with each prime.':

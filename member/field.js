@@ -45,7 +45,7 @@ function intro(j,which){
 }
 function contactTab(j){
  const first=preferred(j),people=teamFor(j).slice().sort((a,b)=>Number(b===first)-Number(a===first)),d=deskFor(j);
- return tenderContacts(j)+organizationPanel(j)+'<h3>Project contacts</h3>'+(people.length?'<p class="muted">Published contacts may have changed. Check who handles bids before sending an introduction.</p>'+people.map(p=>contactBlock(p,j,'person',fieldData.people.indexOf(p))).join(''):'<p class="muted">No project team is listed yet. Ask the planning office for the applicant or public case file.</p>')+
+ return '<a class="btn primary" href="/find-work?project='+j.id+'">Trade deadlines, bidders and project team →</a>'+tenderContacts(j)+organizationPanel(j)+'<h3>Project contacts</h3>'+(people.length?'<p class="muted">Published contacts may have changed. Check who handles bids before sending an introduction.</p>'+people.map(p=>contactBlock(p,j,'person',fieldData.people.indexOf(p))).join(''):'<p class="muted">No project team is listed yet. Ask the planning office for the applicant or public case file.</p>')+
  (d?'<h3>Local planning office</h3><p class="muted">'+([356,447].includes(j.id)?'For local context only. Contact the regional lead agency for this project.':'Ask about public records and permits. This office does not award private bids.')+'</p>'+contactBlock(d,j,'desk',fieldData.desks.indexOf(d)):'')+
  line('partnerList','HardHat','Find general contractors','Browse trade partner registration pages')
 }
@@ -60,7 +60,7 @@ function networkRows(max=24){
  const names=(p.ids||[]).map(id=>publicJobs[id]?.name+' '+publicJobs[id]?.city);
  if(![p.name,p.role,p.area,p.email,p.phone,...(p.cities||[]),...names].join(' ').toLowerCase().includes(term))return '';
  return i
- }).filter(x=>Number.isInteger(x));
+ }).filter(i=>Number.isInteger(i)&&(networkTab!==1||arr[i].ids.length));
  return results.slice(0,max).map(i=>contactBlock(arr[i],null,['partner','person','desk'][networkTab],i)).join('')+
   (results.length>max?btn('moreContacts:'+max,'Show more · '+(results.length-max)+' remaining','btn networkMore'):'')||empty('Search','No matches','Try another name or city.')
 }

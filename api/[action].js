@@ -1,6 +1,7 @@
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
-import {build,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
+import {guardBoard} from '../lib/research.mjs'
+import {build,coverage,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -30,8 +31,8 @@ async function digest(){
   const key='alerts/'+id,r=await read(key)
   if(r.value&&!await write(key,{...r.value,lastDay},r.revision))throw Error('Conflict')
  }
- const watch=visible(await signals(),true,now)
- const updates=reviewedAlerts(inventory(),await reviewed(),watch,now)
+ const doc=await reviewed(),watch=guardBoard(visible(await signals(),true,now),doc)
+ const updates=reviewedAlerts(inventory(),doc,watch,now)
  return deliver({accounts,now,records:[...watch.records,...updates],mark})
 }
 export default async function handler(req,res){
@@ -52,7 +53,7 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,guardBoard(visible(obj.value||initial(),true),f)),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
   if(['preview','signals','work'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
@@ -61,7 +62,7 @@ export default async function handler(req,res){
   if(action==='work'&&get){
    const snap=inventory()
    const [doc,rawWatch,full,prefs]=await Promise.all([reviewed(),signals(),allowed(user),user?read('finder/'+user.id):{}])
-   const data=build(snap,doc,visible(rawWatch,true),full)
+   const data=build(snap,doc,guardBoard(visible(rawWatch,true),doc),full)
    const profile=full?(await read('workspace/'+user.id)).value?.profile:null
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
     settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
@@ -74,7 +75,7 @@ export default async function handler(req,res){
   if(action==='signals'&&get){
    let data
    try{data=await signals()}catch{data=initial();data.unavailable=true}
-   const full=await allowed(user),result=visible(data,full)
+   const full=await allowed(user),result=guardBoard(visible(data,full),await reviewed())
    if(full)for(const r of [...result.records,...result.history])r.catalogId=inventory().matches[r.id]
    return send(200,{...result,unavailable:!!data.unavailable})
   }

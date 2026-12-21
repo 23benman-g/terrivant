@@ -48,6 +48,25 @@ const reviewOf=j=>{
 const contactsByJob=new Map();
 function indexPeople(){
  attachReviewedContacts();
+ if(typeof researchTeams!=='undefined'){
+  const matches=new Set();
+  const extra=[];
+  for(const [key,set] of Object.entries(researchTeams)){
+   const id=Number(key),j=publicJobs[id];
+   if(!j||![j.city,j.name,j.address,j.source].every((v,i)=>(v??null)===set.identity[i]))continue;
+   matches.add(id);
+   for(const c of set.people){
+    if(!c.name||!c.role||!c.source||!(c.phone||c.email))continue;
+    extra.push({...c,ids:[id],research:true,identity:set.identity,listed:c.asOf||c.listed});
+   }
+  }
+  // Rebuild on live feed changes, keeping original multi-project contacts
+  // available for any project whose identity no longer matches this edition.
+  fieldData.people=fieldData.people.filter(c=>!c.research).map(c=>{
+   const original=c.originalIds||c.ids;
+   return {...c,originalIds:original,ids:original.filter(id=>!matches.has(id)||c.liveId===id&&!extra.some(e=>e.ids[0]===id&&e.name===c.name))};
+  }).concat(extra);
+ }
  contactsByJob.clear();
  for(const p of fieldData.people)for(const id of p.ids){
   if(!contactsByJob.has(id))contactsByJob.set(id,[]);

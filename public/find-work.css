@@ -95,3 +95,16 @@ article.firm{display:block}
  #tabs button{min-height:39px;font-size:13.5px}
 }
 @media(max-width:390px){#tabs{gap:0 16px}#tabs button{font-size:13px}}
+
+#requests{scroll-margin-top:60px}
+#requests>.line{padding-left:14px;border-left:3px solid #437c71}
+.shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:9px}
+.shortcuts button{font-weight:500;text-decoration:none;min-height:40px}
+.shortcuts button[aria-pressed=true]{color:#142e46;text-decoration:underline;font-weight:700}
+.lead .timing{display:flex;flex-direction:column;gap:4px;min-width:0}
+@media(max-width:500px){
+ .shortcuts{justify-content:space-between;gap:0 6px}
+ .shortcuts button{font-size:13px}
+ .controls{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto}
+}
+@media(max-width:366px){.shortcuts button{font-size:12px}.controls{grid-template-columns:1fr 1fr}.controls #filter{grid-column:1/-1}}

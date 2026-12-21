@@ -31,12 +31,12 @@ function bidDetail(j,b,i){
  (c?bidPerson(c,esc):'')+procurementEvidence(j,b,i)+
  '<div class="bMeta">Source · '+bidDay(b.date)+' · Checked '+bidDay(b.checked)+'</div>'+
  (warning?'<p class="bCaution">'+esc(warning)+'</p>':'')+
- '<div class="bLinks">'+doc(b.source,'View source')+doc(b.detail,(b.detail?.includes('constructionbidsource.com')||b.detail?.includes('civiciq.com'))?'Eligibility listing · secondary':'Supporting record')+doc(b.addenda,'Bid documents')+
+ '<div class="bLinks">'+doc(b.source,'View source')+doc(b.detail,(b.detail?.includes('constructionbidsource.com')||b.detail?.includes('civiciq.com'))?'Eligibility listing · secondary':'Supporting record')+doc(b.addenda,'Bid documents')+(b.documents||[]).map(d=>doc(d.url,d.title)).join('')+
  (timed&&dates.length?btn('bidCalendar:'+j.id+':'+i,icon('CalendarClock',15)+'Save dates','smallRef'):'')+'</div></div>'
 }
 function bidPanel(j){
  const list=bidList(j),board=bidPortals[j.city];
- return '<section class="bidPanel"><h3>Procurement</h3>'+
+ return '<section class="bidPanel"><h3>Procurement</h3><a class="smallRef" href="/find-work?project='+j.id+'">View trade quotes and contractor evidence →</a>'+
  (list.length?list.map((b,i)=>bidDetail(j,b,i)).join(''):'<div class="bidItem quiet"><strong>No bid confirmed</strong><p>We have no verified solicitation for this project. Private invitations may never appear on a public board.</p></div>')+
  (board?'<details><summary>Where to check in '+esc(j.city)+'</summary><p>General listings for this area. Check the issuing agency for project-specific terms.</p>'+outbound(board.url,board.title,'ExternalLink','smallRef')+'</details>':'')+'</section>'
 }

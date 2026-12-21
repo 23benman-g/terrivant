@@ -12,15 +12,17 @@ const url=v=>{
  }catch{return ''}
 }
 const contact=r=>{
+ const request=r.requests?.find(c=>c.quoteDeadline&&(c.email||c.phone))
+ if(request)return {...request,name:combine([request.person,request.name])}
  const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
  if(inquiry)return {...inquiry.contact,source:inquiry.contact.source||inquiry.source}
  return r.contacts.find(c=>!c.historic&&(c.phone||c.email))
 }
 const describe=c=>c?combine([c.name,c.role,c.phone,c.email]):''
-const team=r=>r.firms.map(f=>combine([f.name,f.role,f.asOf,url(f.source)])).join(' | ')
+const team=r=>r.firms.map(f=>combine([f.name,f.person,f.role,f.historic?'Historical':'',f.asOf,url(f.source)])).join(' | ')
 const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
 export function csv(rows,now){
- const headings=['Snapshot PT','Project','City','Address','Reference','Type','Stage','Bid status','Score','Score factors','Trade basis','Trade terms','Next action','Dates PT','Contact','Role','Phone','Email','Contact record','Firm and role evidence','Publisher','Record source','Last change','Saved','Scope','Check before bidding']
+ const headings=['Snapshot PT','Project','City','Address','Reference','Type','Stage','Bid status','Score','Score factors','Trade basis','Trade terms','Next action','Dates PT','Contact','Role','Phone','Email','Contact record','Firm and role evidence','Publisher','Record source','Last change','Saved','Scope','Check before bidding','Trade cutoffs PT','Published contact channels']
  const lines=rows.map(r=>{
   const c=contact(r),change=r.changes[0]
   const dates=agenda([r],now).map(e=>combine([e.label,clock.format(e.ms),e.href])).join(' | ')
@@ -29,7 +31,9 @@ export function csv(rows,now){
    r.clues.map(x=>combine([x.trade,x.term,url(x.source)])).join(' | '),
    r.nextStep,dates,c?.name,c?.role,c?.phone,c?.email,url(c?.contactSource||c?.source),team(r),
    r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
-   r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | ')]
+   r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | '),
+   (r.quotes||[]).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),
+   r.contacts.filter(c=>!c.historic&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource)])).join(' | ')]
  })
  return '\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'
 }
