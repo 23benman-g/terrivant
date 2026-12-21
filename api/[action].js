@@ -1,7 +1,8 @@
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,testReceipt } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
-import { inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
+import { waitUntil } from '@vercel/functions'
+import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
 import { validProfile } from '../lib/profile.mjs'
 import { origin,gateway,random,cookie,session,token,allowed,verifyLaunch,login,verify,stopId,stopLink } from '../lib/accounts.mjs'
 export const config={api:{bodyParser:false}}
@@ -46,7 +47,10 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+  }
+  if((action==='preview'||action==='signals')&&get){
+   waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
   }
   if(action==='preview'&&get){
    let feed,full=false

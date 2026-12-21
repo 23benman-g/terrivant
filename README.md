@@ -4,7 +4,7 @@ Terrivant serves an East Bay project map, a trade partner directory, a source mo
 
 ## Operations
 
-Run `npm ci` and `npm test` with Node 24 or newer. Serve `public/` with Vercel Functions. An encrypted inventory lives outside the static output. The signed review importer accepts newer revisions from the private editorial service. It cannot grant user access. The monitor checks 14 sources twice hourly and retains the last good results on failures. Review /api/health and /signals for freshness. A board listing by itself never proves subcontractor eligibility. Source links and issuer addenda take priority.
+Run `npm ci` and `npm test` with Node 24 or newer. Serve `public/` with Vercel Functions. An encrypted inventory lives outside the static output. The signed review importer accepts newer revisions from the private editorial service. It cannot grant user access. The monitor checks 14 sources twice hourly and retains the last good results on failures. If a check is over 35 minutes old, a visitor to the map or Bid watch starts an additional background check under a shared lease. Review /api/health and /signals for freshness. A board listing by itself never proves subcontractor eligibility. Source links and issuer addenda take priority.
 
 To rebuild an inventory after a member module or catalog change, supply the original approved private client source files in a client subdirectory and feed.json, matches.json and initial.json in a private input folder outside this repo. Run `node scripts/seal.mjs /path/to/private/input` with TV_STORAGE_KEY set through your secret manager. Never commit raw inventory, signed checkout URLs, customer data or credentials.
 
