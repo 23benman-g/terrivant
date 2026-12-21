@@ -25,6 +25,11 @@
 <div class="titlebar"><div><h1>Find Work</h1><p id="summary" class="muted">Looking up opportunities…</p></div><button id="profile" class="solid" disabled>Set up my trade</button></div>
 <div id="status" hidden role="status"></div>
 <div id="ready" hidden>
+<section class="trade-station" aria-label="Filter by trade">
+ <div class="trade-select"><label for="quick-trade">Your trade</label><select id="quick-trade"><option value="">All trades</option></select></div>
+ <div id="trade-coverage" aria-live="polite"></div>
+ <a id="trade-directory" href="/directory">Find trade partners →</a>
+</section>
 <div id="tabs" aria-label="Find work views"></div>
 <div id="briefing"></div>
 <div class="controls">

@@ -113,3 +113,25 @@ article.firm{display:block}
 .brief button.link,.tag{color:var(--harbor-dark)}
 .solid,.btns .solid{background:var(--harbor-dark);border-color:var(--harbor-dark);color:#fff}
 .solid:hover,.btns .solid:hover{background:var(--harbor);color:#fff}
+
+.trade-station{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr) auto;gap:18px;align-items:center;padding:14px 18px;background:var(--wash);border:1px solid var(--rule);border-left:3px solid var(--bay);margin:0 0 17px}
+.trade-select{min-width:0}.trade-select label{display:block;font-size:12px;font-weight:600;color:var(--harbor-dark);margin-bottom:5px}
+.trade-select select{height:44px;background:#fff;border:1px solid #a9bfc0;border-radius:3px;appearance:auto;padding:0 9px;font-weight:500}
+#trade-coverage{min-width:0;font-size:14px;color:var(--carbon);line-height:1.45}
+#trade-coverage strong{font-size:18px;color:var(--harbor-dark);font-weight:600}
+#trade-coverage small{display:block;font-size:12px;color:var(--slate)}
+.coverage-sep{padding:0 6px;color:var(--slate)}
+#trade-directory{font-size:13px;min-height:44px;color:var(--harbor-dark);text-decoration:underline;text-underline-offset:4px}
+.brief{border:1px solid var(--rule);border-top:3px solid var(--bay);border-radius:4px;background:#fff}
+.brief>div+div{background:var(--wash);border-color:var(--rule)}
+.brief .lead-title{font-size:clamp(23px,2.1vw,31px);font-family:var(--serif);font-weight:300}
+#briefing:empty{display:none}
+#results .lead h2,#results .firm h2{font:600 clamp(17px,1.45vw,20px)/1.3 var(--sans);letter-spacing:-.014em}
+#results h2 button{font-weight:600}
+.lead .stage{background:var(--sea-glass);padding:3px 7px;border-radius:3px;color:var(--harbor-dark)}
+.lead .stage.caution{background:#f8f2ec;color:#854923}
+.lead .score{background:var(--wash);border-color:var(--rule)}
+.lead .save{color:var(--harbor-dark);border-color:#a6bfc0}
+#tabs button{min-height:45px}
+@media(max-width:780px){.trade-station{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 14px;padding:12px}.trade-select{grid-column:1/-1}.trade-select select{width:100%}#trade-directory{justify-self:end;text-align:right}#trade-coverage{grid-column:1/-1}#trade-directory{grid-column:1/-1;justify-self:start;min-height:30px}.brief>div{padding:16px}.brief>div+div{border-top:1px solid var(--rule)}}
+@media(max-width:390px){#trade-coverage{font-size:13px}.coverage-sep{padding:0 2px}}

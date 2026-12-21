@@ -329,3 +329,12 @@ header .plan:hover,.primary:hover{background:var(--harbor);color:white}
 @media(max-width:799px){#actions .findWork{background:var(--sea-glass);color:var(--harbor-dark)}}
 #actions .findWork{color:var(--harbor-dark)}
 #actions .findWork:hover{color:var(--harbor-dark)}
+
+/* The project list is the readable counterpart to the map. */
+.heading .trade-entry{display:flex;justify-content:space-between;gap:5px 12px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-top:11px;background:var(--wash);border:1px solid var(--rule);border-left:3px solid var(--bay);border-radius:3px;color:var(--harbor-dark);text-decoration:none;min-height:44px}
+.heading .trade-entry span{font-size:.87rem;font-weight:600}
+.heading .trade-entry small{font-size:.76rem;color:var(--slate)}
+.heading .trade-entry:hover{border-color:var(--harbor);background:var(--sea-glass)}
+.record strong{font-family:var(--sans);font-weight:600;font-size:1.12rem;letter-spacing:-.015em}
+#actions a,#actions button{touch-action:manipulation}
+@media(max-width:799px){.heading .trade-entry{padding:8px 10px;margin-top:9px}.heading .trade-entry small{font-size:.72rem}}

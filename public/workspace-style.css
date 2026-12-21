@@ -314,3 +314,10 @@ aside .ssearch,aside .nav.ssearch.add,aside .userline small,aside .nav .count{co
 .publicMode .reach .tile{background:var(--sea-glass);color:var(--harbor-dark)}
 .publicMode .cards .researchCard h3{color:var(--carbon)}
 .cityink{opacity:.22}
+
+/* Maintain a clear data hierarchy in the signed-in explorer without touching inventory. */
+#app aside .nav{font-weight:500;letter-spacing:.005em}
+#app aside .nav.chosen{font-weight:600}
+#app .mast{border-bottom:1px solid var(--rule)}
+#app .pinfo>h2,#app .companytitle h2{font-size:clamp(1.4rem,2.1vw,2rem);line-height:1.17}
+#app .cards .researchCard h3{font-family:var(--sans);font-weight:600;letter-spacing:-.015em}

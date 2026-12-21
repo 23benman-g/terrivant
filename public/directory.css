@@ -210,3 +210,26 @@ body>header{background:#fff;color:var(--carbon);border-bottom:1px solid var(--ru
 .kicker span:first-child,.meta span:first-child{color:var(--harbor)}
 h1,h2{font-weight:300;letter-spacing:-.025em}
 .columns{background:var(--wash)}
+
+/* Professional coastal editorial layout: clean data hierarchy and touch targets. */
+.mast{max-width:1800px;margin:auto;gap:clamp(14px,2.1vw,31px)}
+.mast nav{gap:clamp(14px,2vw,30px)}
+.mast .workspace{border-radius:4px}
+#trade-browse{padding:18px 0 24px;border-top:1px solid var(--rule)}
+.browse-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.browse-head h2{font-family:var(--sans);font-size:1.1rem;font-weight:600;letter-spacing:0}
+.browse-head a{font-size:.87rem;color:var(--harbor-dark)}
+#trade-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.specialty{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:0;min-height:75px;padding:12px 15px;border:1px solid var(--rule);border-radius:4px;background:#fff;text-align:left;align-content:center;color:var(--carbon)}
+.specialty span{font-size:.92rem;line-height:1.25;font-weight:550;overflow-wrap:anywhere}
+.specialty strong{font-family:var(--serif);font-size:1.46rem;font-weight:300;line-height:1;color:var(--harbor-dark)}
+.specialty small{grid-column:1/-1;font-size:.73rem;font-weight:400;color:var(--slate);margin-top:4px}
+.specialty:hover,.specialty[aria-pressed=true]{background:var(--wash);border-color:var(--harbor);box-shadow:inset 3px 0 var(--bay)}
+#companies article h2{font-family:var(--sans);font-weight:600;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.25;letter-spacing:-.015em}
+#companies article .trade-detail{min-width:0;overflow-wrap:anywhere}
+.trade-tags{font-size:.82rem;font-weight:550;color:var(--harbor-dark)}
+#companies article .checked{font-size:.72rem;color:var(--slate);white-space:nowrap}
+#companies article .note{line-height:1.5;color:var(--slate)}
+#companies article .actions{align-items:flex-start}
+@media(max-width:780px){.mast nav{border-top-color:var(--rule);gap:8px}.mast{gap:0 14px}#trade-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.specialty{min-height:72px;padding:10px 12px}.browse-head{gap:6px}.browse-head a{font-size:.8rem}.trade-tags{margin-top:8px}#companies article .checked{display:block;width:100%}}
+@media(max-width:365px){.mast{gap:0 8px}.mast nav{gap:5px}.specialty{padding:8px;column-gap:5px}.specialty span{font-size:.85rem}}

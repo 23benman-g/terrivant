@@ -42,7 +42,7 @@
     if (!row.phone && !row.email) return null;
     row.portal = row.url && portals.get(row.name);
     const listed = row.notes.match(/^Alameda County lists (.+)\.$/);
-    row.trades = listed ? listed[1].split(', ').map(title).sort(byName) : [];
+    row.trades = [...new Set([...(listed ? listed[1].split(', ').map(title) : []),...(Array.isArray(item.trades)?item.trades.filter(t=>typeof t==='string'&&t.length<90):[])])].sort(byName);
     if (row.name === 'GSE Construction Company') row.trades = ['Fire protection','Plumbing'];
     if (row.name === 'Power Engineering Construction Company') row.trades = ['Heavy civil','Marine construction'];
     if (row.name === 'McGuire and Hester') row.trades = ['Landscaping','Traffic control'];
@@ -100,7 +100,11 @@
       actions.append(link(countyListing ? row.url : row.source,'reference',
         countyListing ? 'County listing' : 'Contact source',row.name));
     }
-    article.append(company,element('p','note',row.note),contact,actions);
+    const detail = element('div','trade-detail');
+    if(row.trades.length)detail.append(element('div','trade-tags',row.trades.join(' · ')));
+    if(!row.note || row.note!==row.trades.join(' · '))detail.append(element('p','note',row.note));
+    if(row.checked)actions.append(element('small','checked','Checked '+row.checked));
+    article.append(company,detail,contact,actions);
     return article;
   }
   function reset() {
@@ -140,6 +144,7 @@
     matches = companies.filter(row => (!role || row.role===role) && (!trade || row.trades.includes(trade)) &&
       (!area || row.area===area) && (!bids || row.portal) && (!email || row.email) && q.every(t=>row.search.includes(t)));
     matches.sort(compare);
+    document.querySelectorAll('#trade-picks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.trade===trade)));
     for (const box of document.querySelectorAll('.select')) box.classList.toggle('active',!!box.querySelector('select').value);
     const state = new URLSearchParams();
     for (const [key,value] of new FormData(form)) if (value && value!=='default') state.set(key,value);
@@ -182,6 +187,16 @@
         const day = new Date(companies[0].checked+'T12:00Z');
         $('#review').textContent = 'Sources checked '+day.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
       }
+      const picks=['Tile','Flooring','Drywall','Acoustical ceilings','Millwork & finish carpentry','Doors & hardware','Glazing','Waterproofing'];
+      for(const trade of picks){
+        const count=companies.filter(c=>c.trades.includes(trade)).length;
+        if(!count)continue;
+        const b=element('button','specialty');b.type='button';b.dataset.trade=trade;
+        b.append(element('span','',trade),element('strong','',String(count)),element('small','','Listed companies'));
+        b.addEventListener('click',()=>{const selected=$('#trade').value===trade;form.reset();$('#trade').value=selected?'':trade;refine();});
+        $('#trade-picks').append(b);
+      }
+      $('#trade-browse').hidden=false;
       form.hidden = false;
       refine();
     } catch {

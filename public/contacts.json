@@ -2572,5 +2572,234 @@
     "source": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/",
     "notes": "Alameda County lists painting.",
     "checked": "2026-12-20"
+  },
+  {
+    "name": "ProSpectra – San Francisco Bay Area",
+    "role": "Trade contractor",
+    "area": "Livermore",
+    "phone": "510-477-7950",
+    "email": "",
+    "url": "https://spectracf.com/locations/san-francisco-bay-area/",
+    "source": "https://spectracf.com/locations/san-francisco-bay-area/",
+    "notes": "Commercial flooring and ceramic or stone tile.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Flooring",
+      "Tile"
+    ]
+  },
+  {
+    "name": "Solo Tile & Stone",
+    "role": "Trade contractor",
+    "area": "Hayward",
+    "phone": "510-397-6670",
+    "email": "",
+    "url": "https://solotsinc.com/index.php/commercial",
+    "source": "https://solotsinc.com/index.php/commercial",
+    "notes": "Commercial tile and stone installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
+    ]
+  },
+  {
+    "name": "Flooring Solutions Inc.",
+    "role": "Trade contractor",
+    "area": "Livermore",
+    "phone": "925-294-5200",
+    "email": "info@flooring-solutions.com",
+    "url": "https://www.flooring-solutions.com/",
+    "source": "https://www.flooring-solutions.com/",
+    "notes": "Commercial floor installation and flooring inquiries.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Flooring"
+    ]
+  },
+  {
+    "name": "McCurley’s Floor Center",
+    "role": "Trade contractor",
+    "area": "Concord",
+    "phone": "925-680-4433",
+    "email": "",
+    "url": "https://concordfloor.com/commercial-tile-flooring-concord-ca/",
+    "source": "https://concordfloor.com/commercial-tile-flooring-concord-ca/",
+    "notes": "Commercial tile flooring installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Flooring",
+      "Tile"
+    ]
+  },
+  {
+    "name": "TileImpact",
+    "role": "Trade contractor",
+    "area": "Fremont",
+    "phone": "408-578-3139",
+    "email": "estimating@tileimpact.com",
+    "url": "https://www.tileimpact.com/contact/",
+    "source": "https://www.tileimpact.com/contact/",
+    "notes": "Commercial tile and stone estimating inquiries.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
+    ]
+  },
+  {
+    "name": "Cal-Bay Marble",
+    "role": "Trade contractor",
+    "area": "San Leandro",
+    "phone": "510-895-9891",
+    "email": "",
+    "url": "https://calbaymarble.com/tile/",
+    "source": "https://calbaymarble.com/tile/",
+    "notes": "Tile and stone installation inquiries.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
+    ]
+  },
+  {
+    "name": "ZAK Tile & Stone",
+    "role": "Trade contractor",
+    "area": "East Bay (service area)",
+    "phone": "925-905-8079",
+    "email": "zaktilestone@gmail.com",
+    "url": "https://www.zaktile.com/",
+    "source": "https://www.zaktile.com/",
+    "notes": "Tile and stone installation; listed East Bay service area. Confirm commercial scope.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
+    ]
+  },
+  {
+    "name": "Spacetone Acoustics",
+    "role": "Trade contractor",
+    "area": "Livermore",
+    "phone": "925-484-0410",
+    "email": "office@spacetoneacoustics.com",
+    "url": "https://www.spacetoneacousticsinc.com/",
+    "source": "https://www.spacetoneacousticsinc.com/",
+    "notes": "Commercial acoustical ceiling systems, drywall and metal framing.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Acoustical ceilings",
+      "Drywall",
+      "Framing"
+    ]
+  },
+  {
+    "name": "Rudolph Commercial Interiors",
+    "role": "Trade contractor",
+    "area": "Oakland",
+    "phone": "510-601-9191",
+    "email": "info@rciinc.com",
+    "url": "https://rciinc.com/framing-drywall/",
+    "source": "https://rciinc.com/framing-drywall/",
+    "notes": "Commercial framing and drywall; confirm specific scope with its office.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Drywall",
+      "Framing"
+    ]
+  },
+  {
+    "name": "Design Workshops",
+    "role": "Trade contractor",
+    "area": "Oakland",
+    "phone": "510-434-0727",
+    "email": "info@design-workshops.com",
+    "url": "https://www.design-workshops.com/craft",
+    "source": "https://www.design-workshops.com/craft",
+    "notes": "Architectural millwork, cabinetry and custom fabrication.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Millwork & finish carpentry"
+    ]
+  },
+  {
+    "name": "Commercial Door & Frame",
+    "role": "Trade contractor",
+    "area": "San Leandro",
+    "phone": "510-957-5108",
+    "email": "bids@cdoorframe.com",
+    "url": "https://cdoorframe.com/Services.html",
+    "source": "https://cdoorframe.com/Services.html",
+    "notes": "Commercial door, frame and hardware installation; published bid inbox.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Doors & hardware"
+    ]
+  },
+  {
+    "name": "WES TILE",
+    "role": "Trade contractor",
+    "area": "San Leandro",
+    "phone": "510-467-8339",
+    "email": "westilewes@gmail.com",
+    "url": "https://wes-tile.com/",
+    "source": "https://wes-tile.com/",
+    "notes": "Residential and commercial tile installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Tile"
+    ]
+  },
+  {
+    "name": "MAZ Glass",
+    "role": "Trade contractor",
+    "area": "Oakland",
+    "phone": "510-428-3950",
+    "email": "info@mazcg.com",
+    "url": "https://mazglass.com/commercial-storefront-contractor-bay-area/",
+    "source": "https://mazglass.com/commercial-storefront-contractor-bay-area/",
+    "notes": "Commercial storefront glazing, fabrication and installation.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Glazing"
+    ]
+  },
+  {
+    "name": "Authentic Restoration & Waterproofing",
+    "role": "Trade contractor",
+    "area": "Hayward",
+    "phone": "510-732-5400",
+    "email": "info@authenticrestoration.com",
+    "url": "https://www.authenticrestoration.com/",
+    "source": "https://www.authenticrestoration.com/",
+    "notes": "Commercial exterior restoration and waterproofing.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Waterproofing"
+    ]
+  },
+  {
+    "name": "Capital Caulking & Waterproofing",
+    "role": "Trade contractor",
+    "area": "San Leandro",
+    "phone": "510-918-6191",
+    "email": "",
+    "url": "https://www.capitalcaulkingandwaterproofing.com/",
+    "source": "https://www.capitalcaulkingandwaterproofing.com/",
+    "notes": "Commercial waterproofing, caulking and sealants.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Waterproofing"
+    ]
+  },
+  {
+    "name": "Segale Bros. Wood Products",
+    "role": "Trade contractor",
+    "area": "Hayward",
+    "phone": "800-286-2915",
+    "email": "info@segalebros.com",
+    "url": "https://segalebros.com/commercial/",
+    "source": "https://segalebros.com/commercial/",
+    "notes": "Designs, fabricates and installs commercial cabinetry.",
+    "checked": "2026-12-20",
+    "trades": [
+      "Millwork & finish carpentry"
+    ]
   }
 ]

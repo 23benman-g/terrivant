@@ -116,7 +116,7 @@ function recalc(){
 }
 function leadCard(r){
  const e=r.events[0],firmCount=new Set(r.firms.map(x=>x.name)).size
- const trade=p.trade&&r.direct?'Trade match':p.trade&&r.inferred?'Possible match':r.signal?'Category · '+r.suggested.join(', '):r.trades.slice(0,2).join(', ')
+ const trade=p.trade&&r.direct?'Published scope':p.trade&&r.inferred?'Possible lead':r.signal?'Category · '+r.suggested.join(', '):r.trades.slice(0,2).join(', ')
  const people=$('filter').value==='bluepeople'?[...new Set(r.contacts.filter(bookPerson).map(c=>c.person))]:[]
  const flag=['restricted','qualification','stale','closed','cancelled','rejected'].includes(r.status)?' caution':''
  return '<article class="lead"><button type="button" class="score" data-do="score" data-id="'+esc(r.id)+'" aria-label="Explain priority score '+r.score+' out of 100">'+r.score+'<small>of 100</small></button>'+
@@ -184,8 +184,16 @@ function render(){
  const f=$('filter').value
  const here=new URL(location.href)
  if(f)here.searchParams.set('filter',f);else here.searchParams.delete('filter')
+ if(p.trade)here.searchParams.set('trade',p.trade);else here.searchParams.delete('trade')
  if(here.href!==location.href)history.replaceState(null,'',here)
  results=filterRows()
+ $('quick-trade').value=p.trade
+ const scoped=rows.filter(r=>(!r.signal||p.trade&&r.direct)&&(!p.city||r.city===p.city)&&(!p.sector||r.type===p.sector))
+ const direct=scoped.filter(r=>r.direct).length, possible=scoped.filter(r=>r.inferred).length
+ $('trade-coverage').innerHTML=p.trade
+  ?'<strong>'+direct+'</strong> published scope match'+(direct===1?'':'es')+' <span class="coverage-sep">/</span> <strong>'+possible+'</strong> possible lead'+(possible===1?'':'s')+'<small>'+(data.full?'Projects & linked board notices in selected area and type.':'Two-project preview only.')+' Scope is not an open bid.</small>'
+  :'<strong>'+scoped.length+'</strong> '+(data.full?'project records':'free project records')+'<small>Select a trade for sourced scope and possible leads.</small>'
+ $('trade-directory').href='/directory'+(p.trade?'?trade='+encodeURIComponent(p.trade):'')
  $('profile').textContent=p.configured?'Edit preferences':'Set up my trade'
  $('summary').textContent=(data.full?'':'Free preview · ')+[p.trade||'All trades',p.city||'East Bay',p.sector].filter(Boolean).join(' · ')
  const intro={
@@ -265,7 +273,7 @@ function detail(r,jump=''){
  const restricted=r.bids.some(b=>b.restrictedContact)
  const headline=restricted?'Use the prescribed submission channel only. Do not approach other project parties during this RFQ.':''
 
- const trade=r.signal?'Board category estimated from the listing · '+r.suggested.join(', '):r.direct?'Source match for '+p.trade:r.inferred?p.trade+' may be relevant based on project type. No trade package confirmed.':r.trades.length?'Listed trade signals · '+r.trades.join(', '):'Review the plans for trade scope.'
+ const trade=r.direct?'Source match for '+p.trade:r.signal?'Board category estimated from the listing · '+r.suggested.join(', '):r.inferred?p.trade+' may be relevant based on project type. No trade package confirmed.':r.trades.length?'Listed trade signals · '+r.trades.join(', '):'Review the plans for trade scope.'
  const evidence=r.clues.filter(c=>!r.direct||c.trade===p.trade)
  const dates=r.events.map(e=>'<div class="line"><div class="pair"><strong>'+esc(e.label)+'</strong><span>'+when(e.date)+'</span></div>'+src(e.url,'Check source')+'</div>').join('')
  modal(names[r.status],r.name,'<p>'+tags([r.address,r.city,r.ref,r.type])+'</p><p class="muted">'+tags([r.publisher,r.review?'Reviewed '+r.review:''])+'</p>'+
@@ -276,7 +284,7 @@ function detail(r,jump=''){
  (data.full&&!r.signal?'<a href="/app?project='+r.id+'">Project file</a><a href="/team?project='+r.id+'">Assign to team</a>':'')+
  src(r.source,'Source record')+action('pdf','Print brief',r.id)+'</div>'+
  '<details><summary>'+r.score+' / 100 · How it fits</summary>'+scorecard(r)+'</details>'+
- '<p>'+esc(trade)+'</p>'+evidence.map(c=>'<div>'+src(c.source,c.trade+' · '+c.term)+'</div>').join('')+
+ title('Trade scope')+'<p>'+esc(trade)+'</p><p class="muted">Source mentions do not confirm a live package, assignment or quote deadline.</p>'+evidence.map(c=>'<div>'+src(c.source,c.trade+' · '+c.term)+'</div>').join('')+
  (r.warning?'<p class="block">'+esc(r.warning)+'</p>':'')+title('Deadlines & documents')+
  (r.dateWarning?'<p class="block">'+esc(r.dateWarning)+'</p>':'')+
  (!quotes.length?'<p>Subcontractor quote cutoff unconfirmed. Ask each prime for its deadline before pricing.</p>':'')+
@@ -320,6 +328,10 @@ function reset(){
  $('filter').value='';$('query').value='';$('sort').value='fit';cap=24;browseAll=false;render()
 }
 $('profile').onclick=configure
+$('quick-trade').onchange=()=>{
+ p.trade=$('quick-trade').value;p.configured=true;p.exact=false
+ save('Trade preference saved');recalc();openView('all')
+}
 $('reset').onclick=reset
 for(const k of ['query','filter','sort'])$(k).addEventListener(k==='query'?'input':'change',()=>{cap=24;render()})
 document.addEventListener('click',async e=>{
@@ -364,6 +376,10 @@ async function init(){
   if(data.cities.includes(watch.city))p.city=watch.city
   if(data.trades.includes(watch.trade))p.trade=watch.trade
  }
+ const requestedTrade=url.searchParams.get('trade')
+ if(requestedTrade&&data.trades.includes(requestedTrade)){p.trade=requestedTrade;p.exact=false}
+ if(p.trade&&!data.trades.includes(p.trade))p.trade=''
+ $('quick-trade').innerHTML=options([['','All trades'],...data.trades.map(a=>[a,a])],p.trade)
  $('today').textContent=fmt(new Date().toISOString(),{weekday:'short',day:'numeric',month:'short',year:'numeric'})
  $('fresh').textContent=data.healthy+'/'+data.sourceCount+' boards · '+when(data.at)
  $('fresh').classList.toggle('delay',!current(data.at,now,1)||data.healthy!==data.sourceCount)

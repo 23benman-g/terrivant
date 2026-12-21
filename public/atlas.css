@@ -42,3 +42,10 @@ body{background:#fff;color:var(--carbon)}
 h1,h2{font-family:var(--serif);font-weight:300}
 .bidPerson{background:var(--wash);border-color:var(--harbor)}
 .bidPerson small{color:var(--harbor-dark)}
+
+/* Shared readability, interaction and coastal contrast refinements. */
+html{-webkit-text-size-adjust:100%}
+:where(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--harbor-dark);outline-offset:3px}
+:where(button,a){-webkit-tap-highlight-color:#5ab8bc20}
+:where(input,select,textarea){accent-color:var(--harbor-dark)}
+@media(prefers-reduced-motion:reduce){.coverPhoto img{transition:none!important}}
