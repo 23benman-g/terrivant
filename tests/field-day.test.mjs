@@ -90,3 +90,20 @@ test('city alternate needs an authenticated origin, recognizable page and permit
  assert.equal(r.sources.filter(s=>s.ok).length,1)
  assert.equal(r.records.length,0)
 })
+test('county and capital indexes retain the first page and follow pagination while municipal boards fail',async()=>{
+ const {monitor}=await import('../lib/monitor.mjs')
+ const row=(...cells)=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ const r=await monitor({now,request:async url=>{
+  if(url.includes('/bycounty/alameda')){
+   const n=url.endsWith('?page=2')?2:1
+   return new Response('Construction projects filtered by county'+row('<a href="/ca/projects/preview/test'+n+'">Library '+n+'</a>','Oakland','Alameda','01/20/2028','')+(n===1?'<a rel="next" href="?page=2">Next</a>':''))
+  }
+  if(url.includes('/our-work/capital-projects')){
+   const n=url.endsWith('?page=1')?1:0
+   return new Response('<th id="view-field-phase-table-column">Status</th>'+row('<a href="/park'+n+'">Park improvements '+n+'</a>','Park','Design')+'<a href="?page=1" title="'+(n?'Current page':'Go to last page')+'">1</a>')
+  }
+  return new Response('Unavailable',{status:503})
+ }})
+ assert.deepEqual(r.sources.filter(s=>s.ok).map(s=>s.count),[2,2])
+ assert.equal(r.records.length,4)
+})
