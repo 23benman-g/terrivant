@@ -12,7 +12,8 @@ test('verified opt-in trial is account-bound, immutable, and lasts exactly seven
  assert.equal(await beginTrial({...opts,auth:()=>false}),403)
  assert.equal(await beginTrial({...opts,body:{}}),422)
  assert.equal(await beginTrial({...opts,db:()=>({subscription_id:'sub_old'})}),409)
- const results=await Promise.all([beginTrial(opts),beginTrial(opts)])
+ const optedOut={...opts,body:{confirm:true,reminder:false}}
+ const results=await Promise.all([beginTrial(optedOut),beginTrial(optedOut)])
  assert.deepEqual(results.sort(),[200,409])
  const trial=records.get('trial/one')
  assert.deepEqual(trial,{start:now})

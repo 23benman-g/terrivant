@@ -79,12 +79,14 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  const a=await account(),owner=a.accountToken
  assert.ok(a.trialEligible&&!a.member&&owner)
  assert.equal(mail.length,2)
- const trial={owner,confirm:true,email:'other@example.invalid',sample:true}
+ const trial={owner,confirm:true,reminder:true,email:'other@example.invalid',sample:true}
  assert.equal((await call('/api/trial',{owner,confirm:false}))[0],422)
  assert.equal(mail.length,2)
  assert.equal((await call('/api/trial',trial))[0],200)
  assert.equal((await call('/api/trial',trial))[0],409)
  assert.equal(Date.parse((await account()).trialEnds),now+7*86400000)
+ assert.equal(Array.from(rows.entries()).find(([key])=>key.startsWith('trial/'))[1].value.reminderEmail,email)
+ assert.equal((await call('/api/trial-reminders'))[0],401)
  assert.equal(mail.length,3)
  const welcome=mail[2]
  assert.equal(welcome.subject,'Welcome to Terrivant — your 7-day trial')

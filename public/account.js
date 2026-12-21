@@ -56,8 +56,9 @@ async function init(){
  if(a.testURL&&a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
  const trial=!!a.trialEligible&&!a.paid
  $('trial').hidden=!trial
+ $('trial-notice').hidden=!trial
  if(trial)$('access').textContent='Try Professional for seven days. No card needed. Access ends automatically.'
- if(a.trialEnds)$('access').textContent='Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':'')
+ if(a.trialEnds)$('access').textContent='Trial ends '+new Date(a.trialEnds).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' PT. No automatic charge.'+(a.billing?' Subscribing starts paid billing immediately.':' Paid signups aren’t open yet.')
  if(a.passkey&&a.mail)$('access').textContent='To try Professional, sign out and use your work email.'
  if(!signed&&a.mail)$('access').textContent='Sign in with your work email for a seven-day trial. No card needed.'
  $('checkout').hidden=!(a.billing&&a.email&&!a.paid)
@@ -106,7 +107,7 @@ $('filters').onsubmit=e=>{
 $('login').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await call('login',{email:$('email').value});msg('Check your inbox for a one-time link. It expires in ten minutes.')})}
 $('logout').onclick=()=>busy($('logout'),async()=>{await call('logout',{});location.replace('/account')})
 $('trial').onclick=()=>busy($('trial'),async()=>{
-  await call('trial',{confirm:true,owner:accountToken})
+  await call('trial',{confirm:true,owner:accountToken,reminder:$('reminder').checked})
   location.replace('/account')
 })
 for(const k of ['checkout','portal'])$(k).onclick=()=>busy($(k),async()=>{const {url}=await call(k,k==='checkout'?{plan:$('interval').value}:{});location.assign(url)})
