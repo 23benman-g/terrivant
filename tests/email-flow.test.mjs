@@ -78,10 +78,26 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal((await call('/api/verify',{code:link}))[0],401)
  const a=await account(),owner=a.accountToken
  assert.ok(a.trialEligible&&!a.member&&owner)
- const trial={owner,confirm:true}
+ assert.equal(mail.length,2)
+ const trial={owner,confirm:true,email:'other@example.invalid',sample:true}
+ assert.equal((await call('/api/trial',{owner,confirm:false}))[0],422)
+ assert.equal(mail.length,2)
  assert.equal((await call('/api/trial',trial))[0],200)
  assert.equal((await call('/api/trial',trial))[0],409)
  assert.equal(Date.parse((await account()).trialEnds),now+7*86400000)
+ assert.equal(mail.length,3)
+ const welcome=mail[2]
+ assert.equal(welcome.subject,'Welcome to Terrivant — your 7-day trial')
+ assert.match(welcome.html,/Welcome to Terrivant/)
+ assert.ok(welcome.html.includes(site+'/assets/mail-logo.png'))
+ for(const part of [welcome.text,welcome.html]){
+   assert.ok(part.includes(site+'/find-work?view=all'))
+   assert.ok(part.includes(site+'/account#filters'))
+   assert.match(part,/December 28, 2026 at 7:22 AM PST/)
+   assert.match(part,/won’t be charged/)
+   assert.doesNotMatch(part,/verify=|Preview|unsubscribe|other@example/i)
+ }
+ assert.equal((await account()).alerts,null)
  assert.equal((await call('/api/alerts',{owner,enabled:true,city:'Oakland',trade:'Tile'}))[0],200)
  const pref=()=>Array.from(rows.entries()).find(([key])=>key.startsWith('alerts/'))[1].value
  const url=new URL(stopLink(pref().id))
@@ -97,5 +113,5 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal(pref().enabled,true)
  assert.equal((await call(stop,{}))[0],200)
  assert.equal(pref().enabled,false)
- assert.equal(mail.length,3)
+ assert.equal(mail.length,4)
 })

@@ -6,8 +6,8 @@ import {boardTeams} from '../lib/channel.mjs'
 import {parseFeed} from '../lib/monitor.mjs'
 const now=Date.parse('2026-12-21T16:00:00Z')
 test('verified opt-in trial is account-bound, immutable, and lasts exactly seven days',async()=>{
- const records=new Map()
- const opts={user:{id:'one',email:'example@example.invalid'},now,auth:()=>true,read:k=>({value:records.get(k)}),write:(k,v)=>!records.has(k)&&records.set(k,v),db:()=>null,send:code=>code,err:code=>code,body:{confirm:true,start:1}}
+ const records=new Map(),welcomes=[]
+ const opts={onStarted:data=>welcomes.push(data),user:{id:'one',email:'example@example.invalid'},now,auth:()=>true,read:k=>({value:records.get(k)}),write:(k,v)=>!records.has(k)&&records.set(k,v),db:()=>null,send:code=>code,err:code=>code,body:{confirm:true,start:1}}
  for(const user of [null,{id:'one',passkey:true}])assert.equal(await beginTrial({...opts,user}),403)
  assert.equal(await beginTrial({...opts,auth:()=>false}),403)
  assert.equal(await beginTrial({...opts,body:{}}),422)
@@ -16,6 +16,7 @@ test('verified opt-in trial is account-bound, immutable, and lasts exactly seven
  assert.deepEqual(results.sort(),[200,409])
  const trial=records.get('trial/one')
  assert.deepEqual(trial,{start:now})
+ assert.deepEqual(welcomes,[{user:opts.user,start:now,trialEnds:new Date(now+604800000).toISOString()}])
  assert.equal(access(null,trial,now-1).member,false)
  assert.equal(access(null,trial,now+604799999).member,true)
  assert.equal(access(null,trial,now+604800000).member,false)
