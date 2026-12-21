@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto'
 import {access,beginTrial} from '../lib/access.mjs'
 import {inbox} from '../lib/inbox.mjs'
 import {classify} from '../public/rank.js'
@@ -38,14 +37,11 @@ async function digest(){
   const key='alerts/'+id,r=await read(key)
   if(r.value&&!await write(key,{...r.value,lastDay},r.revision))throw Error('Conflict')
  }
- return deliver({accounts,now,records:await matchingRecords(now),mark})
-}
-async function matchingRecords(now){
  const doc=await reviewed(),watch=guardBoard(visible(await signals(),true,now),doc)
  const updates=reviewedAlerts(inventory(),doc,watch,now)
  const allowedQuotes=new Set(build(inventory(),doc,watch,true,now).rows.flatMap(r=>classify(r,now).quotes.map(q=>q.url)))
  const current=watch.records.filter(m=>!m.disputed&&!m.disposition&&(!m.invitation||allowedQuotes.has(m.url)))
- return [...current,...updates]
+ return deliver({accounts,now,records:[...current,...updates],mark})
 }
 export default async function handler(req,res){
  const send=(code,value,type='application/json; charset=utf-8')=>{
@@ -160,17 +156,6 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
-  // Single requested production delivery. The proof binds a random 256-bit
-  // nonce AND the destination. No account, subscription, or daily marker changes.
-  if(action==='requested-sample'&&post){
-   const proof=createHash('sha256').update(raw).digest('hex')
-   if(process.env.VERCEL_ENV!=='production'||Date.now()>=1797874337000||!equal(proof,'6f9305a157ba0e9781d3b94492f4f4a37c5221fd7f39c2297501fd7a0c86b9f4'))return err(403,'Unavailable.')
-   const now=Date.now(),records=await matchingRecords(now)
-   if(!await write('delivery-test/'+proof,{at:now}))return err(409,'Already requested.')
-   const result=await deliver({accounts:[{id:proof,email:body.email,enabled:true,unsubscribe:origin+'/account',sample:true}],
-     records,now,mark:async()=>true})
-   return send(200,result)
-  }
   if(action==='invitations'&&(get||post)){
    if(raw?.length>12000)return err(413,'Invitation too long.')
    if(!body||typeof body!=='object')return err(422,'Invalid invitation.')
