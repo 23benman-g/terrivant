@@ -1,6 +1,6 @@
 // Build all three formats on-device. No remote PDF, analytics or calendar service.
 import {csvCell, datePT, names, day, classify} from './rank.js'
-import {needsTime} from './quote-inquiry.js'
+import {needsTime,packageCheck} from './quote-inquiry.js'
 
 const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
 const label=r=>names[r.status]||r.stage||'Unconfirmed'
@@ -51,7 +51,20 @@ export function pricingSheet(rows,now,kind='quotes'){
  const pending=kind==='ask'
  for(const row of rows){
   const r=classify(row,now)
-  if(r.dateWarning||r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>c.portalOnly&&!c.historic))continue
+  if(r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>c.portalOnly&&!c.historic))continue
+  if(r.package){
+   const p=r.package
+   const quote=r.quotes.find(q=>q.url===r.source&&q.date===p.bodyDeadline)
+   if(pending?!packageCheck(r,now):!quote)continue
+   const f={name:p.firm,source:r.source,asOf:r.boards[0].checkedAt?.slice(0,10),instructions:p.alternate,
+    note:pending?'Conflicting closing times. Ask for the current invitation.':'Confirm the latest addenda before submitting.'}
+   const list=(p.contacts||[]).filter(c=>c.name===p.firm&&c.source===r.source&&!c.historic&&!c.portalOnly&&
+    r.boards[0].package?.contacts?.some(d=>d.source===r.source&&d.name===p.firm&&d.person===c.person&&d.email===c.email&&d.phone===c.phone&&!d.historic&&!d.portalOnly))
+   groups.set(JSON.stringify([r.id,p.firm,r.source]),{r,ms:pending?NaN:Date.parse(quote.date),f,
+    recipients:list.length?list.map(c=>({...c,note:f.note})):[f]})
+   continue
+  }
+  if(r.dateWarning)continue
   for(const f of r.requests){
    const ms=Date.parse(f.quoteDeadline)
    if(pending?!needsTime(r,f):!(ms>now))continue

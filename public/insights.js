@@ -2,12 +2,13 @@ import {datePT,day} from './rank.js'
 
 const jobRole=/project (?:manager|executive|director|lead)|estimator|estimating|preconstruction|purchasing|procurement|construction manager|contract administrator|development (?:director|manager)|(?:director|president|vp) of (?:housing |real estate )?development|(?:president|vp),? real estate development|director of facilities|quote submission contact|soliciting quotes|quote request contact|bidder-list contact|bid coordinator|bid manager|work package manager/i
 export function contactType(c){
- if(c.historic||!c.source||!(c.email||c.phone))return ''
+ if(c.historic||!c.source)return ''
  if(c.portalOnly)return 'Official portal only'
+ if(!(c.email||c.phone))return ''
  if(c.agencyReview)return 'Planning contact'
  if(!c.person||!/^[\p{L}][\p{L}.'’\-]+\s+[\p{L}]/u.test(c.person)||
   /department|office|outreach|estimating|general|contact|purchasing|questions|bids? desk/i.test(c.person))return c.office?'Office referral':'Published contact'
- const executive=c.office&&c.fieldReview&&/director of construction|chief (?:of real estate development|real estate officer)|vice president of housing and real estate development|vp of project management|senior cost manager|(?:vice president|vp), (?:development|construction)|vice president of construction|northern california division president|director of field operations|partner, acquisitions & development/i.test(c.role)
+ const executive=c.office&&c.fieldReview&&/director of construction|co-lead of development|chief (?:of real estate development|real estate officer)|vice president of housing and real estate development|vp of project management|senior cost manager|(?:vice president|vp), (?:development|construction)|vice president of construction|northern california division president|director of field operations|partner, acquisitions & development/i.test(c.role)
  if((!jobRole.test(c.role)&&!executive)||/attendee|plan holder|consultant|design review|community development director|prior|former/i.test(c.role))return c.office?'Company referral':'Named contact'
  if(c.office||c.nameSource&&!c.assigned)return 'Company lead'
  if(c.projectId!=null||c.projectNamed||c.assigned||c.role==='UC project manager'||c.role==='Soliciting quotes'||c.projectRole)return 'Project lead'

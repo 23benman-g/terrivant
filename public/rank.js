@@ -16,7 +16,7 @@ export function stateOf(b,now){
 // Matching times are valid only when the GC explicitly requested trade prices.
 const zoned=v=>/T.*(?:Z|[+-]\d\d:\d\d)$/.test(v||'')&&Number.isFinite(Date.parse(v))
 function requests(r,now){
- if(r.dateWarning||r.boards.length&&r.boards.every(m=>m.stale))return []
+ if(r.dateWarning||r.contacts?.some(c=>c.portalOnly&&!c.historic)||r.boards.length&&r.boards.every(m=>m.stale))return []
  const live=r.bids.filter(b=>['open','restricted'].includes(b.status)).map(b=>b.due)
  if(r.bids.length&&!live.length&&r.bids.some(b=>b.status!=='notice'))return []
  const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
@@ -34,6 +34,8 @@ function requests(r,now){
   if(f.invitation){
    const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
    if(!m||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
+   if(f.tradeReview&&(!current(f.tradeReview,now)||!current(m.checkedAt,now,1)||m.disputed||m.disposition||m.addenda||
+      !live.includes(f.primeDeadline)||r.bids.some(b=>b.restrictedContact)))return false
    return f.scheduleOnly?true:m.deadline===f.quoteDeadline
   }
   const prime=Date.parse(f.primeDeadline)
@@ -53,7 +55,10 @@ export function events(r,now){
   if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
   if(!m.stale&&Date.parse(m.questions)>now&&Date.parse(m.questions)<Date.parse(m.deadline))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
   if(m.invitation||m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
-  list.push({label:m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.reviewed?m.documents[0].url:m.url})
+  const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
+    m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
+    Date.parse(m.package.opens)<=now&&m.id===r.id&&m.url===r.source&&current(m.checkedAt,now,1)
+  list.push({...(verified?{quote:true}:{}),label:m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.reviewed?m.documents[0].url:m.url})
  }
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
@@ -113,7 +118,7 @@ export function rank(r,p={},now=Date.now()){
  if(recent)add('Changed this week',5)
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
- const nextStep=r.requests?.find(f=>f.priceProposal)?.eligibility||r.contacts.find(c=>c.portalOnly)?.note||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+ const nextStep=r.requests?.find(f=>f.priceProposal||f.tradeReview)?.eligibility||r.contacts.find(c=>c.portalOnly)?.note||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':
