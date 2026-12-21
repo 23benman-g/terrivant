@@ -19,8 +19,52 @@ let types,trades,categories,fields,modes;
 const names={calendar:'Bid calendar',tenders:'Bid register',checks:'Source review',explore:'Project explorer',saved:'Saved projects',pipeline:'Pipeline',directory:'Directory',insights:'Market insights',account:'Preferences',alerts:'Updates',searches:'Saved searches',subscription:'Subscription'};
 const onMap=()=>['explore','saved'].includes(page);
 function say(s){clearTimeout(timeout);let t=$('#toast');t.textContent=s;t.classList.add('on');timeout=setTimeout(()=>t.classList.remove('on'),2600)}
+// Apply the same predicate to community counts, site pins, results and exports.
+const mapLayers=[
+ {title:'All projects',icon:'Map',hint:'Keep the current search and other filters.'},
+ {title:'Early opportunities',icon:'DraftingCompass',hint:'Planned, proposed or in review, before a bid notice.',test:j=>['Proposed','Planned','In review'].includes(j.stage)&&bidList(j).every(b=>b.kind==='forecast')},
+ {title:'Open bids',icon:'CalendarClock',hint:'Current public calls with a future submission date.',test:j=>bidList(j).some(b=>bidState(b)==='open')},
+ {title:'Restricted calls',icon:'ClipboardCheck',hint:'Eligibility limits, mandatory visits or qualifications.',test:j=>bidList(j).some(b=>['restricted','qualification'].includes(bidState(b)))},
+ {title:'Recent changes',icon:'Activity',hint:'Project or procurement changes in the past seven days.',test:j=>changedThisWeek().has(j.id)},
+ {title:'Bid contacts',icon:'PhoneCall',hint:'A published phone or email, including past bids.',test:j=>bidList(j).some(hasBidContact)},
+ {title:'In construction',icon:'Construction',hint:'Construction is the latest reported stage.',test:j=>j.stage==='Construction'},
+ {title:'Saved projects',icon:'Bookmark',hint:'Active projects saved in this workspace.',test:j=>isSaved(j)}
+];
+let recentSet,changeList,changeMinute;
+function changedThisWeek(){
+ const now=Date.now(),minute=Math.floor(now/60000);
+ if(!recentSet||changeList!==feedState?.checks||changeMinute!==minute){
+  changeList=feedState?.checks;changeMinute=minute;
+  recentSet=new Set((changeList||[]).filter(c=>Date.parse(c.at)<=now&&now-Date.parse(c.at)<604800000)
+   .flatMap(c=>[...(c.changed||[]),...(c.bidChanges||[])]))
+ }
+ return recentSet
+}
+const layerRule=title=>mapLayers.find(layer=>layer.title===title);
+function layerSheet(){
+ const rows=searchResults({...q,layer:''});
+ const items=mapLayers.map((opt,i)=>{
+  const n=i?rows.filter(j=>j.stage!=='Closed'&&opt.test(j)).length:rows.length;
+  const chosen=i?opt.title===q.layer:!q.layer;
+  return btn('chooseLayer:'+i,icon(opt.icon,20)+'<span>'+opt.title+'<small>'+opt.hint+'</small></span><strong>'+n+'</strong>'+icon(chosen?'Check':'ChevronRight',17),'chooseLayer','aria-pressed="'+chosen+'"')
+ }).join('');
+ const styles=['Light','Blueprint'].map((name,i)=>btn('layer:'+i,name,'btn','aria-pressed="'+(mapStyle===name)+'"')).join('');
+ sheet('Map layers','<div class="pad layerMenu"><p class="muted">Choose a layer to filter projects and pins together. Map markers group nearby communities.</p>'+items+
+ '<h3>Map appearance</h3><div class="appearance">'+styles+btn('layer:2',showLabels?'Hide place names':'Show place names','btn')+'</div></div>')
+}
+function openMapLink(){
+ const params=new URL(location.href).searchParams;
+ const key=params.get('layer'),city=params.get('city');
+ const index=['all','early','bids','restricted','changes','contacts','construction','saved'].indexOf(key);
+ if(index<0&&!communityNames.includes(city))return;
+ q={};sort=modes[0];
+ if(index>0)q.layer=mapLayers[index].title;
+ if(index===2||index===3)sort='Bid deadline';
+ if(communityNames.includes(city))q.region=city;
+}
 function searchResults(query=q,subset=page==='saved'){
- const list=jobs.filter(j=>(!subset||user.saved.includes(j.id))&&(!real||(bidMatch(j,query.bid)&&qualityMatch(j,query.quality)&&fieldFilter(j,query)&&(j.stage!=='Closed'||subset||query.stage==='Closed'||!!query.quality||query.access==='Updated records'||!!query.search||!!query.publisher)))&&
+ const layerTest=layerRule(query.layer)?.test;
+ const list=jobs.filter(j=>(!layerTest||j.stage!=='Closed'&&layerTest(j))&&(!subset||user.saved.includes(j.id))&&(!real||(bidMatch(j,query.bid)&&qualityMatch(j,query.quality)&&fieldFilter(j,query)&&(j.stage!=='Closed'||subset||query.stage==='Closed'||!!query.quality||query.access==='Updated records'||!!query.search||!!query.publisher)))&&
  (!query.search||matchesProject(j,query.search))&&
  (!query.region||j.city===query.region||j.county+' County'===query.region)&&
  (!query.type||j.type===query.type)&&(!query.stage||phases[j.phase]===query.stage)&&
@@ -50,9 +94,9 @@ const isSaved=j=>user.saved.includes(j.id);
 const bookmark=(j,cl='')=>ib('star:'+j.id,'Bookmark',(isSaved(j)?'Unsave ':'Save ')+j.name,'bookmark '+cl+(isSaved(j)?' marked':''),19);
 const mastLogo=brand.replace('wordmark-light.svg?v=6','wordmark.svg?v=8');
 function side(){
- return '<aside>'+btn('go:explore',brand,'brandbt','aria-label="Terrivant home"')+'<div class="workspace"><span class="worklabel">WORKSPACE</span>'+
+ return '<aside>'+btn('go:explore',brand,'brandbt','aria-label="Terrivant home"')+'<div class="workspace"><span class="worklabel">WORKSPACE</span><a class="nav" href="/find-work" title="Find Work" aria-label="Find Work">'+icon('HardHat',20)+'Find Work</a>'+
  navs.slice(0,5).map(([id,k,n])=>btn('go:'+id,icon(k,20)+n+(id==='saved'?'<span class="count" id="scount">'+user.saved.length+'</span>':''),'nav '+(page===id?'chosen':''),page===id?'aria-current="page"':'')).join('')+
- '<div class="sep"></div><div class="worklabel row">SAVED SEARCHES'+ib('go:searches','Settings2','Manage saved searches','smanage',16)+'</div>'+
+ '<a class="nav" title="Team workspace" aria-label="Team workspace" href="/team">'+icon('Users',20)+'Team workspace</a><div class="sep"></div><div class="worklabel row">SAVED SEARCHES'+ib('go:searches','Settings2','Manage saved searches','smanage',16)+'</div>'+
  user.searches.slice(0,3).map((s,i)=>btn('load:'+i,icon('Search',16)+'<span class="ell">'+esc(s.label)+'</span>','nav ssearch')).join('')+btn('allsearch',icon('CirclePlus',16)+'New search','nav ssearch add')+'</div>'+
  '<div class="bottomside"><a class="nav freeLink" href="/">'+icon('Map',19)+'Free preview</a><a class="nav freeLink" href="/account">'+icon('CreditCard')+'Billing &amp; alerts</a>'+btn('go:account',icon('Settings')+'Preferences','nav '+(page==='account'?'chosen':''))+
  btn('go:account',avatar(user.name)+'<span class="al"><strong class="ell">'+esc(user.name)+'</strong><small class="ell">'+esc(user.company)+'</small></span>'+icon('ChevronsUpDown',16),'userline')+'</div></aside>'
@@ -61,7 +105,7 @@ function navbar(){return '<nav class="bottom">'+navs.filter(x=>x[0]!=='insights'
 function head(){
  return '<header class="mast">'+deskMenu()+'<div class="desktop titleline"><h1>'+names[page]+'</h1>'+modeButton()+'</div>'+
  '<div class="mobile titleline">'+(page==='explore'?btn('go:explore',mastLogo,'brandbt'):'<h1>'+names[page]+'</h1>')+(page==='explore'?modeButton():'')+'</div>'+
- '<div class="row headerActions">'+(real?newsButton():'')+ '<a class="btn quickphone" href="/signals">'+icon('Activity',18)+'Bid watch</a>' +(onMap()?'<span class="desktop">'+btn('csv',icon('Download',17)+'Export','btn')+'</span>':'')+(page==='alerts'?'':bell())+btn('go:account',avatar(user.name),'mobile avatarbutton','aria-label="Account"')+'</div></header>'
+ '<div class="row headerActions"><a href="/find-work" class="mobile mobileWork">Find Work</a>'+(real?newsButton():'')+ '<a class="btn quickphone" href="/signals">'+icon('Activity',18)+'Bid watch</a>' +(onMap()?'<span class="desktop">'+btn('csv',icon('Download',17)+'Export','btn')+'</span>':'')+(page==='alerts'?'':bell())+btn('go:account',avatar(user.name),'mobile avatarbutton','aria-label="Account"')+'</div></header>'
 }
 function searchbar(id,ph,val){return '<label class="finder">'+icon('Search',19)+'<input type="search" autocomplete="off" aria-label="'+ph+'" id="'+id+'" maxlength="280" placeholder="'+ph+'" value="'+esc(val||'')+'">'+(!mobile&&!val?'<kbd>/</kbd>':'')+'</label>'}
 function toolbar(){const n=Object.keys(q).filter(k=>q[k]&&k!=='search'&&k!=='quality').length;return '<div class="toolbar">'+searchbar('search',real?(mobile?'Search projects':'Search projects, addresses, permits or firms'):'Search projects, cities…',q.search)+
@@ -88,7 +132,7 @@ function refreshResults(){
  watchResults();
  if($('.pins')){$('#peek').replaceChildren();drawPins(true);if(!real&&list.length===1)centerJob(list[0]);else fitMap()}
 }
-function mapHTML(){return '<section id="map" class="'+(mapStyle==='Blueprint'?'blueprint':'')+'" aria-label="East Bay project map"><div class="land"></div><div class="pins"></div><div class="mapTools">'+ib('fit','Scan','Fit all projects')+'<div>'+ib('zoomin','Plus','Zoom in')+ib('zoomout','Minus','Zoom out')+'</div></div><div class="legend">'+btn('layers',icon('Layers',17)+'<span>Layers</span>','mapbtn','aria-label="Map layers"')+(real?btn('street:-1',icon('MapPinned',17)+'Site pins','mapbtn sitesBtn'):'')+'</div><span class="mapnotice">'+(real?'Projects by community':'Illustrative map')+'</span><div id="peek"></div></section>'}
+function mapHTML(){return '<section id="map" class="'+(mapStyle==='Blueprint'?'blueprint':'')+'" aria-label="East Bay project map"><div class="land"></div><div class="pins"></div><div class="mapTools">'+ib('fit','Scan','Fit all projects')+'<div>'+ib('zoomin','Plus','Zoom in')+ib('zoomout','Minus','Zoom out')+'</div></div><div class="legend">'+btn('layers',icon('Layers',17)+'<span>'+esc(q.layer||'Layers')+'</span>','mapbtn layerToggle'+(q.layer?' set':''),'aria-haspopup="dialog" aria-label="Map layers'+(q.layer?', '+esc(q.layer):'')+'"')+(real?btn('street:-1',icon('MapPinned',17)+'Site pins','mapbtn sitesBtn'):'')+'</div><span class="mapnotice">'+(real?'Projects by community':'Illustrative map')+'</span><div id="peek"></div></section>'}
 let camera={x:866,y:860,z:1}, mapWidth=0,mapHeight=0, labelMode='Value', timers=[], touches=new Map(), moving=false;
 const cap=(v,l,h)=>Math.max(l,Math.min(h,v));
 function fitMap(){if(real)return fitRegion();
@@ -251,6 +295,7 @@ function detail(id,tab='Overview',stay=false){
  const scroll=stay?$('.pbody')?.scrollTop||0:0;
  detailTab=tab;detailId=id;pane='detail';const j=jobs[id],status=user.pipe[id],notes=user.notes[id]||[];
  let summary=tab==='Notes'?'':publicDetail(j,tab);
+ if(real&&tab==='Overview'&&j.stage!=='Closed')summary='<nav class="workActions" aria-label="Project actions"><a href="/find-work?project='+j.id+'">'+icon('HardHat',18)+'Find Work</a><a href="/team?project='+j.id+'">'+icon('Users',18)+'Team workspace</a></nav>'+summary;
  if(tab==='Notes')summary='<form id="noteform"><label for="newnote">Private project note</label><textarea id="newnote" rows="3" name="body" required maxlength="800" placeholder="Add an update or follow-up…"></textarea><button class="btn primary">Save note</button></form>'+notes.map((n,i)=>'<article class="note"><div class="row"><b>'+esc(user.name)+' · '+esc(n.date)+'</b>'+ib('delnote:'+i,'Trash2','Remove note','',16)+'</div><p>'+esc(n.body)+'</p></article>').join('')+(!notes.length?'<p class="muted">Notes stay with this workspace.</p>':'');
  const tabs=real?publicTabs:['Overview','Team','Notes'];
  const facts=real?summaryFacts(j):[['Est. value',money(j.value)],['Size',j.area?.toLocaleString('en-US')+' sf'],['Type',j.type]];
@@ -282,7 +327,7 @@ function run(a,el){
  case 'dataset':qualityPanel();break;
  case 'cluster':visitCluster(i);break;
  case 'city':visitCity(i);break;
- case 'clearFocus':if(q.region)delete q.region;else if(q.publisher)delete q.publisher;else if(q.progress)delete q.progress;else if(q.access)delete q.access;else delete q.bid;render();break;
+ case 'clearFocus':if(q.layer){delete q.layer;if(sort==='Bid deadline')sort=modes[0]}else if(q.region)delete q.region;else if(q.publisher)delete q.publisher;else if(q.progress)delete q.progress;else if(q.access)delete q.access;else delete q.bid;render();break;
  case 'publisher':closePanel();page='explore';q={publisher:sources[i]};view='Split';sel=undefined;render();break;
  case 'more':appendResults(el,i);break;
  case 'labelToggle':showLabels=!showLabels;drawMap();break;
@@ -309,21 +354,27 @@ function run(a,el){
  case 'read':user.seen=noticeList().map(n=>n.id);persist();render();break;
  case 'toggle':user[v]=!user[v];persist();{let y=$('.content').scrollTop;render();$('.content').scrollTop=y}break;
  case 'star':{let was=isSaved(j);if(was)user.saved=user.saved.filter(n=>n!==i);else user.saved.push(i);persist();
- if(page==='saved'||page==='account'){retainResults()}else{
+ if(page==='saved'||page==='account'||q.layer==='Saved projects'){retainResults()}else{
  document.querySelectorAll('[data-act="star:'+i+'"]').forEach(b=>b.outerHTML=bookmark(j));if($('#scount'))$('#scount').textContent=user.saved.length}
- if(panel.open){if(page==='saved'||page==='account')detail(i,detailTab,true)}else say(was?'Removed from saved':'Project saved');break}
+ if(panel.open){if(page==='saved'||page==='account'||q.layer==='Saved projects')detail(i,detailTab,true)}else say(was?'Removed from saved':'Project saved');break}
  case 'pin':if(i===sel&&mobile&&view==='Split')detail(i);else selectJob(i,true);break;
  case 'unpeek':$('#peek').replaceChildren();break;
  case 'zoomin':zoomBy(1.23);break;case 'zoomout':zoomBy(1/1.23);break;case 'fit':if(mobile&&view==='Split'){view='Map';render();break}if(real)fitRegion(true);else fitMap();if(searchResults().length)$('#peek').replaceChildren();break;
- case 'layers':dropdown(el,real?['Light','Blueprint',showLabels?'Hide place names':'Show place names']:['Light','Blueprint','Value labels','Building icons'],mapStyle,'layer');break;
- case 'layer':if(i<2){mapStyle=i?'Blueprint':'Light';$('#map').classList.toggle('blueprint',i===1)}else if(real){showLabels=!showLabels;drawMap()}else{labelMode=i===2?'Value':'Icon';drawPins()}break;
+ case 'layers':if(real)layerSheet();else dropdown(el,['Light','Blueprint','Value labels','Building icons'],mapStyle,'layer');break;
+ case 'chooseLayer':{
+  if(!mapLayers[i])break;
+  if(i)q.layer=mapLayers[i].title;else delete q.layer;
+  if(['Open bids','Restricted calls'].includes(q.layer))sort='Bid deadline';else if(sort==='Bid deadline')sort=modes[0];
+  sel=undefined;closePanel();render();$('.layerToggle')?.focus({preventScroll:true});break
+ }
+ case 'layer':if(real)closePanel();if(i<2){mapStyle=i?'Blueprint':'Light';$('#map').classList.toggle('blueprint',i===1)}else if(real){showLabels=!showLabels;drawMap()}else{labelMode=i===2?'Value':'Icon';drawPins()}break;
  case 'view':if(view!==v){view=v;retainResults(true)}break;
  case 'sort':dropdown(el,modes,sort,'orderby');break;
  case 'orderby':sort=modes[i];sel=undefined;render(false);break;
  case 'filter':dropdown(el,[v==='region'?'East Bay, CA':'All '+fields[v].toLowerCase()+'s',...categories[v]],q[v]||(v==='region'?'East Bay, CA':'All '+fields[v].toLowerCase()+'s'),'setfilter:'+v);break;
  case 'setfilter':q[v]=+w?categories[v][+w-1]:'';render();break;
  case 'report':closePanel();page='explore';view='Split';sel=undefined;q={[v]:categories[v][+w]};render();break;
- case 'clear':q={};if(sort==='Best fit')sort=modes[0];closePanel();render();break;
+ case 'clear':q={};if(['Best fit','Bid deadline'].includes(sort))sort=modes[0];closePanel();render();break;
  case 'filters':filterSheet();break;
  case 'saveSearch':sheet('Save search',form('saveform',field('label','Name',Object.values(q).filter(Boolean).join(' · ').slice(0,42)||'East Bay projects')+'<p>'+searchResults(q,false).length+' matches across Explore. Find this search in your workspace and see matches in Updates.</p>','Save search'));break;
  case 'allsearch':filterSheet(true);break;

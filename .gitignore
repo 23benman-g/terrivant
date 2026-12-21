@@ -7,3 +7,6 @@ feed.json
 initial.json
 matches.json
 client/
+
+enrichment.json
+bidder-evidence.json

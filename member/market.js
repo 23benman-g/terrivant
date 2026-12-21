@@ -193,16 +193,16 @@ function sourceData(){
  types=[...new Set(rows.map(j=>j.type))].sort();
  trades=[...new Set(rows.flatMap(j=>real?[...j.trades,...mentionedTrades(j)]:j.trades))].sort();
  categories={region:['Alameda County','Contra Costa County',...[...new Set(rows.map(j=>j.city))].sort()],type:types,stage:phases,value:['Under $10M','$10M – $25M','$25M – $50M','$50M and up'],trade:trades,updated:['Last 24 hours','Last 48 hours','Last 3 days'],publisher:sources,period:['2026','2025','Before 2025','Undated'],progress:['Before construction','Construction']};
- if(real){categories.bid=bidOptions;categories.quality=qualityOptions;categories.period=[...new Set(rows.map(recordPeriod).filter(v=>/^20\d\d$/.test(v)))].sort().reverse().concat(['Before 2025','Forecast period','Undated'])}
+ if(real){categories.layer=mapLayers.slice(1).map(v=>v.title);categories.bid=bidOptions;categories.quality=qualityOptions;categories.period=[...new Set(rows.map(recordPeriod).filter(v=>/^20\d\d$/.test(v)))].sort().reverse().concat(['Before 2025','Forecast period','Undated'])}
  categories.access=['Project contacts','Builder or applicant with checked details','Parcel reference','County address point','Builder, applicant or designer','Checked contact or phone match','Dated milestones','Published points','Any map pin','Updated records','Named organizations','Parcel number','Reported size','Documented trade scope'];
- fields=real?{region:'Location',bid:'Bid status',quality:'Data quality',access:'Available information',progress:'Progress',stage:'Stage',type:'Project type',trade:'Potential trade',publisher:'Source',period:'Record year'}:{region:'Location',type:'Project type',stage:'Stage',value:'Est. value',trade:'Trade',updated:'Updated'};
+ fields=real?{region:'Location',layer:'Map layer',bid:'Bid status',quality:'Data quality',access:'Available information',progress:'Progress',stage:'Stage',type:'Project type',trade:'Potential trade',publisher:'Source',period:'Record year'}:{region:'Location',type:'Project type',stage:'Stage',value:'Est. value',trade:'Trade',updated:'Updated'};
  modes=real?['Record date','Contacts first','City','Bid deadline','Recently reviewed','Best fit','Most homes','Largest area','Name']:['Newest','Highest value','Largest area','Name'];
  sort=modes[0];navs[3][2]=real?'Network':'Directory';names.directory=navs[3][2];
  document.body.classList.toggle('publicMode',real);
 }
 function cityResultTag(){
- if(!real||!q.region&&!q.publisher&&!q.progress&&!q.access&&!q.bid||view==='Map')return '';
- const name=q.region||q.publisher||q.progress||q.access||q.bid;
+ if(!real||!q.region&&!q.publisher&&!q.progress&&!q.access&&!q.bid&&!q.layer||view==='Map')return '';
+ const name=q.layer||q.region||q.publisher||q.progress||q.access||q.bid;
  return btn('clearFocus','<span class="ell">'+esc(name)+'</span>'+icon('X',15),'citytag','aria-label="Remove '+esc(name)+' filter"');
 }
 function publicPicker(){

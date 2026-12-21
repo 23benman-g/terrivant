@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const params=new URL(location.href).searchParams
 const key='terrivant.watch.v1'
 let canEmail=false
-const msg=text=>{$('notice').hidden=false;$('notice').textContent=text}
+const msg=text=>{$('notice').hidden=false;$('notice').textContent=text;$('notice').scrollIntoView({block:'nearest'})}
 async function call(path,data){
  const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
  const out=await r.json()
@@ -34,16 +34,24 @@ async function init(){
  if(params.has('cancelled'))msg('Checkout closed. You can return when ready.')
  if(params.has('access'))msg('The full workspace requires Professional access. You can still browse the map, two project files and the directory.')
  const a=await call('account')
- $('identity').textContent=a.owner?'Signed in as the Terrivant owner.':a.email?'Signed in as '+a.email:'You’re viewing the free preview.'
- $('entry').hidden=Boolean(a.email||a.owner||!a.mail)
- $('owner').hidden=Boolean(a.email||a.owner)
- $('logout').hidden=!a.email&&!a.owner
+ const signed=Boolean(a.email||a.owner||a.passkey)
+ const support=window.isSecureContext&&navigator.credentials&&window.PublicKeyCredential?.parseCreationOptionsFromJSON&&PublicKeyCredential.parseRequestOptionsFromJSON&&PublicKeyCredential.prototype.toJSON
+ $('free').hidden=signed
+ $('keys').hidden=!support
+ $('unsupported').hidden=!!support
+ $('profile').hidden=!a.passkey
+ $('team').hidden=!signed
+ $('identity').textContent=a.passkey?'Signed in with your free passkey.':a.owner?'Signed in as the Terrivant owner.':a.email?'Signed in as '+a.email:'You’re viewing the free preview.'
+ $('entry').hidden=signed||!a.mail
+ $('owner').hidden=signed
+ $('logout').hidden=!signed
  $('open').hidden=!a.member
  $('session').hidden=!a.sandboxKey
  if(a.testURL){$('sandbox').href=a.testURL;$('sandbox').hidden=false
-  if(a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
+ 
  }
  $('access').textContent=a.member?'Your workspace is available.':!a.billing?'New subscriptions are not available yet. The free preview has no time limit.':a.email?'Renews monthly until you cancel. Manage or cancel through Stripe.':'Sign in with your work email to subscribe.'
+ if(a.testURL&&a.testEvent)$('access').textContent+=' Last sandbox event · '+a.testEvent
  $('checkout').hidden=!(a.billing&&a.email&&!a.member)
  $('portal').hidden=!(a.customer&&a.billing)
  canEmail=Boolean(a.member&&a.mail&&a.email)
@@ -80,3 +88,22 @@ $('session').onclick=()=>busy($('session'),async()=>{
  location.assign(url)
 })
 init().catch(()=>{$('identity').textContent='Account temporarily unavailable.';msg('Please refresh to try again.')})
+
+async function authenticate(step){
+ const controls=[$('register'),$('signin')]
+ controls.forEach(b=>b.disabled=true)
+ try{
+  const {options}=await call('passkey',{step})
+  const credential=step==='register'
+   ?await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(options)})
+   :await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)})
+  if(!credential)return msg('No passkey selected. You can continue browsing for free.')
+  await call('passkey',{step:'finish',credential:credential.toJSON()})
+  location.replace('/find-work')
+ }catch(error){
+  msg(error.name==='NotAllowedError'||error.name==='AbortError'?'Passkey sign-in was cancelled or timed out. You can try again.':
+     error instanceof DOMException?'Your device couldn’t use a passkey. Try opening Terrivant in your main browser.':error.message)
+ }finally{controls.forEach(b=>b.disabled=false)}
+}
+$('register').onclick=()=>authenticate('register')
+$('signin').onclick=()=>authenticate('login')

@@ -1,3 +1,6 @@
+import {team} from '../lib/team.mjs'
+import {passkey} from '../lib/passkeys.mjs'
+import {build,projects,layers,validSettings} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -47,10 +50,19 @@ export default async function handler(req,res){
   if(action==='health'&&get){
    const snap=inventory(),n=active(snap.feed).length
    const obj=await read('market/monitor'),f=await reviewed()
-   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
+   return send(200,{status:'ok',active:active(f).length,baseline:n,revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:snap.initial.sources.length,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
-  if((action==='preview'||action==='signals')&&get){
+  if(['preview','signals','work'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
+  }
+  if(action==='layers'&&get)return send(200,layers(inventory(),await reviewed()))
+  if(action==='work'&&get){
+   const snap=inventory()
+   const [doc,rawWatch,full,prefs]=await Promise.all([reviewed(),signals(),allowed(user),user?read('finder/'+user.id):{}])
+   const data=build(snap,doc,visible(rawWatch,true),full)
+   const profile=full?(await read('workspace/'+user.id)).value?.profile:null
+   return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
+    settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
   }
   if(action==='preview'&&get){
    let feed,full=false
@@ -61,7 +73,7 @@ export default async function handler(req,res){
    let data
    try{data=await signals()}catch{data=initial();data.unavailable=true}
    const full=await allowed(user),result=visible(data,full)
-   if(full)for(const r of result.records)r.catalogId=inventory().matches[r.id]
+   if(full)for(const r of [...result.records,...result.history])r.catalogId=inventory().matches[r.id]
    return send(200,{...result,unavailable:!!data.unavailable})
   }
   if(action==='start'&&get){
@@ -72,7 +84,7 @@ export default async function handler(req,res){
   if(action==='return'&&get){
    if(!verifyLaunch(req,url))return redirect('/account?expired=1')
    res.setHeader('Set-Cookie',[cookie('state','',0),token({id:'owner',owner:true})])
-   return redirect('/app')
+   return redirect('/find-work')
   }
   if(['monitor','daily'].includes(action)){
    if(!get||!process.env.CRON_SECRET||!equal(req.headers.authorization,'Bearer '+process.env.CRON_SECRET))return err(401,'Scheduler only.')
@@ -113,6 +125,20 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(action==='passkey'&&post)return await passkey({req,res,user,body,read,write,mac,send,err})
+  if(action==='finder'&&post){
+   if(!user||!equal(body.owner,mac('finder/'+user.id)))return err(403,'Sign-in changed.')
+   if(raw.length>128000||!validSettings(body.settings))return err(422,'Check the selected preferences.')
+   const key='finder/'+user.id,r=await read(key),version=(r.value?.version||0)+1
+   if(body.version!==version-1||!await write(key,{settings:body.settings,version},r.revision))return err(409,'Saved settings changed. Reload before editing.')
+   return send(200,{version})
+  }
+  if(action==='team'&&(get||post)){
+   if(!user)return err(401,'Please sign in first.')
+   const full=await allowed(user)
+   if(raw?.length>10000)return err(413,'Check the submitted details.')
+   return await team({user,body,get,read,write,mac,send,err,full,allowed,projects:full?projects(inventory(),await reviewed()):[]})
+  }
   if(action==='sandbox-checkout'&&post){
    if(!user?.owner||!sandboxReady())return err(403,'Owner sandbox unavailable.')
    return send(200,await sandboxCheckout(user,body.operation))
@@ -133,13 +159,27 @@ export default async function handler(req,res){
    const testURL=user?.owner&&link?.startsWith('https://buy.stripe.com/test_')?link:sandbox?.expires*1000>Date.now()&&['g','c'].some(s=>sandbox.url.startsWith('https://checkout.stripe.com/'+s+'/pay/cs_test_'))?sandbox.url:undefined
    const row=user?.email?await db('billing_get',{user_id:user.id}):null
    const profile=user?(await read('alerts/'+user.id)).value:null
-   return send(200,{email:user?.email,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
+   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,member:await allowed(user),billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   if(action==='explorer'&&get&&!await allowed(user))return redirect('/account?access=1')
   if(!user||!await allowed(user))return err(user?403:401,'Professional access required.')
   if(action==='explorer'&&get)return send(200,inventory().html,'text/html; charset=utf-8')
   if(action==='explorer-js'&&get)return send(200,inventory().js,'text/javascript; charset=utf-8')
+  if(action==='shortlist'&&post){
+   const {adding,id}=body
+   if(!equal(body.owner,mac('finder/'+user.id)))return err(403,'Sign-in changed.')
+   if(typeof adding!=='boolean'||!Number.isInteger(id)||!projects(inventory(),await reviewed()).some(p=>p.id===id))return err(422,'Project not available.')
+   const key='workspace/'+user.id,record=await read(key)
+   const value=record.value||{revision:0,profile:defaultProfile()}
+   const list=new Set(value.profile.eastBay.saved)
+   if(adding)list.add(id);else list.delete(id)
+   const saved=Array.from(list)
+   value.profile.eastBay.saved=saved
+   const next={revision:value.revision+1,profile:value.profile,updatedAt:new Date().toISOString()}
+   if(!await write(key,next,record.revision))return err(409,'Workspace updated in another window.')
+   return send(200,{saved})
+  }
   if(action==='alerts'&&post){
    if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||(body.enabled&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
    const key='alerts/'+user.id,prev=await read(key)

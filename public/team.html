@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12283f">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Team board · Terrivant</title>
+  <link rel="icon" href="/assets/app-icon.svg">
+  <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/atlas.css">
+  <link rel="stylesheet" href="/directory.css">
+  <link rel="stylesheet" href="/pages.css">
+  <link rel="stylesheet" href="/team.css">
+  <script defer src="/team.js"></script>
+</head>
+<body>
+  <header>
+    <div class="mast">
+      <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg" width="174" height="30"></a>
+      <nav aria-label="Main navigation">
+        <a href="/find-work">Find Work</a>
+        <a href="/signals">Bid watch</a>
+        <a href="/team" aria-current="page">Team board</a>
+      </nav>
+      <a class="account" href="/account">Account</a>
+      <a class="workspace" href="/app">Workspace</a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="kicker"><span>East Bay</span><span>Team workspace</span></div>
+      <h1>Team board</h1>
+      <p>Assign an estimator, set the next call and keep project notes together. Follow-up dates are internal to the team.</p>
+    </div>
+    <p id="notice" role="status">Checking your membership…</p>
+    <section id="guest" hidden>
+      <h2>Keep track of who’s following up</h2>
+      <p>A Professional member can invite four teammates to work on assigned projects. Sign in with a free passkey account, return here and share your team code with the board owner. If you already have an invitation, reopen it after signing in.</p>
+      <a class="solid" href="/account">Go to account</a>
+      <a href="/find-work">Browse Find Work</a>
+    </section>
+    <div id="private" hidden>
+      <section id="join" hidden>
+        <h2>Accept your invitation</h2>
+        <p>Your display name and the updates you post will be visible to everyone on this board. Your private workspace stays separate.</p>
+        <form id="accept">
+          <label>Your display name<input name="person" required minlength="2" maxlength="60" autocomplete="name"></label>
+          <button>Join team</button>
+        </form>
+      </section>
+      <section id="identity">
+        <details id="codeInfo">
+          <summary>Your team code</summary>
+          <p>Share this code with a board owner. Only this account can accept the matching invitation. A guest can update shared assignments and notes. Full project files require a Professional account.</p>
+          <label>Account code<input id="code" readonly></label>
+          <button id="copyCode">Copy code</button>
+          <span id="copied" role="status"></span>
+        </details>
+      </section>
+      <section id="starter" hidden>
+        <h2>Create a board</h2>
+        <p>Start with a project from Find Work. Invite up to four other members when you’re ready. Only the updates you add here are shared.</p>
+        <form id="create">
+          <label>Team name<input name="name" required minlength="2" maxlength="60" autocomplete="organization" placeholder="Company or team"></label>
+          <label>Your display name<input name="person" required minlength="2" maxlength="60" autocomplete="name"></label>
+          <button>Create board</button>
+        </form>
+      </section>
+      <section id="board" hidden>
+        <div class="line">
+          <label id="choose" hidden>Switch board<select id="boards"></select></label>
+          <h2 id="title"></h2>
+          <button class="link" id="refresh">Refresh board</button>
+          <button id="new">Add project</button>
+        </div>
+        <div class="layout">
+          <div>
+            <div id="metrics"></div>
+            <div class="line filters">
+              <label>Assigned to<select id="people"></select></label>
+              <label>Status<select id="status"></select></label>
+            </div>
+            <div id="tasks"></div>
+            <details id="activity">
+              <summary>Recent activity and notes</summary>
+              <p id="retention"></p>
+              <ol id="events"></ol>
+            </details>
+          </div>
+          <aside>
+            <h2>Members</h2>
+            <p id="seats"></p>
+            <ul id="members"></ul>
+            <div id="access" hidden>
+              <h3>Invite a member</h3>
+              <p>Ask your teammate to sign in and copy their team code on this page. You can also use their verified email. Each link works once for the intended account and expires in 48 hours.</p>
+              <form id="invite">
+                <label>Team code or email<input name="email" type="text" autocapitalize="none" spellcheck="false" maxlength="254" required autocomplete="off"></label>
+                <button>Create invite link</button>
+              </form>
+              <div id="link" hidden>
+                <label>Private link<input id="secret" readonly></label>
+                <p id="instructions" role="status">Share this link directly with the intended member. No email was sent. This link appears only once.</p>
+                <button id="copy">Copy link</button>
+                <button id="hide" class="link">Hide</button>
+              </div>
+              <ul id="pending"></ul>
+            </div>
+            <button id="start" class="link" hidden>Create my own board</button>
+          </aside>
+        </div>
+      </section>
+    </div>
+    <dialog id="editor" aria-labelledby="editTitle">
+      <form id="changes">
+        <div class="line">
+          <h2 id="editTitle">Add project</h2>
+          <button type="button" id="close" class="link">Close</button>
+        </div>
+        <div id="pick">
+          <label>Search projects<input id="search" type="search" placeholder="Project or city" autocomplete="off"></label>
+          <label>Project<select id="projects" name="project" required></select></label>
+        </div>
+        <p id="current"></p>
+        <div class="fields">
+          <label>Assigned to<select name="assignee" id="assignee"></select></label>
+          <label>Status<select name="stage" id="stage"></select></label>
+        </div>
+        <label>Next action<input id="next" name="next" maxlength="180" required placeholder="Call the estimator about the bid package"></label>
+        <label>Follow-up date (optional)<input id="due" name="due" type="date" min="2000-01-01" max="2099-12-31"></label>
+        <label>Shared note (optional)<textarea name="note" rows="3" maxlength="900" placeholder="What should the team know?"></textarea></label>
+        <p>Anyone on this board, including free guests, can view and update this assignment. The project title, city and your note will be shared. No message will be sent.</p>
+        <p id="error" role="alert" hidden></p>
+        <button id="save">Save to board</button>
+        <details id="history"><summary>Project history</summary><ol id="log"></ol></details>
+      </form>
+    </dialog>
+    <noscript>Enable JavaScript to use your team board.</noscript>
+  </main>
+</body>
+</html>

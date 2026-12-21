@@ -117,7 +117,7 @@ function evidenceBar(){
  if(!real||page!=='explore')return '';
  const personal=q.quality==='For you',direct=q.quality==='Team contacts';
  const selected=(act,name,on)=>btn(act,name,'lens '+(on?'selected':''),'aria-pressed="'+on+'"');
- return '<div class="evidenceBar">'+selected('allJobs',mobile?'All':'All projects',!q.quality&&!q.bid)+selected('bidFilter:1',(mobile?'Bids':'Open bids')+' '+publicJobs.filter(j=>j.stage!=='Closed'&&bidMatch(j,bidLabels.open)).length,q.bid===bidLabels.open)+selected('tailored','For you',personal)+selected('direct',mobile?'Contacts':'Team contacts',direct)+
+ return '<div class="evidenceBar">'+selected('allJobs',mobile?'All':'All projects',!q.quality&&!q.bid&&!q.layer)+selected('bidFilter:1',(mobile?'Bids':'Open bids')+' '+publicJobs.filter(j=>j.stage!=='Closed'&&bidMatch(j,bidLabels.open)).length,q.bid===bidLabels.open||q.layer==='Open bids')+selected('tailored','For you',personal)+selected('direct',mobile?'Contacts':'Team contacts',direct)+
  (mobile?btn('changes',icon('Activity',17),'lens changeMobile','aria-label="Project updates" title="Project updates"'):'')+btn('quality',icon(feedState?.unavailable?'CloudOff':'ShieldCheck',17)+(mobile?'':feedState?.unavailable?'Feed offline':'Data quality'),'lens info '+(q.quality&&!personal&&!direct?'selected':''),'aria-label="Data quality and bid status" title="Data quality and bid status"')+'</div>'
 }
 function projectIcon(j){

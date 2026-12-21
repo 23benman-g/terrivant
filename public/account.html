@@ -20,7 +20,8 @@
     <div class="mast">
       <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg" width="174" height="30"></a>
       <nav aria-label="Main navigation">
-        <a href="/">Projects</a>
+        <a href="/find-work">Find Work</a>
+        <a href="/">Map</a>
         <a href="/signals">Bid watch</a>
         <a href="/directory">Directory</a>
       </nav>
@@ -37,8 +38,23 @@
   <div id="notice" role="status" hidden></div>
   <div class="sections">
     <div>
+      <section id="free" hidden>
+        <h2>Free Find Work profile</h2>
+        <p>Keep your Find Work preferences across devices that share your passkey. You can browse two project files, follow bid boards and search the directory for free.</p>
+        <div id="keys" hidden>
+          <button type="button" id="register">Create a free profile</button>
+          <button type="button" id="signin">Sign in with a passkey</button>
+          <p class="help">Use your device’s screen lock to create a passkey. Keep it in your password manager. Without it, this profile can’t be recovered by email.</p>
+        </div>
+        <p id="unsupported" class="help" hidden>Passkeys require a compatible browser. Open this page in the latest Safari, Chrome, Edge or Firefox, or <a href="/find-work">continue without signing in</a>.</p>
+      </section>
+      <section id="profile" hidden>
+        <h2>Your Find Work profile</h2>
+        <p>Set your preferences in Find Work. Sign in with the same passkey to pick up where you left off.</p>
+        <a href="/find-work">Open Find Work</a>
+      </section>
       <section id="entry" hidden>
-        <h2>Sign in</h2>
+        <h2>Member sign-in</h2>
         <p>Use a one-time email link to sign in or create an account.</p>
         <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit">Send sign-in link</button></form>
       </section>
@@ -69,6 +85,7 @@
       </ul>
       <p id="access"></p>
       <a id="open" href="/app" hidden>Open workspace</a>
+      <a id="team" href="/team" hidden>Team board and invitation code</a>
       <button id="checkout" hidden>Subscribe for $99/month</button>
       <button id="portal" hidden>Manage billing</button>
       <a href="/">View the free projects</a>

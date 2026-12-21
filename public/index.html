@@ -18,6 +18,7 @@
  <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=9" width="174" height="30"></a>
  <label id="searchbox"><input type="search" autocomplete="off" id="find" placeholder="City, trade, project or bid number" aria-label="Search cities and free projects"></label>
  <nav id="actions" aria-label="Main navigation">
+  <a class="findWork" href="/find-work">Find Work</a>
   <a class="desktop" href="/signals">Bid watch</a>
   <a class="desktop" href="/directory">Directory</a>
   <button class="saved" data-do="saved" aria-label="Saved projects" aria-pressed="false"></button>
@@ -30,6 +31,7 @@
  <section class="map" id="map" aria-label="East Bay community map">
   <div id="surface"></div><div id="pins"></div>
   <div class="mapView"></div><div class="controls" role="group" aria-label="Map controls"></div>
+  <button id="mapLayers" data-do="layers" aria-haspopup="dialog" aria-label="Map layers">Layers</button>
   <div class="legend"><span class="legendOpen">Free project</span><span class="legendLock">Locked by area</span></div>
  </section>
  <section class="list" aria-label="Projects">

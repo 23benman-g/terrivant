@@ -1,0 +1,134 @@
+// Build all three formats on-device. No remote PDF, analytics or calendar service.
+import {csvCell, datePT, names, day} from './rank.js'
+
+const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+const label=r=>names[r.status]||r.stage||'Unconfirmed'
+const combine=xs=>xs.filter(Boolean).join(' · ')
+const match=r=>r.direct?'Trade in source':r.inferred?'Possible match by project type':''
+const url=v=>{
+ try{
+  const u=new URL(v)
+  return u.protocol==='https:'&&!u.username&&!u.password?u.href:''
+ }catch{return ''}
+}
+const contact=r=>{
+ const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
+ if(inquiry)return {...inquiry.contact,source:inquiry.contact.source||inquiry.source}
+ return r.contacts.find(c=>!c.historic&&(c.phone||c.email))
+}
+const describe=c=>c?combine([c.name,c.role,c.phone,c.email]):''
+const team=r=>r.firms.map(f=>combine([f.name,f.role,f.asOf,url(f.source)])).join(' | ')
+const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
+export function csv(rows,now){
+ const headings=['Snapshot PT','Project','City','Address','Reference','Type','Stage','Bid status','Score','Score factors','Trade basis','Trade terms','Next action','Dates PT','Contact','Role','Phone','Email','Contact record','Firm and role evidence','Publisher','Record source','Last change','Saved','Scope','Check before bidding']
+ const lines=rows.map(r=>{
+  const c=contact(r),change=r.changes[0]
+  const dates=agenda([r],now).map(e=>combine([e.label,clock.format(e.ms),e.href])).join(' | ')
+  return [datePT(now),r.name,r.city,r.address,r.ref,r.type,r.stage,label(r),r.score,
+   r.points.map(([reason,n])=>reason+' ('+n+')').join(' | '),match(r),
+   r.clues.map(x=>combine([x.trade,x.term,url(x.source)])).join(' | '),
+   r.nextStep,dates,c?.name,c?.role,c?.phone,c?.email,url(c?.contactSource||c?.source),team(r),
+   r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
+   r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | ')]
+ })
+ return '\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'
+}
+
+export function agenda(rows,now){
+ const unique=new Map()
+ for(const r of rows)for(const event of r.events){
+  const ms=Date.parse(event.date)
+  if(!(ms>now)||!/(Z|[+-]\d\d:?\d\d)$/i.test(event.date))continue
+  const href=url(event.url)||url(r.source)
+  const key=JSON.stringify([r.id??r.name,event.label,ms,href])
+  unique.set(key,{r,label:event.label,ms,href,key})
+ }
+ return [...unique.values()].sort((a,b)=>a.ms-b.ms)
+}
+
+const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
+const icalText=s=>String(s).replaceAll('\\','\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\$&').replace(/[\x00-\x1f\x7f]/g,'')
+// RFC 5545 physical lines fit 75 octets, including the continuation space.
+function fold(line){
+ let result='',width=0
+ for(const ch of line){
+  const n=ch.codePointAt(0)
+  const bytes=n<=127?1:n<=2047?2:n<=65535?3:4
+  if(width+bytes>75){result+='\r\n ';width=1}
+  result+=ch
+  width+=bytes
+ }
+ return result
+}
+export function calendar(events,now){
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Terrivant//East Bay deadlines//EN','CALSCALE:GREGORIAN']
+ for(const {r,ms,label,href,key} of events){
+  const title=icalText(combine([label,r.name]))
+  lines.push('BEGIN:VEVENT','UID:'+encodeURIComponent(key)+'@terrivant.vercel.app','DTSTAMP:'+stamp(now),
+   'DTSTART:'+stamp(ms),'SUMMARY:'+title,'LOCATION:'+icalText(combine([r.address,r.city])),
+   'DESCRIPTION:'+icalText([clock.format(ms),r.nextStep,'Confirm requirements and addenda with the issuer. A prime due date may differ from the trade cutoff.',href].filter(Boolean).join('\n')))
+  if(href)lines.push('URL:'+href)
+  const delta=ms-now
+  const advance=delta>day?'P1D':delta>3600000?'PT1H':delta>900000?'PT15M':delta>60000?'PT1M':'PT0S'
+  lines.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-'+advance,'DESCRIPTION:'+title,'END:VALARM','END:VEVENT')
+ }
+ lines.push('END:VCALENDAR')
+ return lines.map(fold).join('\r\n')+'\r\n'
+}
+
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const link=(href,title)=>url(href)?'<a style="text-decoration:underline;color:#255178" href="'+escape(url(href))+'" rel="noreferrer">'+escape(title)+'</a>':escape(title)
+const clip=s=>s?.length>380?s.slice(0,377)+'…':s
+export function snapshot(rows,profile,now){
+ const calendar=agenda(rows,now)
+ const changed=rows.filter(r=>r.recent)
+ const highlights=rows.slice().sort((a,b)=>b.score-a.score).slice(0,12)
+ const days=calendar.slice(0,15)
+ const stats=[rows.length+' results',rows.filter(r=>r.status==='open').length+' open bids',
+  changed.length+' updated records',calendar.filter(e=>e.ms<=now+7*day).length+' dates in the next seven days']
+ return '<div><strong>TERRIVANT &nbsp; / &nbsp; EAST BAY</strong><h1>Weekly work brief</h1>'+
+  escape(combine([profile.trade||'All trades',profile.city||'East Bay',profile.sector||'All project types']))+
+  '<p>'+escape(clock.format(now))+' · Last seven days through today</p><b>'+escape(combine(stats))+'</b></div>'+
+  '<h2>Upcoming dates</h2><p>Pacific time. Confirm addenda and eligibility with the issuer. Prime bid dates and subcontractor quote cutoffs can differ.</p>'+
+  (days.map(e=>'<div><b>'+escape(clock.format(e.ms))+'</b> &nbsp; '+escape(e.label)+' &nbsp; '+link(e.href,e.r.name)+'</div>').join('')||'<p>No upcoming dates in these results.</p>')+
+  (calendar.length>days.length?'<small>Showing the first 15 of '+calendar.length+' dates. The calendar export includes the rest.</small>':'')+
+  '<h2>Priority projects</h2><p>Showing '+highlights.length+' of '+rows.length+' results. Scores rank fit and timing. They do not predict awards.</p>'+
+  highlights.map(r=>{
+   const c=contact(r)
+   const firms=r.firms.slice(0,3).map(f=>link(f.source,combine([f.name,f.role,f.asOf]))).join(' / ')
+   const change=r.recent&&r.changes[0]
+   const bid=r.bids.find(b=>b.status===r.status)
+   return '<section><b>'+escape(combine([r.score+' pts',label(r),r.city,r.stage,match(r),r.saved?'Saved':'']))+'</b>'+
+    '<h2>'+escape(r.name)+'</h2>'+escape(combine([r.ref,r.address]))+
+    '<p>'+escape(clip(r.scope))+'</p>'+
+    (change?'<div>Updated · '+escape(combine([change.label,datePT(Date.parse(change.at))]))+'</div>':'')+
+    (firms?'<div>Named firms · '+firms+'</div>':'')+
+    (c?'<div>Contact · '+link(c.contactSource||c.source,describe(c))+'</div>':'')+
+    (bid?'<p>'+escape(clip(combine([bid.eligibility,bid.note])))+' '+link(bid.source,'Procurement record')+'</p>':'')+
+    '<p><b>'+escape(r.nextStep)+'</b></p>'+link(r.source,r.publisher||'Project source')+'</section>'
+  }).join('')
+}
+
+export function report(rows,profile={},format){
+ if(!rows.length)return 0
+ const now=Date.now()
+ if(format==='print'){
+  const panel=document.getElementById('printout')
+  panel.innerHTML=snapshot(rows,profile,now)
+  window.addEventListener('afterprint',()=>panel.replaceChildren(),{once:true})
+  window.print()
+  return rows.length
+ }
+ if(!['ics','csv'].includes(format))throw Error('Unknown report format')
+ const events=format==='ics'?agenda(rows,now):null
+ if(events&&!events.length)return 0
+ const content=events?calendar(events,now):csv(rows,now)
+ const anchor=document.createElement('a')
+ anchor.href=URL.createObjectURL(new Blob([content],{type:(events?'text/calendar':'text/csv')+';charset=utf-8'}))
+ anchor.download='Terrivant-'+datePT(now)+'.'+format
+ document.body.append(anchor)
+ anchor.click()
+ anchor.remove()
+ setTimeout(()=>URL.revokeObjectURL(anchor.href),60000)
+ return events?.length??rows.length
+}

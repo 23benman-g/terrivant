@@ -276,3 +276,32 @@ dialog .bar .square{height:43px;width:43px}
  #pins button.freepin:hover,#pins button.freepin.lit{color:#b24319}
  #pins .lockpin:hover{background:#fefdf9;color:#20374f;border-color:#78899a}
 }
+
+/* Layer counts and public sample pins are always scoped to the same filter. */
+#mapLayers{position:absolute;z-index:6;top:21px;left:20px;font-size:.9rem;gap:9px;color:#193754;background:#fff;box-shadow:0 2px 6px #192f201c;min-height:42px;border:1px solid #8292a0;border-radius:4px;padding:0 13px}
+#mapLayers.active,#mapLayers:hover{background:#193754;color:white;border-color:white}
+.expandMap #mapLayers{top:calc(18px + env(safe-area-inset-top))}
+.layerChoice{display:grid;grid-template-columns:23px 1fr auto 19px;gap:12px;width:100%;text-align:left;min-height:76px;padding:14px 11px;border-bottom:1px solid var(--rule);font-size:.98rem;color:var(--pine)}
+.layerChoice:first-of-type{border-top:1px solid var(--rule)}
+.layerChoice small{display:block;font-weight:420;color:var(--slate);font-size:.83rem;line-height:1.4;margin-top:3px}
+.layerChoice strong{font-weight:590;font-variant-numeric:tabular-nums}
+.layerChoice:hover,.layerChoice:focus-visible{background:#f5f6f7}
+.layerChoice[aria-pressed=true]{background:#eff4f8;box-shadow:inset 3px 0 var(--pine)}
+.layerSheet .foot{margin:17px 0 0}
+#actions .findWork{color:#f9c79e;font-weight:640}
+#actions .findWork:hover{color:white;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:1250px) and (min-width:1100px){
+ #actions .saved span{display:none}
+ #actions{gap:16px}
+ #searchbox input::placeholder{font-size:.9rem}
+}
+@media(max-width:920px){#mapLayers{top:12px;left:11px;font-size:.84rem;gap:7px;min-height:39px;padding:0 10px}}
+@media(max-width:799px){
+ #actions .findWork{background:#f7bc88;color:#15293d;padding:0 12px;border-radius:3px;font-size:.9rem;min-height:37px}
+ #actions .findWork:hover{color:#15293d;background:#ffcf9f}
+ #actions .plan{display:none}
+ .quickLinks{display:grid;grid-template-columns:1fr 1fr}
+ #mapLayers{max-width:calc(100% - 75px)}
+ .layerChoice{gap:9px;padding:11px 9px}
+}
+@media(max-width:365px){#actions .findWork{font-size:.84rem;padding:0 7px}}

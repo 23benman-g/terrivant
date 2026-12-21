@@ -31,22 +31,70 @@ function plans(city='',localCount=0){
 }
 function menu(){
  modal('Explore Terrivant','<nav class="drawerNav" aria-label="Explore Terrivant">'+
- [['/','Map and projects','Map'],['/signals','Bid watch','Activity'],['/directory','Contractor directory','Building2'],['/app','Member explorer','PanelsTopLeft'],['/account','Account and email alerts','Bell']].map(([url,title,icon])=>'<a href="'+url+'">'+ic(icon,21)+title+'</a>').join('')+
+ [['/find-work','Find Work','HardHat'],['/','Map and projects','Map'],['/team','Team workspace','Users'],['/signals','Bid watch','Activity'],['/directory','Contractor directory','Building2'],['/app','Member explorer','PanelsTopLeft'],['/account','Account and email alerts','Bell']].map(([url,title,icon])=>'<a href="'+url+'">'+ic(icon,21)+title+'</a>').join('')+
  button('areas',ic('MapPin',21)+'Browse by area')+button('about',ic('ShieldCheck',21)+'How we verify')+
  button('plans',ic('CreditCard',21)+'Professional · $99/month')+'</nav>','menuSheet')
 }
-const lockedIn=r=>Math.max(0,r.total-data.examples.filter(m=>m.city===r.city).length);
+// Only the two public records have matching IDs. Other locations are city totals.
+const layers={
+ all:['All projects','Current project files across the East Bay.','Map'],
+ early:['Early opportunities','Planned, proposed or in review, before a bid notice.','DraftingCompass'],
+ bids:['Open bids','Current public calls with a future submission date.','CalendarClock'],
+ changes:['Recent changes','Project or procurement changes in the last seven days.','Activity'],
+ contacts:['Bid contacts','A published phone or email, including past bids.','PhoneCall'],
+ construction:['In construction','Construction is the latest reported stage.','Construction'],
+ saved:['Saved projects','Free projects saved on this device.','Bookmark']
+};
+let layer='all',counts=null,lookup=new Map(),loadingLayers=false;
+const inLayer=r=>layer==='all'||(layer==='saved'?saved.includes(r.ref):counts?.examples[r.ref]?.includes(layer));
+const totalIn=r=>layer==='all'?r.total:layer==='saved'?data.examples.filter(x=>x.city===r.city&&inLayer(x)).length:lookup.get(r.city)?.[layer]||0;
+const lockedIn=r=>Math.max(0,totalIn(r)-data.examples.filter(m=>m.city===r.city&&inLayer(m)).length);
+function layerMenu(){
+ const opts=Object.entries(layers).filter(([key])=>counts||['all','saved'].includes(key)).map(([key,[name,hint,glyph]])=>{
+  const n=key==='all'?data.active:key==='saved'?saved.length:counts.cities.reduce((sum,r)=>sum+r[key],0);
+  return '<button class="layerChoice" data-do="choose:'+key+'" aria-pressed="'+(key===layer)+'">'+ic(glyph,21)+'<span>'+name+'<small>'+hint+'</small></span><strong>'+n+'</strong>'+ic(key===layer?'Check':'ChevronRight',17)+'</button>'
+ }).join('');
+ modal('Map layers','<p class="muted">Counts cover the full East Bay. Select a layer to filter the map and project list together.</p>'+opts+
+  (counts?'':loadingLayers?'<p role="status">Checking current counts…</p>':'<p class="muted">Current layer counts are unavailable. You can still browse all projects.</p>'+button('retryLayers','Reload layers','outline wide'))+
+  '<p class="foot">Pins mark communities. Zoom in to separate nearby areas or choose All areas to browse by name.</p>','layerSheet')
+}
+function chooseLayer(key,clear=false){
+ if(!Object.hasOwn(layers,key)||(!counts&&!['all','saved'].includes(key)))return;
+ layer=key;mode=key==='saved'?'saved':'all';
+ dialog.close();
+ if(clear||!query()){selectedCity='';$('#find').value=''}
+ offset={x:0,y:0,z:1};display();
+}
+async function loadLayers(){
+ if(loadingLayers)return;
+ loadingLayers=true;
+ const prior=layer;
+ try{
+  const response=await fetch('/api/layers',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error();
+  const next=await response.json();
+  if(!next?.examples||!Array.isArray(next.cities)||!next.cities.every(r=>typeof r.city==='string'&&
+     ['early','bids','changes','contacts','construction'].every(key=>Number.isSafeInteger(r[key])&&r[key]>=0)))throw Error();
+  counts=next;lookup=new Map(next.cities.map(r=>[r.city,r]));
+ }catch{
+  counts=null;lookup.clear();
+  if(layer!=='saved')layer='all'
+ }
+ loadingLayers=false;
+ if(dialog.open&&dialog.classList.contains('layerSheet'))layerMenu();
+ if(data&&prior!=='all'&&prior!=='saved')display(false)
+}
 function cities(only=null){
- const sorted=data.regions.filter(r=>!only||only.includes(r.city)).sort((a,b)=>a.city.localeCompare(b.city));
+ const sorted=data.regions.filter(r=>totalIn(r)&&(!only||only.includes(r.city))).sort((a,b)=>a.city.localeCompare(b.city));
  const n=sorted.reduce((v,r)=>v+lockedIn(r),0);
  modal(only?'Projects in this area':'Browse by area',
- '<p class="muted">'+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+' locked '+(n===1?'project':'projects')+'</p>'+
+ '<p class="muted">'+layers[layer][0]+' · '+sorted.length+' '+(sorted.length===1?'community':'communities')+' · '+n+' locked '+(n===1?'project':'projects')+'</p>'+
  (only?'':'<label class="filterTown">'+ic('Search',18)+'<input type="search" aria-label="Find a community" placeholder="Find a community" id="town"></label>')+
  '<div class="townList">'+sorted.map(r=>button('town:'+data.regions.indexOf(r),'<strong>'+esc(r.city)+'</strong>'+
- '<span>'+(r.total>lockedIn(r)?(r.total-lockedIn(r))+' free':'')+(lockedIn(r)?ic('lock',15)+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
- '<p hidden id="noTown">No matching community.</p>'+
+ '<span>'+(totalIn(r)>lockedIn(r)?(totalIn(r)-lockedIn(r))+' free':'')+(lockedIn(r)?ic('lock',15)+lockedIn(r):'')+'</span>','town')).join('')+'</div>'+
+ '<p '+(sorted.length?'hidden':'')+' id="noTown">No matching community.</p>'+
  (only?button('areas','See all communities','outline wide'):'')+
- button('plans','View Professional · $99/month','primary wide'),'townSheet');
+ button('layers','Change map layer','outline wide')+(data.full?button('app','Open explorer','primary wide'):button('plans','View Professional · $99/month','primary wide')),'townSheet');
  if(!only)$('#town').oninput=e=>{
   const q=e.target.value.toLowerCase().trim();
   let hits=0;
@@ -90,17 +138,22 @@ function sheet(j,keep=false){
  if(keep)dialog.scrollTop=old
 }
 const matchRow=(r,q)=>[r.city,r.name,r.address,r.ref,r.type,r.publisher,r.scope,...fitFor(r).tags].join(' ').toLowerCase().includes(q);
-const showRow=(r,q)=>(mode==='all'||saved.includes(r.ref))&&(selectedCity?r.city===selectedCity:matchRow(r,q));
+const showRow=(r,q)=>inLayer(r)&&(selectedCity?r.city===selectedCity:matchRow(r,q));
 const query=()=>$('#find').value.trim().toLowerCase();
-const areasVisible=q=>mode==='all'?data.regions.filter(r=>selectedCity?r.city===selectedCity:r.city.toLowerCase().includes(q)):[];
+const areasVisible=q=>mode==='all'?data.regions.filter(r=>totalIn(r)&&(selectedCity?r.city===selectedCity:r.city.toLowerCase().includes(q))):[];
 function display(scroll=true){
  const q=query(),onlySaved=mode==='saved';
  const ex=data.examples.map((r,i)=>({...r,i})).filter(r=>showRow(r,q));
  const areas=areasVisible(q),n=areas.reduce((s,r)=>s+lockedIn(r),0);
  const town=areas.length===1?areas[0]:null;
- $('.title h1').textContent=onlySaved?'Saved projects':q?town?town.city:'Search results':'East Bay projects';
+ $('.title h1').textContent=onlySaved?'Saved projects':q?town?town.city:'Search results':layer==='all'?'East Bay projects':layers[layer][0];
+ $('#mapLayers').innerHTML=ic('Layers',18)+(layer==='all'?'Layers':layers[layer][0]+' · '+(ex.length+n))+ic('ChevronDown',15);
+ $('#mapLayers').classList.toggle('active',layer!=='all');
+ $('#mapLayers').setAttribute('aria-label','Map layers, '+layers[layer][0]+', '+(ex.length+n)+' projects');
+ $('.legendOpen').hidden=!ex.length;$('.legendLock').hidden=!n;$('.legend').hidden=!n&&!ex.length;
+ $('.map').classList.toggle('filtered',layer!=='all');
  $('#count').innerHTML=onlySaved?ex.length+' saved on this device':ex.length+' free'+(n?'<span class="divide"></span>'+ic('lock',15)+n+' locked':'');
- $('#listtools').innerHTML=q||onlySaved?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
+ $('#listtools').innerHTML=q||layer!=='all'?button('reset','Show all','textBtn'):button('about','How we verify','textBtn');
  $('.saved').innerHTML=ic(onlySaved?'BookmarkCheck':'Bookmark',20)+'<span>Saved'+(saved.length?' ('+saved.length+')':'')+'</span>';
  $('.saved').classList.toggle('on',onlySaved);
  $('.areas').innerHTML='All areas'+ic('ChevronDown',16);
@@ -116,9 +169,9 @@ function display(scroll=true){
   '<strong>'+esc(name)+'</strong><span class="when '+state+'">'+ic(state==='open'?'Calendar':'FileText',17)+esc(state==='open'?'Bids due '+bidDate(b.due):bidLabels[state])+'</span>'+
   tags(r)+'<span class="agency">'+esc(r.publisher)+(b?'<span>Checked '+bidDay(b.checked)+'</span>':'')+'</span>','record')+
   button('save:'+r.i,ic(on?'BookmarkCheck':'Bookmark',20),'save'+(on?' marked':''),on?'Remove saved '+r.name:'Save '+r.name)+'</article>'
- }).join('')+(ex.length?'':'<p class="empty">'+(onlySaved&&!q?'Use the bookmark on a project to save it here.':n?'This area has no free samples. Sign in to check your access.':'No matching city or free file. Try a city, trade or bid number.')+'</p>')+
- (!onlySaved&&n?button('plans',ic('lock',22)+'<span><strong>'+n+' locked '+(n===1?'project':'projects')+'</strong><small>Explore Professional access</small></span>','locked'):'')+
- '<div class="quickLinks"><a href="/signals">'+ic('Activity',18)+'Bid watch</a><a href="/directory">'+ic('Building2',18)+'Directory</a><a href="/account">'+ic('Bell',18)+'Email alerts</a></div>'+
+ }).join('')+(ex.length?'':'<p class="empty">'+(onlySaved&&!q?'Use the bookmark on a project to save it here.':n?'These projects are available in the member explorer.':layer!=='all'?'No matches in this layer. Choose another layer or clear the search.':'No matching city or free file. Try a city, trade or bid number.')+'</p>')+
+ (!onlySaved&&n?data.full?button('app',ic('Map',22)+'<span><strong>Open this view in Explorer</strong><small>View member project files</small></span>','locked'):button('plans',ic('lock',22)+'<span><strong>'+n+' locked '+(n===1?'project':'projects')+'</strong><small>Explore Professional access</small></span>','locked'):'')+
+ '<div class="quickLinks"><a href="/find-work">'+ic('HardHat',18)+'Find Work</a><a href="/signals">'+ic('Activity',18)+'Bid watch</a><a href="/directory">'+ic('Building2',18)+'Directory</a><a href="/account">'+ic('Bell',18)+'Email alerts</a></div>'+
  '<p class="foot">Locations are grouped by community. Check the original notice for changes before bidding.</p>';
  $('#results').setAttribute('aria-busy','false');
  if(scroll)$('.list').scrollTop=0;
@@ -132,7 +185,7 @@ function bounds(){
  const portrait=W/fit<1440;
  let mx=portrait?Math.min(1110,530+W/fit*.32):1110,my=980;
  const q=query();
- if(data&&(q||mode==='saved')){
+ if(data&&(q||layer!=='all')){
   const picks=data.examples.filter(r=>showRow(r,q)).map(r=>r.city);
   const points=areasVisible(q).concat(data.regions.filter(r=>picks.includes(r.city))).map(r=>r.point).filter(Array.isArray);
   if(points.length){
@@ -160,7 +213,7 @@ function draw(){
  // On wider maps leave room directly below the two free markers for labels.
  for(const [i,m] of markers.entries())occupied.push([m.x,m.y+(small&&i===1?-21:19)]);
  const candidates=[[0,0],[0,-44],[0,44],[59,0],[-59,0],[-54,-40],[54,40],[54,-40],[-54,40]];
- const bottom=H-(small?65:80);
+ const bottom=H-(small?65:80),layerW=$('#mapLayers').offsetWidth+(small?11:20),layerH=small?56:68;
  for(const r of left){
   if((offset.z>1||expanded||W/H<.76||W/H>2.12)&&(r.x<-30||r.x>W+30||r.y<-22||r.y>H+22))continue;
   let nearest,distance=Infinity;
@@ -170,7 +223,7 @@ function draw(){
   }
   const near=nearest&&Math.abs(nearest.x-r.x)<(small?76:92)&&Math.abs(nearest.y-r.y)<(small?48:61);
   const free=(x,y)=>!occupied.some(([u,v])=>Math.abs(u-x)<(small?59:63)&&Math.abs(v-y)<(small?37:41));
-  const place=candidates.map(([dx,dy])=>[r.x+dx,r.y+dy]).find(([a,b])=>a>28&&a<W-28&&b>22&&b<H-23&&!(b>bottom&&a<(small?249:303))&&!(b<222&&a>W-(small?80:99))&&free(a,b));
+  const place=candidates.map(([dx,dy])=>[r.x+dx,r.y+dy]).find(([a,b])=>a>28&&a<W-28&&b>22&&b<H-23&&!(b<layerH+20&&a<layerW+30)&&!(b>bottom&&a<(small?249:303))&&!(b<222&&a>W-(small?80:99))&&free(a,b));
   if(near||!place&&nearest){
    nearest.n+=r.n;nearest.cities.push(r.city);continue
   }
@@ -190,7 +243,7 @@ function draw(){
   const sides=g.item?[[0,20],[0,-40],[-6,20],[6,20],[-6,-40],[6,-40]]:[[0,20],[0,-40]];
   for(const [dx,d] of sides){
    const a=g.x+dx,b=g.y+d;
-   if(a<w||a+w>=W||b<3||b+18>=H||b>bottom-11&&a<290||b<207&&a+w>W-70||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue;
+   if(a<w||a+w>=W||b<3||b+18>=H||b<layerH&&a-w<layerW||b>bottom-11&&a<290||b<207&&a+w>W-70||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue;
    boxes.push([a-w,b,a+w,b+18]);html+='<span class="place" '+pos(a,b)+'>'+esc(label)+'</span>';break
   }
  }
@@ -273,11 +326,19 @@ document.addEventListener('click',e=>{
  const [a,k]=target.dataset.do.split(':'),i=Number(k);
  if(a==='plans'){const areas=areasVisible(query());const one=areas.length===1&&query()?areas[0]:null;one?plans(one.city,lockedIn(one)):plans()}
  if(a==='menu')menu();
- if(a==='app')location.assign('/app');
+ if(a==='layers')layerMenu();
+ if(a==='choose')chooseLayer(k);
+ if(a==='retryLayers'){target.disabled=true;target.textContent='Loading…';loadLayers()}
+ if(a==='app'){
+  const params=new URLSearchParams({layer:layer==='saved'?'all':layer});
+  const areas=areasVisible(query());
+  if(areas.length===1)params.set('city',areas[0].city);
+  location.assign('/app?'+params)
+ }
  if(a==='areas')cities();
  if(a==='town'){
   const area=data.regions[i];if(!area)return;
-  dialog.close();mode='all';selectedCity=area.city;$('#find').value=area.city;
+  dialog.close();selectedCity=area.city;$('#find').value=area.city;
   if(expanded)enlarge();
   offset={x:0,y:0,z:2};display();
   window.scrollTo(0,0);$('.areas').focus({preventScroll:true})
@@ -300,8 +361,7 @@ document.addEventListener('click',e=>{
  if(a==='about')modal('How we verify projects','<h3>Planning and bidding</h3><p>We match projects to public records using the address, project name and contract number. Planning approval alone does not establish an open bid.</p><h3>Deadlines</h3><p>Open calls need a sourced future deadline and a check within the last seven days. Mandatory visits and prequalification may restrict who can submit. Always check the latest addenda.</p><h3>Location and imagery</h3><p>Map markers represent communities. Lock counts combine nearby areas as you zoom out. Images are generated illustrations of the neighborhood or landscape, not survey photos.</p>');
  if(a==='close')dialog.close();
  if(a==='saved'||a==='reset'){
-  mode=a==='saved'&&mode!=='saved'?'saved':'all';selectedCity='';$('#find').value='';
-  if(expanded)enlarge();offset={x:0,y:0,z:1};display();window.scrollTo(0,0)
+  if(expanded)enlarge();chooseLayer(a==='saved'&&mode!=='saved'?'saved':'all',true);window.scrollTo(0,0)
  }
  if(a==='fit')reset();
  if(a==='zoom')zoom(i===1?1.36:1/1.36);
@@ -315,6 +375,7 @@ dialog.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()
 });
 new ResizeObserver(()=>{if(data){constrain();draw()}}).observe(map);
+new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'City, trade or bid':'City, trade, project or bid number'}).observe($('#find'));
 async function init(){
  try{
   const res=await fetch('/api/preview',{cache:'no-store'});if(!res.ok)throw Error();
@@ -332,7 +393,7 @@ async function init(){
    $('.legendOpen').insertAdjacentHTML('afterbegin',ic('pin',18));
    $('.legendLock').insertAdjacentHTML('afterbegin',ic('lock',15))
   }
-  display(first)
+  display(first);loadLayers()
  }catch{if(!data){
   $('#results').setAttribute('aria-busy','false');
   $('#results').innerHTML='<p>Records could not load. <a href="/">Try again</a></p>'

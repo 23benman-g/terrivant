@@ -69,13 +69,13 @@ function bidExport(j){
 let previousDeadlines='';
 function refreshBidClock(){
  if(!real||!feedState)return;
- const signature=publicJobs.flatMap(j=>bidList(j).filter(b=>b.due).map(b=>bidState(b)+bidSchedule(b).filter(d=>Date.parse(d[1])<=Date.now()).length)).join(',');
+ const signature=(q.layer==='Recent changes'?changedThisWeek().size+';':'')+publicJobs.flatMap(j=>bidList(j).filter(b=>b.due).map(b=>bidState(b)+bidSchedule(b).filter(d=>Date.parse(d[1])<=Date.now()).length)).join(',');
  const changed=previousDeadlines&&signature!==previousDeadlines;
  previousDeadlines=signature;
  if(!changed)return;
  if(['calendar','tenders'].includes(page))deskRefresh();
  if(pane==='detail'&&detailTab==='Overview'&&detailId!=null)detail(detailId,'Overview',true);
- else if(!panel.open&&page==='explore'&&!document.activeElement?.matches('input,select,textarea'))retainResults()
+ else if(!panel.open&&onMap()&&!document.activeElement?.matches('input,select,textarea'))retainResults()
 }
 
 function tenderContacts(j){

@@ -2,7 +2,7 @@ let deskTerm='',deskFilter='',deskLimit=45;
 function deskMenu(){
  const links=(title,rows)=>'<div><small>'+title+'</small>'+rows.map(([id,label])=>id.startsWith('/')?'<a href="'+id+'" class="deskLink">'+label+'</a>':btn(id==='data'?'dataset':id==='team'?'projectTeam':'go:'+id,label+(id===page?' •':''),'deskLink')).join('')+'</div>';
  return '<details class="deskMenu"><summary aria-label="Navigation menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path stroke="currentColor" stroke-width="1.7" d="M1 4h18M1 10h18M1 16h18"/></svg><span>Menu</span></summary><nav aria-label="All pages">'+
- links('Workspace',[['explore','Project explorer'],['saved','Saved projects'],['pipeline','Pipeline'],['searches','Saved searches'],['alerts','Inbox'],['account','Preferences']])+
+ links('Workspace',[['/find-work','Find Work'],['/team','Team workspace'],['explore','Project explorer'],['saved','Saved projects'],['pipeline','Pipeline'],['searches','Saved searches'],['alerts','Inbox'],['account','Preferences']])+
  (real?links('Research',[['calendar','Bid calendar'],['tenders','Bid register'],['team','Project contacts'],['checks','Source review'],['data','Data quality'],['insights','Insights']]):'')+
  links('Terrivant',[['/signals','Bid watch'],['/directory','Firm directory'],['directory','Project network'],['/account','Billing &amp; alerts'],['/','Free preview']])+'</nav></details>' 
 }

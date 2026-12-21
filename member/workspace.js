@@ -44,7 +44,7 @@ async function loadProfile(){
   cloud={phase:'ready',owner:data.owner,revision:data.revision,updatedAt:data.updatedAt,queued:false};
   mem.accounts[privateIndex]=data.profile;mem.uid=privateIndex;
   user=activeProfile(data.profile);
-  sourceData();initialView();render();
+  sourceData();initialView();openMapLink();render();
   if(requestedJob!==null){
    const id=/^(0|[1-9]\d{0,5})$/.test(requestedJob)?Number(requestedJob):-1;
    requestedJob=null;

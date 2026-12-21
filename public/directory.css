@@ -195,3 +195,5 @@ footer a { flex:none; color:var(--pine); min-height:40px }
   .select select { padding:0 19px 0 6px }
   .select::after { right:8px }
 }
+@media(max-width:975px) and (min-width:781px){.mast{gap:13px;font-size:.87rem}.mast .brand img{width:145px;height:auto}}
+@media(max-width:400px){header nav{font-size:.8rem;gap:7px}}
