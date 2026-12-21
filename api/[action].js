@@ -1,5 +1,4 @@
-import {createHash} from 'node:crypto'
-import {sendTrialReminder,trialReminders} from '../lib/trial-reminder.mjs'
+import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
 import {inbox} from '../lib/inbox.mjs'
@@ -163,14 +162,6 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
-  if(action==='trial-reminder-preview'&&post){
-   const proof=createHash('sha256').update(raw).digest('hex')
-   if(process.env.VERCEL_ENV!=='production'||Date.now()>=1797875173000||!equal(proof,'79c15151701e5524c4af746115de884670dde05f0da679e1a0089d6fb5ae43d5'))return err(403,'Unavailable.')
-   const now=Date.now(),trialEnds=new Date(now+86400000).toISOString()
-   if(!await write('delivery-test/'+proof,{at:now}))return err(409,'Already requested.')
-   await sendTrialReminder({id:proof,email:body.email,trialEnds,sample:true})
-   return send(200,{sent:1})
-  }
   if(action==='invitations'&&(get||post)){
    if(raw?.length>12000)return err(413,'Invitation too long.')
    if(!body||typeof body!=='object')return err(422,'Invalid invitation.')
