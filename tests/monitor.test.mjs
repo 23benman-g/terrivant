@@ -135,3 +135,46 @@ test('one blocked or malformed source cannot hide successes or disclose internal
   assert.ok(!JSON.stringify(sources).includes('Do not leak'));
   assert.ok(Object.values(records[0]).every(x=>typeof x==='string'));
 });
+
+test('six municipal boards start independently and recover from short network failures',async()=>{
+  const first=new Set(),retry=new Set()
+  const request=async (url,{signal})=>{
+    if(!/\/bids\.aspx$/i.test(url))return new Response('',{status:403})
+    const {host,pathname}=new URL(url)
+    if(pathname==='/Bids.aspx'){
+      first.add(host)
+      await new Promise(resolve=>setTimeout(resolve,5))
+      if(first.size<6)return new Response('',{status:403})
+      throw new TypeError('fetch failed')
+    }
+    retry.add(host)
+    assert.ok(!signal.aborted)
+    return new Response('Bid Postings Open Bids There are no open bid postings at this time.')
+  }
+  const data=await monitor({request,now:at,timeoutMs:2000})
+  assert.equal(first.size,6)
+  assert.deepEqual(retry,first)
+  const cities=data.sources.filter(s=>s.name.includes('municipal bid postings'))
+  assert.equal(cities.length,6)
+  assert.ok(cities.every(s=>s.ok&&s.count===0))
+})
+
+test('municipal failures stay visible, limited boards are not retried, timed notices retain Pacific time',async()=>{
+  const calls=[]
+  const request=async url=>{
+    if(!/\/bids\.aspx$/i.test(url))return new Response('',{status:403})
+    calls.push(url)
+    if(url.includes('danville'))return new Response('',{status:429})
+    if(url.includes('orinda'))return new Response('',{status:403})
+    if(url.includes('moraga'))throw new Error('timeout',{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}})
+    if(url.includes('dublin'))return new Response('Bid Postings Open Bids'+row('<a href="Bids.aspx?bidID=17">Library roofing</a>','Open<br>1/12/2027 2:00 PM'))
+    return new Response('Temporarily unavailable')
+  }
+  const {sources,records}=await monitor({request,now:at})
+  assert.equal(calls.filter(x=>/danville|orinda/.test(x)).length,2)
+  assert.equal(sources.filter(s=>s.ok).length,1)
+  assert.equal(sources.find(s=>s.name.startsWith('Moraga ·')).error,'Source timeout')
+  assert.equal(records.length,1)
+  assert.equal(records[0].deadline,'2027-01-12T14:00:00-08:00')
+  assert.equal(records[0].url,'https://www.dublin.ca.gov/Bids.aspx?bidID=17')
+})
