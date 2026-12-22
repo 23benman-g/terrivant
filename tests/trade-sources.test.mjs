@@ -45,13 +45,14 @@ test('avoid ambiguous dates, duplicate schedules, missing rules and out-of-area 
  assert.equal(parseFeed('diede',diede.replace('(PT)','(ET)'),now).length,0)
 })
 const intro='Brookside Cottages Emergency Sleeping Shelters 135-2505 Wickman Development 847H Brookside Drive, Richmond Jonathan Wickman '
-const ad=intro+'requesting quotations 01/13/2027 at 02:00pm Project Labor Agreement'
-const pricing=intro+'Bids Due: January 13, 2026 – 2:00 PM estimating@wickmandev.com email your bid proposal at least 4 hours before the deadline'
+const article=(id,title)=>'Sub Bid Requests<table>'+row('12/21/2026','CA','<a href="cms.cfm?fuseaction=classified.detail&classifiedID='+id+'&pageID=52">'+title+'</a>')+'</table>'
+const ad=article('67980','Wickman Development 135-2505 Brookside Cottages Emergency Sleeping Shelters')
+const pricing=intro+'will be accepting subcontractor bids Project Labor Agreement 415-239-4500 Bids Due: January 13, 2026 – 2:00 PM estimating@wickmandev.com email your bid proposal at least 4 hours before the deadline'
 function brookside(terms=pricing,overrides={}){
  const m={id:'ccc-ad169c40d6ccd0bc7f8d',title:'Brookside Cottages 135-2505',city:'Richmond',
   url:'https://www.cccplanroom.com/projects/2381/details/brookside-cottages-emergency-sleeping-shelters-project-no-135-2505',
   walkSheet:'https://www.cccplanroom.com/preview/document/2381/26224',deadline:'2027-01-13T14:00:00-08:00',...overrides}
- mergeRequests([m],[...parseFeed('wickterm',terms,now),...parseFeed('wicknotice',ad,now)])
+ mergeRequests([m],[...parseFeed('wickterm',terms,now),...parseFeed('sbeindex',ad,now)])
  return job(m,[{kind:'restricted',ref:'135-2505',source:m.url,checked:'2026-12-21',due:m.deadline}])
 }
 test('an inconsistent year has no scheduled price, even with confirmed site attendance',()=>{
@@ -126,4 +127,23 @@ test('limited view count includes only verified trade requests and shares no pro
  const sample=[m,restricted,brookside()]
  assert.equal(marketQuoteCount(sample,now),1)
  assert.equal(marketQuoteCount(sample,now+86400000),0)
+})
+
+test('Rados matches both SBE records and EBMUD, and never borrows a deadline from the publisher or owner',()=>{
+ const index=article('67947','Steve P. Rados, Inc. - EBMUD - Circle Regulator Replacement (Spec No. 2182)')
+ const detail='Steve P. Rados requesting quotations for Circle Regulator Replacement (Spec No. 2182) Bid Date: January 13, 2027 @ 2:00 P.M. Email: bid@rados.com Lucy Gonzalez (714) 835-4612 price quotes be provided at a reasonable time prior to the bid deadline'
+ const source='https://construction-bids.ebmud.com/CurrentorFutureBid.aspx?BidMode=Current'
+ function run(html=index,due='2027-01-13T14:00:00-08:00'){
+  const m={id:'eb-93989d0f14e7ec638a3c',ref:'2182',city:'East Bay',title:'Meters',url:source,deadline:''}
+  mergeRequests([m],[...parseFeed('sbeindex',html,now),...parseFeed('rados2182',detail,now)])
+  return classify(job(m,[{kind:'open',checked:'2026-12-21',due,source,ref:'2182'}]),now)
+ }
+ const r=run()
+ assert.equal(r.quotes.length,0)
+ assert.equal(pricingSheet([r],now,'ask').count,1)
+ assert.equal(r.requests[0].person,'Lucy Gonzalez')
+ assert.equal(run(index.replace('67947','67948')).requests.length,0)
+ assert.equal(run(index.replace('12/21/2026','12/28/2026')).requests.length,0)
+ assert.equal(run(index,'2027-01-13T13:00:00-08:00').requests.length,0)
+ assert.throws(()=>parseFeed('sbeindex','unavailable',now))
 })

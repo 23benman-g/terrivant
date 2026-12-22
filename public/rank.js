@@ -26,6 +26,13 @@ function requests(r,now){
    const m=r.boards.find(b=>b.id===f.verifiedOn&&!b.stale&&!b.disputed&&!b.disposition)
    const proof=m?.tradeRequests?.find(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline)
    if(!proof)return false
+   if(f.confirmDistrict||proof.confirmDistrict){
+    return !!(proof.confirmDistrict&&f.confirmDistrict&&!f.quoteDeadline&&m.ref==='2182'&&f.primeSource===m.url&&
+      proof.primeDeadline===f.primeDeadline&&f.publication&&proof.publication===f.publication&&!m.detail?.failed&&
+      current(m.checkedAt,now,1)&&!m.addenda&&f.email===proof.email&&!r.bids.some(b=>b.restrictedContact)&&
+      r.bids.some(b=>b.ref==='2182'&&b.source===m.url&&['open','restricted'].includes(b.status)&&
+       Date.parse(b.due)>now&&Date.parse(b.due)===Date.parse(f.primeDeadline)))
+   }
    if(f.confirmOnly||proof.confirmOnly){
     return !!(proof.confirmOnly&&f.confirmOnly&&!f.quoteDeadline&&!m.addenda&&!m.detail?.failed&&
      m.url===r.source&&m.url===f.source&&r.id===m.id&&m.estimatorList&&f.instructions===m.estimatorList&&
@@ -34,7 +41,7 @@ function requests(r,now){
    }
    if(f.walkSheet||proof.walkSheet){
     if(!current(m.checkedAt,now,1)||m.detail?.failed||m.addenda||!m.walkSheet||f.walkSheet!==m.walkSheet||
-       f.walkSheet!==proof.walkSheet||f.instructions!==proof.instructions||!f.instructions||f.checkYear!==proof.checkYear||
+       f.walkSheet!==proof.walkSheet||!f.publication||proof.publication!==f.publication||f.instructions!==proof.instructions||!f.instructions||f.checkYear!==proof.checkYear||
        f.primeSource!==m.url||f.primeDeadline!==m.deadline||proof.primeDeadline!==m.deadline||
        !zoned(m.deadline)||Date.parse(m.deadline)<=now||r.bids.some(b=>b.restrictedContact)||
        !r.bids.some(b=>b.ref==='135-2505'&&b.source===m.url&&['open','restricted'].includes(b.status)&&Date.parse(b.due)===Date.parse(m.deadline)))return false

@@ -14,7 +14,7 @@ export function inquiry(r,f,trade=''){
  const subject=(scope?scope+' quote':'Trade quote')+' timing for '+job
  const body=['Hello '+(singleLine(f.person)||singleLine(f.name)+' team')+',',
   'I’m reviewing '+job+'. Are you still accepting '+(scope?'quotes for '+scope.toLowerCase():'subcontractor quotes')+'?',
-  ...(f.checkYear?['The county and your current invitation show January 13, 2027. The other notice asks for four hours of review but prints a different year. Should pricing arrive by 10 a.m. Pacific on January 13, 2027?']:[]),
+  ...(f.checkYear?['The county shows January 13, 2027. Your request allows four hours for review but prints a different year. Should pricing arrive by 10 a.m. Pacific on January 13, 2027?']:[]),
   (f.checkYear?'Where should I submit pricing?':'If so, what date and time (Pacific) do you need pricing, and where should I submit it?')+' Please share the latest plans, addenda and any prequalification or site visit requirements.',
   'Thank you.'].join('\r\n\r\n')
  const mailto=simpleEmail.test(f.email||'')?'mailto:'+f.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):''

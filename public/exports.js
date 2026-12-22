@@ -90,7 +90,7 @@ export function pricingSheet(rows,now,kind='quotes'){
   return [r.name,r.city,r.ref||r.bids.find(b=>b.ref)?.ref,f.name,status,pending?'':datePT(ms),
    pending?'':new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
    contacts||'See invitation',combine([office?.email,office?.phone]),url(office?.contactSource),warning||(r.status==='restricted'?'Check eligibility in the prime notice.':''),joined(recipients.map(p=>p.note)),
-   url(f.source),joined([url(f.instructions),url(f.portal),url(f.walkSheet),url(f.primeSource)]),f.asOf,
+   url(f.source),joined([url(f.instructions),url(f.portal),url(f.walkSheet),url(f.primeSource),url(f.publication)]),f.asOf,
    'https://terrivant.com/find-work?project='+encodeURIComponent(r.id)]
  })
  return {count:lines.length,content:'\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'}
