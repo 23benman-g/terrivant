@@ -22,9 +22,9 @@ const contact=r=>{
  const inquiry=r.bids.find(b=>b.contact&&['open','restricted','qualification'].includes(b.status))
  if(inquiry)return {...inquiry.contact,source:inquiry.contact.source||inquiry.source}
  const routes=r.contacts.filter(c=>!c.historic&&(c.phone||c.email))
- return routes.find(c=>!c.programReferral&&!c.reportContact)||routes[0]
+ return routes.find(c=>!c.programReferral&&!c.reportContact&&!c.nameMatch&&!c.filingContact&&!c.walkAttendee)||routes.find(c=>c.filingContact&&!c.nameMatch)||routes.find(c=>!c.nameMatch)||routes[0]
 }
-const contactRole=c=>c?.programReferral||c?.reportContact?combine([contactType(c),c.role]):c?.role
+const contactRole=c=>c?.programReferral||c?.reportContact||c?.filingContact||c?.nameMatch||c?.walkAttendee?combine([contactType(c),c.role]):c?.role
 const describe=c=>c?combine([c.name,contactRole(c),c.projectNamed?'Named in project record':c.contractor&&c.office?'Company contact':'',c.phone,c.email]):''
 const team=r=>r.firms.map(f=>combine([f.name,f.person,f.role,f.historic?'Historical':'',f.asOf,url(f.source)])).join(' | ')
 const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
@@ -90,7 +90,7 @@ export function pricingSheet(rows,now,kind='quotes'){
   return [r.name,r.city,r.ref||r.bids.find(b=>b.ref)?.ref,f.name,status,pending?'':datePT(ms),
    pending?'':new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
    contacts||'See invitation',combine([office?.email,office?.phone]),url(office?.contactSource),warning||(r.status==='restricted'?'Check eligibility in the prime notice.':''),joined(recipients.map(p=>p.note)),
-   url(f.source),joined([url(f.instructions),url(f.portal)]),f.asOf,
+   url(f.source),joined([url(f.instructions),url(f.portal),url(f.walkSheet),url(f.primeSource)]),f.asOf,
    'https://terrivant.com/find-work?project='+encodeURIComponent(r.id)]
  })
  return {count:lines.length,content:'\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'}

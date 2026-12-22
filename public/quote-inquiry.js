@@ -14,7 +14,8 @@ export function inquiry(r,f,trade=''){
  const subject=(scope?scope+' quote':'Trade quote')+' timing for '+job
  const body=['Hello '+(singleLine(f.person)||singleLine(f.name)+' team')+',',
   'I’m reviewing '+job+'. Are you still accepting '+(scope?'quotes for '+scope.toLowerCase():'subcontractor quotes')+'?',
-  'If so, what date and time (Pacific) do you need pricing, and where should I submit it? Please share the latest plans, addenda and any prequalification or site visit requirements.',
+  ...(f.checkYear?['The county and your current invitation show January 13, 2027. The other notice asks for four hours of review but prints a different year. Should pricing arrive by 10 a.m. Pacific on January 13, 2027?']:[]),
+  (f.checkYear?'Where should I submit pricing?':'If so, what date and time (Pacific) do you need pricing, and where should I submit it?')+' Please share the latest plans, addenda and any prequalification or site visit requirements.',
   'Thank you.'].join('\r\n\r\n')
  const mailto=simpleEmail.test(f.email||'')?'mailto:'+f.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):''
  return {subject,body,mailto}
@@ -55,14 +56,16 @@ export function packageDraft(r,trade='',now=Date.now()){
 export function referralDraft(r,c){
  if(!r?.contacts?.includes(c)||r.signal||r.terminal||!r.name||!r.city||
     r.bids.some(b=>b.restrictedContact)||r.contacts.some(p=>!p.historic&&p.portalOnly)||
-    !c.fieldReview||c.historic||c.portalOnly||!(c.programReferral||c.reportContact)||
+    !c.fieldReview||c.historic||c.portalOnly||!(c.programReferral||c.reportContact||c.filingContact)||
     !c.source?.startsWith('https://')||c.programReferral&&!c.contactSource?.startsWith('https://')||
     c.matchAddress&&c.matchAddress!==r.address||!(c.phone||simpleEmail.test(c.email||'')))return
  const job=[r.name,r.city,r.ref].map(singleLine).filter(Boolean).join(' · ')
  const subject='Project contact for '+job
  const address=singleLine(r.address)
+ const verify=c.nameMatch?'A public filing for '+job+' lists '+singleLine(c.person)+'. Does this filing concern your office?':
+  c.filingContact?'I found your office in the application materials for '+job+'. Is your team still involved?':''
  const body=['Hello'+(c.person&&!c.sharedRoute?' '+singleLine(c.person):'')+',',
-   'I’m looking for the current team for '+job+(address?' at '+address:'')+'.',
+   verify||'I’m looking for the current team for '+job+(address?' at '+address:'')+'.',
    'Could you point me to the person handling this project or the public project page? If there is a separate process for contractor inquiries, where can I find the instructions?',
    'Thank you.'].join('\r\n\r\n')
  const mailto=simpleEmail.test(c.email||'')?'mailto:'+c.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):''

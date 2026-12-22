@@ -14,7 +14,8 @@
   $('total').textContent=h.active.toLocaleString('en-US')
   const at=Date.parse(h.monitorAt)
   if(!(at>Date.now()-86400000&&at<=Date.now()+60000))return
-  $('deadlines').textContent=h.coverage.catalogCutoffs+h.coverage.boardCutoffs
+  if(!Number.isInteger(h.coverage.verifiedTradeCutoffs))return
+  $('deadlines').textContent=h.coverage.verifiedTradeCutoffs
   $('checks').textContent=h.healthy+' / '+h.scheduledSources
   $('updated').textContent='Checked '+new Date(at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT'
   $('snapshot').hidden=false

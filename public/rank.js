@@ -24,7 +24,23 @@ function requests(r,now){
   if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
   if(f.verifiedOn){
    const m=r.boards.find(b=>b.id===f.verifiedOn&&!b.stale&&!b.disputed&&!b.disposition)
-   if(!m?.tradeRequests?.some(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline))return false
+   const proof=m?.tradeRequests?.find(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline)
+   if(!proof)return false
+   if(f.confirmOnly||proof.confirmOnly){
+    return !!(proof.confirmOnly&&f.confirmOnly&&!f.quoteDeadline&&!m.addenda&&!m.detail?.failed&&
+     m.url===r.source&&m.url===f.source&&r.id===m.id&&m.estimatorList&&f.instructions===m.estimatorList&&
+     f.person===proof.person&&f.email===proof.email&&current(m.checkedAt,now,1)&&
+     m.deadline===f.primeDeadline&&zoned(m.deadline)&&Date.parse(m.deadline)>now&&!r.bids.length)
+   }
+   if(f.walkSheet||proof.walkSheet){
+    if(!current(m.checkedAt,now,1)||m.detail?.failed||m.addenda||!m.walkSheet||f.walkSheet!==m.walkSheet||
+       f.walkSheet!==proof.walkSheet||f.instructions!==proof.instructions||!f.instructions||f.checkYear!==proof.checkYear||
+       f.primeSource!==m.url||f.primeDeadline!==m.deadline||proof.primeDeadline!==m.deadline||
+       !zoned(m.deadline)||Date.parse(m.deadline)<=now||r.bids.some(b=>b.restrictedContact)||
+       !r.bids.some(b=>b.ref==='135-2505'&&b.source===m.url&&['open','restricted'].includes(b.status)&&Date.parse(b.due)===Date.parse(m.deadline)))return false
+    if(f.checkYear)return !f.quoteDeadline
+    if(f.checkYear!==false||Date.parse(f.quoteDeadline)!==Date.parse(m.deadline)-4*3600000)return false
+   }
    if(!zoned(f.quoteDeadline)||Date.parse(f.quoteDeadline)<=now)return false
    if(f.priceProposal)return !m.invitation&&!m.deadline&&!m.addenda&&!m.detail?.failed&&m.id===r.id&&m.url===r.source&&
     m.listedDate===datePT(Date.parse(f.quoteDeadline))&&m.tradeRequests.some(t=>t.priceProposal&&t.source===f.source&&t.quoteDeadline===f.quoteDeadline)
@@ -34,6 +50,13 @@ function requests(r,now){
   if(f.invitation){
    const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
    if(!m||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
+   if(f.leadMinutes||m.pricingRule){
+    const rule=m.pricingRule
+    if(!rule||![30,60].includes(rule.minutes)||!current(m.checkedAt,now,1)||m.addenda||m.disputed||m.disposition||
+       m.detail?.failed||f.email!==rule.email||f.leadMinutes!==rule.minutes||f.primeDeadline!==rule.prime||
+       !zoned(rule.prime)||Date.parse(rule.prime)-Date.parse(m.deadline)!==rule.minutes*60000||
+       f.scheduleOnly||r.bids.some(b=>b.restrictedContact)||live.length&&!live.some(t=>Date.parse(t)===Date.parse(rule.prime)))return false
+   }
    if(f.tradeReview&&(!current(f.tradeReview,now)||!current(m.checkedAt,now,1)||m.disputed||m.disposition||m.addenda||
       !live.includes(f.primeDeadline)||r.bids.some(b=>b.restrictedContact)))return false
    return f.scheduleOnly?true:m.deadline===f.quoteDeadline
@@ -97,6 +120,15 @@ export function classify(r,now=Date.now()){
  item.events=dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
  return item
+}
+// Keep the filtered view and both download formats on the same set of requests.
+// The CSV exporter independently revalidates firms when the download starts.
+export function tradePricing(r){
+ const excluded=r.requests.filter(f=>f.priceProposal)
+ if(!excluded.length)return r
+ const allow=q=>!excluded.some(f=>f.source===q.url&&f.quoteDeadline===q.date)
+ return {...r,requests:r.requests.filter(f=>!f.priceProposal),firms:r.firms.filter(f=>!f.priceProposal),
+  quotes:r.quotes.filter(allow),events:r.events.filter(e=>!e.quote||allow(e))}
 }
 export const cityMatch=(r,city)=>!city||r.city.split(/\s*[/,;|]\s*/).includes(city)
 export function rank(r,p={},now=Date.now()){

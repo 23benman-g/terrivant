@@ -11,7 +11,7 @@ import {boardLinks} from '../lib/channel.mjs'
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
 import {guardBoard} from '../lib/research.mjs'
-import {build,coverage,tradeCoverage,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
+import {build,coverage,tradeCoverage,marketQuoteCount,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,annualReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -89,7 +89,10 @@ export default async function handler(req,res){
    const watch=await withSubmissions(guardBoard(visible(rawWatch,true),doc),read)
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
-   if(!full)data.regional=tradeCoverage(catalog.rows)
+   if(!full){
+    data.regional=tradeCoverage(catalog.rows)
+    data.marketQuoteCount=marketQuoteCount(catalog.rows)
+   }
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile
    return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
