@@ -89,3 +89,33 @@ test('county buyer response requires a three-way match, preserves the board ID a
   assert.equal(m.people,undefined)
  }
 })
+import {applyReview} from '../lib/field-review.mjs'
+import {boardTeams} from '../lib/channel.mjs'
+import {contactType} from '../public/insights.js'
+test('county review keeps the role and instructions only for a matching buyer',()=>{
+ const [board]=check()
+ const role='County purchasing contact · RFQ 902822'
+ const record={name:board.title,city:board.city,source:board.url,listing:board.listedDate,clues:[],firms:[],people:[{
+  person:'Sample Buyer',role,source:board.agencySource,email:'buyer@acgov.org',phone:'510-555-0100',note:'Reviewed county instructions'}]}
+ for(const changed of [false,true]){
+  const m=structuredClone(board)
+  m.checkedAt=new Date(now).toISOString()
+  if(changed)m.people[0].email='replacement@acgov.org'
+  const contacts=boardTeams([m],[],{sources:[]}).people
+  const r={...project,signal:true,boards:[m],source:m.url,city:m.city,name:m.title,id:m.id,contacts,clues:[],trades:[],suggested:[]}
+  applyReview(r,{rows:{[r.id]:record},teams:{},checked:'2026-12-21'},now)
+  assert.equal(r.contacts.length,1)
+  assert.equal(r.contacts[0].email,m.people[0].email)
+  assert.equal(!!r.contacts[0].fieldReview,!changed)
+  if(!changed){
+   assert.equal(r.contacts[0].role,role)
+   assert.equal(contactType(r.contacts[0]),'Project lead')
+   assert.equal(r.contacts[0].note,record.people[0].note)
+  }
+ }
+})
+test('the county clock remains available on closing day until its exact Pacific time',()=>{
+ const parse=t=>assemble([['idxala',list],['aglist',dates],['agtrucking',buyer]].map(([key,html])=>({source:{name:key,ok:true},records:parseFeed(key,html,Date.parse(t))}))).records[0]
+ assert.equal(parse('2027-01-28T21:59Z').deadline,'2027-01-28T14:00:00-08:00')
+ assert.equal(parse('2027-01-28T22:00Z').deadline,'')
+})

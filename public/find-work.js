@@ -221,14 +221,15 @@ function quickFacts(r,contacts,trade,restricted){
  const target=r.boards.flatMap(m=>m.stale?[]:m.documents||[]).find(d=>/plans|manual|specification|instructions|rfq/i.test(d.label))||r.bids.flatMap(b=>b.documents||[])[0]
  const quote=r.quotes[0]
  const dayOnly=r.boards.find(m=>!m.stale&&m.stage==='Sub-bids only'&&m.listedDate&&!m.deadline)
- const date=quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':dayOnly?dayOnly.listedDate+' · Confirm time':r.requests.length?'Ask for cutoff':'No cutoff published'
+ const county=r.events.find(e=>!e.quote&&e.label==='Agency RFQ due'&&r.boards.some(m=>!m.stale&&m.agencySource===e.url&&m.deadline===e.date))
+ const date=county?when(county.date):quote?when(quote.date)+' · '+quote.label:r.dateWarning?'Confirm timing':r.terminal?'No active quote':dayOnly?dayOnly.listedDate+' · Confirm time':r.requests.length?'Ask for cutoff':'No cutoff published'
  const route=r.contacts.find(c=>!c.historic&&c.portalOnly)
  const ref=route?.portal||target?.url||r.requests[0]?.source||r.bids[0]?.source||r.source
  const priority=route?contactType(route):restricted?'Use official channel':quote&&r.requests.find(f=>f.quoteDeadline)?.name?r.requests.find(f=>f.quoteDeadline).name:c?c.person||c.name||c.role:r.office?'Department referral':'No named contact'
  const missing=openFirms(r)
  const scoped=(r.scope||r.name).split(/(?<=\.)\s/)[0]
  return '<div class="facts"><p>'+esc(scoped.length>220?scoped.slice(0,217).replace(/\s+\S*$/,'')+'…':scoped)+'</p>'+
- '<div><span>Trade</span>'+action('jump',trade,'scope','under')+'</div><div><span>Quote due</span>'+action('jump',missing.length?'Confirm with '+missing.length+(missing.length===1?' contractor':' contractors'):date,missing.length?'requests':'timing','under')+'</div>'+
+ '<div><span>Trade</span>'+action('jump',trade,'scope','under')+'</div><div><span>'+(county?'Agency RFQ due':'Quote due')+'</span>'+action('jump',missing.length?'Confirm with '+missing.length+(missing.length===1?' contractor':' contractors'):date,missing.length?'requests':'timing','under')+'</div>'+
  '<div><span>Contact</span>'+action('jump',missing.length?missing[0]:priority,route?'contact':restricted?'timing':quote&&!r.package||missing.length?'requests':'contact','under')+'</div>'+
  '<div><span>Documents</span>'+(missing.length?src(r.requests.find(f=>needsTime(r,f))?.source||r.source,'Quote instructions'):src(ref,route?'Issuer instructions':target?target.label||target.title||'Open plans':r.requests.length?'Contractor invitation':'Check original notice'))+'</div></div>'
 }

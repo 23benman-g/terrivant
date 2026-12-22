@@ -92,6 +92,6 @@ The two contractor tables with published advance-time rules require an identifia
 
 The production contact supplement TV_PROJECT_CONTACTS_3 opens private/project-contacts-3.bin. This edition includes the earlier supplements. Older filings identify a role at the time of review and require reconfirmation. Property referrals, permit counters and report authors never establish bidding or purchasing authority. Keep plaintext, keys and private invitations out of the repository.
 
-Monitoring edition 17 adds Beals Martin, the Compliance News journal and two Alameda County GSA checks. An active county materials RFQ can enrich an existing listing only when its identity and date match and both county pages agree to the minute. Its agency deadline is separate from subcontractor pricing. Trade journal dates remain unconfirmed until a contractor supplies an actual cutoff.
+Monitoring editions 17 and 18 add Beals Martin, the Compliance News journal and two Alameda County GSA checks. An active county materials RFQ can enrich an existing listing only when its identity and date match and both county pages agree to the minute. Its agency deadline is separate from subcontractor pricing. Trade journal dates remain unconfirmed until a contractor supplies an actual cutoff.
 
 In Find Work, use the recipient’s action to copy a verified cutoff or record a reply privately in My Bids. Blank and disputed trade times start empty. A copy is a user-reviewed snapshot. Later changes to a public notice do not update a private calendar. Private records do not count toward shared coverage.
