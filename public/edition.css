@@ -24,7 +24,7 @@ header{height:72px}
 .dataBtn,.publicMode .dataBtn{color:var(--low);background:none;border:none;border-left:1px solid var(--hair);border-radius:0;font-size:.875rem;font-weight:510;min-height:22px;padding:0 6px 0 14px;gap:6px}
 .dataBtn:hover{color:var(--p)}
 header .brand img,.entry .brand img,.brandbt .brand img{width:33px}
-header .brand img,.entry .brand img{content:url(assets/terrivant-ink.svg);filter:none!important}
+header .brand img,.entry .brand img{content:url(assets/terrivant-ink.svg?v=coastal2);filter:none!important}
 .brand{gap:8px;font-weight:640;font-size:1.49rem;letter-spacing:-.045em}
 aside .brandbt{margin-left:24px;min-height:73px}
 aside .brandbt .brand img{width:33px}

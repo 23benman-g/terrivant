@@ -83,7 +83,7 @@ aside .ssearch,aside .nav.ssearch.add,aside .userline small,aside .nav .count{co
 .publicMode .planIntro h2{font-size:2.25rem}
 .publicMode .plans h3,.empty h3{font-size:1.6rem}
 .publicMode .bottom .chosen{color:var(--spruce)}
-@media(min-width:800px) and (max-width:1024px){#app aside .brand img.brandmark{content:url(assets/terrivant-ink.svg?v=8);width:41px}}
+@media(min-width:800px) and (max-width:1024px){#app aside .brand img.brandmark{content:url(assets/terrivant-ink.svg?v=coastal2);width:41px}}
 @media(max-width:799px){
  #app .mast h1{font-size:1.58rem}
  .mast .headerActions{gap:6px}

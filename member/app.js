@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&
 const money=v=>'$'+(+v.toFixed(1))+'M';
 const ageText=j=>j.age<24?j.age+'h ago':Math.floor(j.age/24)+'d ago';
 const photo=j=>real?publicPhoto(j):'<span class="pic"><span><img alt="" src="assets/projects.webp" style="left:-'+(j.id%4*100)+'%;top:-'+Math.floor(j.id/4)*100+'%"></span></span>';
-const brand='<span class="brand"><img class="brandmark" src="assets/wordmark-light.svg?v=6" alt="Terrivant" width="166" height="29"></span>';
+const brand='<span class="brand"><img class="brandmark" src="assets/wordmark-light.svg?v=coastal2" alt="Terrivant" width="166" height="29"></span>';
 const stage=j=>'<span class="badge b'+j.phase+'">'+phases[j.phase]+'</span>';
 const btn=(a,body,cl='',attr='')=>'<button class="'+cl+'" data-act="'+a+'" '+attr+'>'+body+'</button>';
 const ib=(a,k,label,cls='',n=20)=>btn(a,icon(k,n),'square '+cls,'aria-label="'+esc(label)+'" title="'+esc(label)+'"');
@@ -92,7 +92,7 @@ const unread=()=>noticeList().filter(n=>!user.seen.includes(n.id)).length;
 const bell=()=>ib('go:alerts','Bell','Updates, '+unread()+' unread',unread()?'bell unread':'bell',21);
 const isSaved=j=>user.saved.includes(j.id);
 const bookmark=(j,cl='')=>ib('star:'+j.id,'Bookmark',(isSaved(j)?'Unsave ':'Save ')+j.name,'bookmark '+cl+(isSaved(j)?' marked':''),19);
-const mastLogo=brand.replace('wordmark-light.svg?v=6','wordmark.svg?v=8');
+const mastLogo=brand.replace('wordmark-light.svg?v=coastal2','wordmark.svg?v=coastal2');
 function side(){
  return '<aside>'+btn('go:explore',brand,'brandbt','aria-label="Terrivant home"')+'<div class="workspace"><span class="worklabel">WORKSPACE</span><a class="nav" href="/find-work" title="Find Work" aria-label="Find Work">'+icon('HardHat',20)+'Find Work</a>'+
  navs.slice(0,5).map(([id,k,n])=>btn('go:'+id,icon(k,20)+n+(id==='saved'?'<span class="count" id="scount">'+user.saved.length+'</span>':''),'nav '+(page===id?'chosen':''),page===id?'aria-current="page"':'')).join('')+
@@ -336,7 +336,7 @@ function run(a,el){
  case 'projectTeam':networkTab=1;navTo('directory');break;
  case 'go':
  if(v==='subscription'){location.assign('/account');return}
- if(v==='brand'){sheet('About Terrivant','<div class="pad"><div class="identity">'+brand+'</div><h3>Commercial Intelligence</h3><p>Find East Bay construction projects and the teams behind them.</p><p class="muted">Coverage includes Contra Costa and Alameda counties. Check the linked filing and confirm the bid schedule with the team. City counts include separate phases.</p><a class="btn" download="Terrivant.svg" href="assets/wordmark.svg?v=6">'+icon('Download',17)+'Download logo</a></div>');return}
+ if(v==='brand'){sheet('About Terrivant','<div class="pad"><div class="identity">'+brand+'</div><h3>Commercial Intelligence</h3><p>Find East Bay construction projects and the teams behind them.</p><p class="muted">Coverage includes Contra Costa and Alameda counties. Check the linked filing and confirm the bid schedule with the team. City counts include separate phases.</p><a class="btn" download="Terrivant.svg" href="assets/wordmark.svg?v=coastal2">'+icon('Download',17)+'Download logo</a></div>');return}
  navTo(v);break;
  case 'job':pushHistory();detail(i);break;
  case 'jobnotes':detail(i,'Notes');break;

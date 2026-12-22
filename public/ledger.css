@@ -16,7 +16,7 @@
 .updateLink .ic{color:var(--sea)}
 .updateLink time{color:#acc0c0;font-size:.835rem}
 #app .brand img.brandmark,.identity .brand img.brandmark,.devicehead .brand img.brandmark{width:164px;height:auto;display:block;content:normal;filter:none!important}
-#app .entry .brand img.brandmark{content:url(assets/wordmark.svg?v=6)}
+#app .entry .brand img.brandmark{content:url(assets/wordmark.svg?v=coastal2)}
 aside .brandbt{width:100%;margin:0!important;padding-left:24px;min-height:var(--mast);height:var(--mast);justify-content:flex-start;border-radius:0;flex:none}
 aside{background:#f5f7f8;color:var(--ink);box-shadow:inset -1px 0 var(--hair)}
 aside .worklabel,aside .smanage,.nav .count,aside .userline small{color:#5d7273}
@@ -91,7 +91,7 @@ dialog.compareSheet{width:min(740px,100%)}
 @media (max-width:1220px){.mast .headerActions{gap:5px}.updateLink time{display:none}.mast .quickphone span{display:none}.publicMode .toolbar .finder input{font-size:.91rem}}
 @media(min-width:800px) and (max-width:1024px){
  aside .brandbt{justify-content:center;padding:0}
- #app aside .brand img.brandmark{content:url(assets/terrivant.svg?v=6);width:42px}
+ #app aside .brand img.brandmark{content:url(assets/terrivant.svg?v=coastal2);width:42px}
  aside .nav{gap:0;font-size:0;justify-content:center}
  .mast .headerActions{gap:3px}
 }

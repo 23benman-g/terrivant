@@ -58,7 +58,7 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  const signIn=mail[0]
  assert.equal(signIn.subject,'Sign in to Terrivant')
  assert.ok(signIn.text.includes(site+'/account#verify='))
- assert.ok(signIn.html.includes('src="'+site+'/assets/mail-logo.png"'))
+ assert.ok(signIn.html.includes('src="'+site+'/assets/mail-logo.png?v=coastal2"'))
  assert.equal(signIn.html.match(/<a /g).length,1)
  assert.ok(signIn.html.includes('>Sign in to Terrivant</a>'))
  assert.ok(signIn.html.includes('works once and expires in 10&nbsp;minutes'))
@@ -100,7 +100,7 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  const welcome=mail[2]
  assert.equal(welcome.subject,'Welcome to Terrivant — your 7-day trial')
  assert.match(welcome.html,/Welcome to Terrivant/)
- assert.ok(welcome.html.includes(site+'/assets/mail-logo.png'))
+ assert.ok(welcome.html.includes(site+'/assets/mail-logo.png?v=coastal2'))
  for(const part of [welcome.text,welcome.html]){
    assert.ok(part.includes(site+'/find-work?view=all'))
    assert.ok(part.includes(site+'/account#filters'))
