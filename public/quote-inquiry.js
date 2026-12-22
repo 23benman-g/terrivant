@@ -1,3 +1,4 @@
+import {instant} from './invitation.js'
 import {current} from './rank.js'
 // Only use published quotation requests that passed the live schedule checks in classify().
 const simpleEmail=/^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i
@@ -62,12 +63,47 @@ export function referralDraft(r,c){
  const job=[r.name,r.city,r.ref].map(singleLine).filter(Boolean).join(' · ')
  const subject='Project contact for '+job
  const address=singleLine(r.address)
- const verify=c.nameMatch?'A public filing for '+job+' lists '+singleLine(c.person)+'. Does this filing concern your office?':
+ const verify=c.propertyReferral?'I found your earlier property listing for '+address+' in '+singleLine(r.city)+'. Could you direct me to a public property management or development contact for this site?':
+  c.nameMatch?'A public filing for '+job+' lists '+singleLine(c.person)+'. Does this filing concern your office?':
   c.filingContact?'I’m checking the team listed in earlier project documents for '+job+'. Is your team still involved?':''
  const body=['Hello'+(c.person&&!c.sharedRoute?' '+singleLine(c.person):'')+',',
    verify||'I’m looking for the current team for '+job+(address?' at '+address:'')+'.',
+   c.propertyReferral?'I only need a business or public project contact. Please leave out any personal details.':
    'Could you point me to the person handling this project or the public project page? If there is a separate process for contractor inquiries, where can I find the instructions?',
    'Thank you.'].join('\r\n\r\n')
  const mailto=simpleEmail.test(c.email||'')?'mailto:'+c.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):''
  return {subject,body,mailto}
+}
+
+// A shortcut to the existing private inbox. Only copy an eligible firm's
+// published trade time, never the owner clock, a walk, or a disputed time.
+const wallClock=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+export function quoteCopy(r,f,trade='',now=Date.now()){
+ if(!r?.name||r.terminal||r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>!c.historic&&c.portalOnly))return
+ const packageFirm=!f&&packageCheck(r,now)
+ if(!packageFirm&&(!f||!r.requests.includes(f)||f.priceProposal||f.historic||f.role!=='Soliciting quotes'||
+    !f.name||!f.source?.startsWith('https://')||r.dateWarning))return
+ const source=f?.source||r.source
+ const copy={project:singleLine(r.name).slice(0,150),company:singleLine(f?.name||packageFirm).slice(0,120),
+  scope:singleLine(trade),contact:'',email:'',phone:'',date:'',time:'',link:''}
+ if(!packageFirm&&!needsTime(r,f)){
+  const q=r.quotes.find(q=>q.quote&&q.url===source&&q.date===f.quoteDeadline&&q.label==='Quote to '+f.name)
+  if(!q||!(Date.parse(q.date)>now)||Date.parse(q.date)%60000!==0)return
+  const [date,time]=wallClock.format(Date.parse(q.date)).split(' ')
+  if(Date.parse(instant(date,time))!==Date.parse(q.date))return
+  Object.assign(copy,{date,time})
+ }
+ // Do not import tokens, arbitrary pasted links or contacts from a different bidder.
+ try{
+  const u=new URL(source)
+  if(u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.search&&u.href.length<=900&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname))copy.link=u.href
+ }catch{return}
+ if(f){
+  const c=f.person&&r.contacts.find(p=>!p.historic&&!p.office&&p.projectNamed&&p.source===source&&p.person===f.person)
+  copy.contact=singleLine(f.person).slice(0,100)
+  const email=f.email||c?.email,phone=f.phone||c?.phone
+  if(email?.length<=180&&simpleEmail.test(email))copy.email=email
+  if(/^[\d .()+x#-]{7,45}$/.test(phone||''))copy.phone=phone
+ }
+ return copy
 }

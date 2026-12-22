@@ -1,7 +1,7 @@
 import {bestContact,matchingLead,contactType,leader,firmLeads,todayList,monthlyTotals,trackDates,benchmarks,estimateBand} from './insights.js'
 import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
 import {rank,classify,tradePricing,names,current,datePT,day} from './rank.js'
-import {inquiry,needsTime,packageCheck,packageDraft,referralDraft} from './quote-inquiry.js'
+import {quoteCopy,inquiry,needsTime,packageCheck,packageDraft,referralDraft} from './quote-inquiry.js'
 import {suggest} from './invitation.js'
 import {report} from './exports.js'
 
@@ -154,7 +154,7 @@ function leadCard(r){
  const ask=openFirms(r)
  const e=r.quotes[0]||r.events[0],item=r.tracking
  const scope=p.trade&&r.direct?'Published scope':p.trade&&r.inferred?'Possible match':r.package?'Finishes':r.trades[0]||(r.suggested[0]?'Possible '+r.suggested[0]:'')
- const label=ask.length?'Confirm quote time':r.requests.some(f=>f.priceProposal)?'Attendance required':r.requests.some(f=>f.tradeReview)?'Check eligibility':r.quotes.length?'Trade deadline':r.stage==='Sub-bids only'?'Sub-bids only':names[r.status]
+ const label=ask.length?'Confirm quote time':r.requests.some(f=>f.priceProposal)?'Attendance required':r.requests.some(f=>f.tradeReview)?'Check eligibility':r.quotes.length?'Trade deadline':r.stage==='County RFQ'?'County RFQ':r.stage==='Sub-bids only'?'Sub-bids only':names[r.status]
  const date=r.boards.find(m=>m.listedDate&&!m.deadline&&!m.stale)?.listedDate
  const person=selectedContact(r)||($('filter').value==='routes'&&r.contacts.find(c=>referralDraft(r,c)))||bestContact(r)
  const reason=ask.length?ask.join(' · '):r.dateWarning||(person?.person||person?.programReferral?(person.person||person.name)+' · '+contactType(person):person?.name)||(r.quotes.length?'':r.requests[0]?.name||r.publisher)
@@ -550,10 +550,20 @@ function timeline(r){
  const annotation=r.boards.filter(m=>!m.stale).map(m=>tags([m.eligibility,m.disposition,m.addenda,m.walk&&Date.parse(m.walk)<now?'Listed walk has passed. Confirm eligibility.':''])).filter(Boolean)
  return (r.dateWarning?'<p class="block">'+esc(r.dateWarning)+'</p>':'')+
  (due||'<p>'+(listed?'Listed '+esc(listed.listedDate)+' · exact time unconfirmed.':'No upcoming deadline confirmed.')+'</p>')+
- (!r.quotes.length&&!r.package?'<p class="muted">Ask the contractor for the trade cutoff before pricing.</p>':'')+
+ (r.boards.some(m=>m.agencySource&&!m.stale)?'<p class="muted">Direct county solicitation. Check the buyer’s instructions and current addenda before submitting.</p>':!r.quotes.length&&!r.package?'<p class="muted">Ask the contractor for the trade cutoff before pricing.</p>':'')+
  (annotation.length?'<p>'+annotation.join(' · ')+'</p>':'')
 }
 
+// Resolve the request again on click so a refresh or passed deadline cannot
+// hand a private reminder to the wrong recipient.
+function privateAction(r,f){
+ if(!data.signed||inviteState!=='ready')return ''
+ const item=quoteCopy(r,f,p.trade,now)
+ if(!item)return ''
+ return '<div class="quote-copy">'+action('copy-quote',item.date?'Save cutoff to My Bids':'Record a reply in My Bids',r.id,'bordered',
+  'data-source="'+esc(f?.source||r.source)+'" data-firm="'+esc(f?.name||r.package.firm)+'" data-person="'+esc(f?.person||'')+'"')+
+  '<small>'+(item.date?'Private copy · check for updates before bidding.':'Private · enter only the time the contractor confirmed.')+'</small></div>'
+}
 function askTime(r,f){
  const draft=inquiry(r,f,p.trade)
  if(!draft)return ''
@@ -573,7 +583,7 @@ function clarifyPackage(r){
   '<p>'+esc(draft.subject)+'</p><textarea aria-label="Package timing question" rows="6" readonly>'+esc(draft.body)+'</textarea>'+
   '<div class="btns">'+action('copy-inquiry','Copy question','','bordered')+
   draft.links.map(c=>'<a href="'+esc(c.href)+'">Draft email to '+esc(c.person)+'</a>').join('')+'</div>'+
-  '<small>'+(draft.links.length?'Choose one bidder-list contact. Review the draft before sending.':'Use the contact channel in the notice.')+'</small></details></div>'
+  '<small>'+(draft.links.length?'Choose one bidder-list contact. Review the draft before sending.':'Use the contact channel in the notice.')+'</small></details>'+privateAction(r,null)+'</div>'
 }
 function selectedContact(r){
  const filter=$('filter').value
@@ -602,7 +612,7 @@ function detail(r,jump=''){
   const contact=f.person&&contacts.find(c=>!c.office&&!c.portalOnly&&c.projectNamed&&c.person===f.person&&c.source===f.source)
   const phone=f.phone||contact?.phone
   return '<div class="line"><b>'+esc(f.name)+'</b><p>'+esc(f.quoteDeadline?(f.priceProposal?'Subcontract proposal due ':f.tradeReview?'Subcontractor bids due ':f.leadMinutes?'Send quotes by ':f.planRoom?'Plan room due ':f.solicitation?'DVBE bids due ':'Submit before ')+when(f.quoteDeadline):f.checkYear?'Years conflict · confirm the trade cutoff':'Ask for the trade cutoff')+'</p>'+
-  (f.eligibility?'<p><strong>'+esc(f.eligibility)+'</strong></p>':'')+'<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+(!restricted&&f.email?'<a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a> ':'')+(!restricted&&phone?'<a href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">'+esc(phone)+'</a> ':'')+src(f.source,f.priceProposal?'Official notice':'Quote instructions')+src(f.instructions,f.walkSheet?'Second notice · reviewed Dec 21, 2026':f.confirmOnly?'Contractor bid list':'Proposal instructions')+src(f.publication,'Sub-bid listings')+src(f.walkSheet,'Site walk sign-in')+src(f.primeSource,'Prime deadline')+src(f.portal,f.tradeReview?'Subcontractor bid list':'Contractor plan room')+askTime(r,f)+'</div>'
+  (f.eligibility?'<p><strong>'+esc(f.eligibility)+'</strong></p>':'')+'<p>'+esc(f.note)+'</p>'+(f.person?'<p>'+esc(f.person)+'</p>':'')+(!restricted&&f.email?'<a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a> ':'')+(!restricted&&phone?'<a href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">'+esc(phone)+'</a> ':'')+src(f.source,f.priceProposal?'Official notice':'Quote instructions')+src(f.instructions,f.walkSheet?'Second notice · reviewed Dec 21, 2026':f.confirmOnly?'Contractor bid list':'Proposal instructions')+src(f.publication,'Sub-bid listings')+src(f.walkSheet,'Site walk sign-in')+src(f.primeSource,'Prime deadline')+src(f.portal,f.tradeReview?'Subcontractor bid list':'Contractor plan room')+askTime(r,f)+(!restricted?privateAction(r,f):'')+'</div>'
  }).join('')
  const contractors=contacts.filter(c=>c.contractor)
  const filter=$('filter').value
@@ -759,6 +769,18 @@ document.addEventListener('click',async e=>{
   if(op==='quote-ics')return exportNow('ics',selection.map(r=>({...r,events:r.quotes})))
   return exportNow(id,selection)
  }
+ if(op==='copy-quote'){
+  recalc()
+  const row=get(id),{firm,source,person}=btn.dataset
+  const f=row?.requests.find(x=>x.name===firm&&x.source===source&&(x.person||'')===person)
+  const item=row&&(f||row.package?.firm===firm&&row.source===source)&&quoteCopy(row,f,p.trade,now)
+  if(!item){toast('This invitation changed. Reopen the project to check it.');return}
+  const same=(a,b)=>(a||'').trim().replace(/\s+/g,' ').toLowerCase()===(b||'').trim().replace(/\s+/g,' ').toLowerCase()
+  const old=invites.items.find(x=>same(item.company,x.company)&&same(item.project,x.project)&&same(item.scope,x.scope))
+  return inviteEditor(old||item,'',old?'You already have this project, company and scope. Review your saved invitation before updating it.':
+   item.date?'Check the contractor, scope and cutoff. This private copy will stay as saved if the original notice changes.':
+   'Enter the Pacific time confirmed by this contractor. Leave it blank until you have their reply. This stays private.')
+ }
  if(op==='reload-invites')return loadInvites()
  if(op==='add-invite')return inviteEditor({},r?.name)
  if(op==='edit-invite'||op==='invite-ics'){
@@ -832,7 +854,7 @@ async function loadInvites(){
 }
 function bidLists(){
  return '<details class="invite-links"><summary>Get on contractor bid lists</summary><p>Check eligibility and apply directly with each contractor. These links cover multiple regions.</p>'+
- [['Alten · bid room','https://www.altenconstruction.com/bid-room.html'],['Tilton Pacific · prequalification','https://www.tiltonpacific.com/subcontractors/'],['Cahill · bidders list','https://www.cahill-sf.com/bidders-list-prequalification-inquiry-form'],['Level 10 · subcontractors','https://level10gc.com/contact-us/subcontractors'],['Webcor · bid opportunities','https://www.webcor.com/bid-opportunities']].map(([name,href])=>src(href,name)).join('')+'<p>Alten plan room help · Karin Romeo, bid coordinator · <a href="tel:+15102344200,26">510-234-4200 ext. 26</a> · <a href="mailto:bids@altenconstruction.com">bids@altenconstruction.com</a></p></details>'
+ [['Alameda County · qualified contractor list','https://gsa.acgov.org/do-business-with-us/construction-contractor-registration/'],['Beals Martin · public plan room','https://app.buildingconnected.com/public/54f3fa0075763607000c9745'],['Alten · bid room','https://www.altenconstruction.com/bid-room.html'],['Tilton Pacific · prequalification','https://www.tiltonpacific.com/subcontractors/'],['Cahill · bidders list','https://www.cahill-sf.com/bidders-list-prequalification-inquiry-form'],['Level 10 · subcontractors','https://level10gc.com/contact-us/subcontractors'],['Webcor · bid opportunities','https://www.webcor.com/bid-opportunities']].map(([name,href])=>src(href,name)).join('')+'<p>Alten plan room help · Karin Romeo, bid coordinator · <a href="tel:+15102344200,26">510-234-4200 ext. 26</a> · <a href="mailto:bids@altenconstruction.com">bids@altenconstruction.com</a></p></details>'
 }
 function matchedInvites(){
  const term=$('query').value.trim().toLowerCase()
@@ -847,13 +869,13 @@ function privatePanel(){
  return '<section class="inbox"><div class="pair"><strong>Private invitations'+(ready?' · '+list.length:'')+'</strong>'+info+'</div><small>Only you can see these. Confirm times with the sender. Public counts exclude private quotes.</small>'+
  (ready?list.slice(0,4).map(line).join('')+(list.length>4?'<details><summary>Show '+(list.length-4)+' more</summary>'+list.slice(4).map(line).join('')+'</details>':''):'')+bidLists()+'</section>'
 }
-function inviteEditor(q={},prefill=''){
+function inviteEditor(q={},prefill='',context=''){
  if(!data.signed||inviteState!=='ready'){toast('Open My Bids to load private invitations.');return}
  const field=(k,label,max,type='text',required=false)=>'<label>'+label+'<input name="'+k+'" type="'+type+'" maxlength="'+max+'" '+(required?'required':'')+' value="'+esc(q[k]||(k==='project'?prefill:''))+'"></label>'
  const reach=[q.email?'<a href="mailto:'+esc(q.email)+'">Email contact</a>':'',q.phone?'<a href="tel:'+esc(q.phone.replace(/x/gi,',').replace(/[^+0-9,]/g,''))+'">Call contact</a>':'',src(q.link,'Source')].filter(Boolean).join(' · ')
  modal('Private · My Bids',q.id?'Edit invitation':'Add invitation',
- '<form id="invform" autocomplete="off"><p>'+(q.id?esc(privateDate(q))+(q.previous?' · Previously '+when(q.previous):''):'Paste the relevant lines or enter details below. Leave out passwords and access links.')+'</p>'+reach+
- '<details '+(q.id?'':'open')+'><summary>Fill from invitation text</summary><label>Paste here · stays on this device<textarea id="invitepaste" maxlength="30000" spellcheck="false" rows="4" placeholder="Project, contractor, scope, quotes due…"></textarea></label>'+action('fill-invite','Fill from text','','bordered')+'<p id="fillmsg" role="status"></p></details>'+
+ '<form id="invform" autocomplete="off">'+(context?'<p class="invite-context">'+esc(context)+'</p>':'')+'<p>'+(q.id?esc(privateDate(q))+(q.previous?' · Previously '+when(q.previous):''):'Paste the relevant lines or enter details below. Leave out passwords and access links.')+'</p>'+reach+
+ '<details '+(q.id||context?'':'open')+'><summary>Fill from invitation text</summary><label>Paste here · stays on this device<textarea id="invitepaste" maxlength="30000" spellcheck="false" rows="4" placeholder="Project, contractor, scope, quotes due…"></textarea></label>'+action('fill-invite','Fill from text','','bordered')+'<p id="fillmsg" role="status"></p></details>'+
  '<div class="invgrid">'+field('project','Project *',150,'text',true)+field('company','Inviting company *',120,'text',true)+field('scope','Trade / package',240)+field('contact','Contact name',100)+field('email','Email',180,'email')+field('phone','Phone',45,'tel')+field('date','Quote date · PT',10,'date')+field('time','Quote time · PT',5,'time')+'</div>'+
  '<small>Leave unknown times blank. Only exact Pacific times can go on your calendar.</small>'+field('link','Public source link (optional)',900,'url')+
  '<label>Private notes<textarea name="note" rows="2" maxlength="650">'+esc(q.note)+'</textarea></label><label class="confirm"><input required type="checkbox" id="invcheck"> I checked the details against the latest invitation.</label>'+
@@ -862,6 +884,12 @@ function inviteEditor(q={},prefill=''){
  form.oninput=e=>{if(e.target!==$('invcheck'))$('invcheck').checked=false}
  form.querySelector('[data-do="fill-invite"]').onclick=()=>{
   const s=suggest($('invitepaste').value)
+  const mismatch=['project','company','scope'].some(k=>s[k]&&el.namedItem(k).value&&el.namedItem(k).value.trim().toLowerCase()!==s[k].toLowerCase())
+  if(mismatch){
+   $('invcheck').checked=false
+   $('fillmsg').textContent='The project, company or scope differs. Check the recipient or start a separate invitation. No fields changed.'
+   return
+  }
   for(const [k,v] of Object.entries(s))if(v)el.namedItem(k).value=v
   if(!s.date){el.namedItem('date').value='';el.namedItem('time').value=''}
   $('invcheck').checked=false

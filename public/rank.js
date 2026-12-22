@@ -88,7 +88,7 @@ export function events(r,now){
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
     Date.parse(m.package.opens)<=now&&m.id===r.id&&m.url===r.source&&current(m.checkedAt,now,1)
-  list.push({...(verified?{quote:true}:{}),label:m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.reviewed?m.documents[0].url:m.url})
+  list.push({...(verified?{quote:true}:{}),label:m.agencySource?'Agency RFQ due':m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.agencySource||(m.reviewed?m.documents[0].url:m.url)})
  }
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }

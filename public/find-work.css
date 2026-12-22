@@ -326,3 +326,7 @@ article.firm{display:block}
 .referrals>summary{padding:14px 0;font-weight:600;cursor:pointer}
 @media(max-width:520px){.quote-tools .btns{width:100%}.quote-tools .btns button{font-size:13px;padding-inline:10px}}
 .firm .company-roster{border-left:2px solid var(--bay);padding-left:12px;color:var(--harbor-dark);line-height:1.6}
+
+.quote-copy{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.quote-copy small{flex:1 1 14rem;line-height:1.4}
+#invform .invite-context{padding:9px 12px;border-left:3px solid var(--harbor-dark);background:#f0f8f7;line-height:1.5;color:#1c4745}
