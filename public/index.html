@@ -11,18 +11,18 @@
 <link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
 <link rel="stylesheet" href="/navigate.css">
-<link rel="stylesheet" href="/home.css">
-<script defer src="/navigate.js"></script><script defer src="/home.js"></script>
+<link rel="stylesheet" href="/home.css?v=demo1">
+<script defer src="/navigate.js"></script><script defer src="/home.js?v=demo1"></script>
 <link rel="canonical" href="https://terrivant.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrivant">
 <meta property="og:title" content="East Bay construction bids and project leads | Terrivant">
 <meta property="og:description" content="Find Alameda and Contra Costa County construction projects by trade. Check contractor quote deadlines, track bids and reach the right project team.">
 <meta property="og:url" content="https://terrivant.com/">
-<meta property="og:image" content="https://terrivant.com/assets/orinda.webp">
+<meta property="og:image" content="https://terrivant.com/assets/terrivant-demo.webp">
 <meta name="twitter:card" content="summary_large_image">
 </head><body><header><div class="mast">
-<a class="brand" href="/" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal2" width="174" height="30"></a>
+<a class="brand" href="/" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal2" width="174" height="34"></a>
 <nav class="simple-nav" aria-label="Main navigation">
  <a class="home-nav" href="/find-work?view=brief">Today</a>
  <a href="/find-work?view=all">Find Work</a>
@@ -54,12 +54,30 @@
 <form action="/find-work"><input type="hidden" name="from" value="home"><input type="hidden" name="view" value="all"><label for="trade">Your trade</label>
 <div class="selector"><select id="trade" name="trade"><option value="">All trades</option></select><button>Find work →</button></div></form>
 <a class="maplink" href="/map">Explore the map</a> <span class="fine">Two free project files · No sign-in</span></div>
-<figure><img src="/assets/orinda.webp" width="1200" height="800" fetchpriority="high" alt="Illustration of a winding road above an East Bay reservoir"><figcaption>East Bay, California · Illustration</figcaption></figure>
+<figure>
+ <a id="watch-demo" href="/assets/terrivant-demo.mp4" aria-label="Watch Demo, 30 seconds" aria-haspopup="dialog" aria-controls="demo">
+  <img src="/assets/terrivant-demo.webp" width="960" height="540" fetchpriority="high" alt="">
+  <span class="play-label">
+   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="currentColor"/><path fill="white" d="M12 9.3 21 15l-9 5.7z"/></svg>
+   Watch Demo <span class="duration">0:30</span>
+  </span>
+ </a>
+</figure>
 </section>
+<dialog id="demo" aria-label="Terrivant product demo">
+ <div class="demo-bar">
+  <img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal2" width="134" height="26">
+  <button type="button" aria-label="Close demo" autofocus><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+ </div>
+ <video controls playsinline preload="none" poster="/assets/terrivant-demo.webp" aria-label="Finding projects and tracking quotes in Terrivant">
+  <track kind="captions" label="English" srclang="en" src="/assets/terrivant-demo.vtt">
+ </video>
+ <p id="demo-error" role="alert" hidden>Having trouble playing the demo? <a href="/assets/terrivant-demo.mp4">Open the video directly</a>.</p>
+</dialog>
 <section id="snapshot" aria-label="Current coverage" hidden><a href="/map"><strong id="total"></strong>Project records</a><a href="/find-work?view=all&amp;filter=tradesonly"><strong id="deadlines"></strong>Trade quote deadlines</a><a href="/signals"><strong id="checks"></strong>Source checks passed</a><small id="updated"></small></section>
 <section class="examples"><p class="eyebrow">Free preview</p><h2>Inside a project file</h2>
 <div id="samples"><a href="/find-work?view=all">Browse both examples →</a></div></section>
 <section class="offer"><div><p class="eyebrow">Terrivant Professional</p><h2>Access the full East Bay catalog.</h2>
 <p>Compare bidding contractors, review plans and find published contacts. Keep your estimates and follow-ups in My Bids.</p></div>
 <div><strong>$99 <small>/ month</small></strong><p id="availability">Preview two projects while subscriptions are closed.</p><a class="cta" href="/account" id="offer">View account options →</a></div></section>
-</main><footer>Terrivant Commercial Intelligence <a href="/signals">Source status</a><a href="/account">Account &amp; alerts</a></footer></body></html>
+</main><footer>Terrivant Commercial Intelligence <a href="/signals">Source status</a><a href="/account">Account &amp; alerts</a><a href="/assets/Terrivant-Logo.pdf" download>Download logo (PDF)</a></footer></body></html>

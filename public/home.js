@@ -2,6 +2,32 @@
  const $=id=>document.getElementById(id)
  const params=new URLSearchParams(location.search)
  if(params.has('trade')||params.has('city')||params.has('layer')){location.replace('/map'+location.search);return}
+ const demo=$('demo')
+ const watch=$('watch-demo')
+ const video=demo.querySelector('video')
+ watch.addEventListener('click',event=>{
+  if(!demo.showModal||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
+  event.preventDefault()
+  $('demo-error').hidden=true
+  demo.showModal()
+  // Keep playback inside the tap gesture for mobile browsers.
+  video.src=watch.href
+  video.play().catch(()=>{}) // Native controls remain usable if playback is blocked.
+ })
+ video.addEventListener('error',()=>{
+  if(demo.open)$('demo-error').hidden=false
+ })
+ demo.querySelector('button').addEventListener('click',()=>demo.close())
+ demo.addEventListener('click',event=>{
+  if(event.target===demo)demo.close()
+ })
+ demo.addEventListener('close',()=>{
+  if(demo.open)return
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+  watch.focus({preventScroll:true})
+ })
  const read=async path=>{
   const r=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!r.ok)throw Error()
