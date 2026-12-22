@@ -63,7 +63,7 @@ export function referralDraft(r,c){
  const subject='Project contact for '+job
  const address=singleLine(r.address)
  const verify=c.nameMatch?'A public filing for '+job+' lists '+singleLine(c.person)+'. Does this filing concern your office?':
-  c.filingContact?'I found your office in the application materials for '+job+'. Is your team still involved?':''
+  c.filingContact?'I’m checking the team listed in earlier project documents for '+job+'. Is your team still involved?':''
  const body=['Hello'+(c.person&&!c.sharedRoute?' '+singleLine(c.person):'')+',',
    verify||'I’m looking for the current team for '+job+(address?' at '+address:'')+'.',
    'Could you point me to the person handling this project or the public project page? If there is a separate process for contractor inquiries, where can I find the instructions?',
