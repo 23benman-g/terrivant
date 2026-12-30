@@ -50,7 +50,8 @@
   }
   if(!regional)return
   const counts=regional[value]
-  scope.textContent=!value?'':counts?'East Bay catalog · '+counts.published+' published matches · '+counts.possible+' possible matches':'No catalog matches for this trade. Try another trade or browse all work.'
+  const matches=n=>n===1?' match':' matches'
+  scope.textContent=!value?'':counts?'Mapped projects · '+counts.published+' published'+matches(counts.published)+' · '+counts.possible+' possible'+matches(counts.possible):'No mapped projects for this trade. Find work also checks public notices.'
   scope.hidden=!value
  }
  trade.addEventListener('change',updateSelection)

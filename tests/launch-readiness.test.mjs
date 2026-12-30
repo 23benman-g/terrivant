@@ -108,3 +108,33 @@ test('Striping requires reviewed, affirmative scope and retains a source link',(
  assert(!record('pavement striping',{}).trades.includes('Striping'))
  assert(!record('striping',{day:'2026-12-29',flag:'recheck'}).trades.includes('Striping'))
 })
+
+import {retryCities} from '../lib/monitor.mjs'
+import {mergeCityRetry,cityRetryDue} from '../lib/records.mjs'
+const timeout=name=>({name,ok:false,error:'Source timeout',lastSuccess:null})
+const before={at:new Date(now).toISOString(),sources:[timeout('City of Dublin · municipal bid postings'),
+ {...timeout('Orinda · municipal bid postings'),error:'HTTP 429'},timeout('Unrelated site'),timeout('Danville · municipal bid postings')],
+ records:[{id:'r',source:'Unrelated site',title:'Unchanged',checkedAt:new Date(now-600000).toISOString(),stale:true},
+ {id:'d',source:'Danville · municipal bid postings',title:'Old',stale:true}]}
+test('a delayed municipal scan only retries timeouts, skips denied hosts and preserves earlier timestamps',async()=>{
+ const t=now+5*60000,at=new Date(t).toISOString()
+ assert.equal(cityRetryDue(before,now+60000),false)
+ assert.equal(cityRetryDue(before,t),true)
+ assert.equal(cityRetryDue(before,now+20*60000),false)
+ const calls=[]
+ const next=await retryCities(before.sources,{now:t,spacing:0,request:async url=>{
+  calls.push(url)
+  return url.includes('dublin')?new Response(head+panel(388,'2/1/2027 12:00 PM')):new Response('',{status:403})
+ }})
+ assert.equal(calls.length,2)
+ assert.ok(calls.every(u=>/dublin|danville/.test(u)))
+ const updated=mergeCityRetry(before,next,at)
+ assert.deepEqual(updated.sources.slice(1,3),before.sources.slice(1,3))
+ assert.equal(updated.at,before.at)
+ assert.equal(updated.sources[0].lastSuccess,at)
+ assert.equal(updated.sources[3].error,'HTTP 403')
+ assert.equal(updated.records.find(x=>x.id==='d').stale,true)
+ assert.equal(updated.records.find(x=>x.city==='Dublin').checkedAt,at)
+ assert.deepEqual(updated.records[0],before.records[0])
+ assert.equal(cityRetryDue(updated,t+1000),false)
+})
