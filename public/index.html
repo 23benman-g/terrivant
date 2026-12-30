@@ -11,8 +11,8 @@
 <link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
 <link rel="stylesheet" href="/navigate.css">
-<link rel="stylesheet" href="/home.css?v=demo1">
-<script defer src="/navigate.js"></script><script defer src="/home.js?v=demo1"></script>
+<link rel="stylesheet" href="/home.css?v=trade2">
+<script defer src="/navigate.js"></script><script defer src="/home.js?v=trade2"></script>
 <link rel="canonical" href="https://terrivant.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrivant">
@@ -52,8 +52,9 @@
 <h1>Find East Bay work<br>for your trade.</h1>
 <p class="lede">See who’s bidding, what they need and when your quote is due. Check the original notice before you price the work.</p>
 <form action="/find-work"><input type="hidden" name="from" value="home"><input type="hidden" name="view" value="all"><label for="trade">Your trade</label>
-<div class="selector"><select id="trade" name="trade"><option value="">All trades</option></select><button>Find work →</button></div></form>
-<a class="maplink" href="/map">Explore the map</a> <span class="fine">Two free project files · No sign-in</span></div>
+<div class="selector"><select id="trade" name="trade" aria-describedby="scope"><option value="">All trades</option></select><button>Find work →</button></div>
+<small id="scope" role="status" hidden></small></form>
+<a class="maplink" id="trade-map" href="/map">Explore the map</a> <span id="preview-label" class="fine">Two free project files · No sign-in</span></div>
 <figure>
  <a id="watch-demo" href="/assets/terrivant-demo.mp4" aria-label="Watch Demo, 30 seconds" aria-haspopup="dialog" aria-controls="demo">
   <img src="/assets/terrivant-demo.webp" width="960" height="540" fetchpriority="high" alt="">
@@ -75,9 +76,9 @@
  <p id="demo-error" role="alert" hidden>Having trouble playing the demo? <a href="/assets/terrivant-demo.mp4">Open the video directly</a>.</p>
 </dialog>
 <section id="snapshot" aria-label="Current coverage" hidden><a href="/map"><strong id="total"></strong>Project records</a><a href="/find-work?view=all&amp;filter=tradesonly"><strong id="deadlines"></strong>Trade quote deadlines</a><a href="/signals"><strong id="checks"></strong>Source checks passed</a><small id="updated"></small></section>
-<section class="examples"><p class="eyebrow">Free preview</p><h2>Inside a project file</h2>
+<section class="examples"><p class="eyebrow" id="samples-label">Free preview</p><h2>Inside a project file</h2>
 <div id="samples"><a href="/find-work?view=all">Browse both examples →</a></div></section>
 <section class="offer"><div><p class="eyebrow">Terrivant Professional</p><h2>Access the full East Bay catalog.</h2>
 <p>Compare bidding contractors, review plans and find published contacts. Keep your estimates and follow-ups in My Bids.</p></div>
-<div><strong>$99 <small>/ month</small></strong><p id="availability">Preview two projects while subscriptions are closed.</p><a class="cta" href="/account" id="offer">View account options →</a></div></section>
+<div><strong>$99 <small>/ month</small></strong><p id="availability">Preview two projects free. Check your account for trial access.</p><a class="cta" href="/account" id="offer">View account options →</a></div></section>
 </main><footer>Terrivant Commercial Intelligence <a href="/signals">Source status</a><a href="/account">Account &amp; alerts</a><a href="/assets/Terrivant-Logo.pdf" download>Download logo (PDF)</a></footer></body></html>

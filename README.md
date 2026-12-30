@@ -95,3 +95,13 @@ The production contact supplement TV_PROJECT_CONTACTS_3 opens private/project-co
 Monitoring editions 17 and 18 add Beals Martin, the Compliance News journal and two Alameda County GSA checks. An active county materials RFQ can enrich an existing listing only when its identity and date match and both county pages agree to the minute. Its agency deadline is separate from subcontractor pricing. Trade journal dates remain unconfirmed until a contractor supplies an actual cutoff.
 
 In Find Work, use the recipient’s action to copy a verified cutoff or record a reply privately in My Bids. Blank and disputed trade times start empty. A copy is a user-reviewed snapshot. Later changes to a public notice do not update a private calendar. Private records do not count toward shared coverage.
+
+## Contractor launch checks
+
+Monitor edition 19 reads legacy municipal tables and the responsive bid status panels used by Dublin and Danville. An unfamiliar status panel fails its check. Time-sensitive bid dates remain separate from contractor quote deadlines.
+
+A new trial ranks current files once, including when no filters are selected. Ineligible examples can be replaced only during that initial selection. If a requested combination has no qualifying project, the customer can change filters without using a trial. Sign-in and welcome links carry the selection. Project saves use IDs across the map and Find Work, including a transition from trial to paid.
+
+While checkout is unavailable, a verified email account can explicitly request one email when Professional opens. This does not enable alerts, start a trial, create a Stripe customer or send a message. A customer can withdraw the request in Account. Only the signed-in owner can see the list in Account under Professional launch requests. Refresh before contacting anyone, use the request only for that single availability notice and remove it after sending. Requests are in private conditional storage under professional/requests. There is no public email directory or automatic campaign.
+
+Production uses the existing private storage configuration. If enabling the optional Supabase adapter, use the updated sql/terrivant.sql definition, including the priority-only preference filter.

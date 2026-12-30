@@ -1,6 +1,7 @@
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
 import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
+import {availability} from '../lib/availability.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
@@ -90,6 +91,9 @@ export default async function handler(req,res){
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
    if(!full){
+    // The list of choices is regional. The rows and history stay access-limited.
+    data.trades=catalog.trades
+    data.cities=catalog.cities
     data.regional=tradeCoverage(catalog.rows)
     data.marketQuoteCount=marketQuoteCount(catalog.rows)
    }
@@ -104,13 +108,15 @@ export default async function handler(req,res){
    const {full=false,trial=false}=scope
    const data=preview(feed,full,trial,scope.picks)
    if(user){
-    const existing=(await read((full?'workspace/':'finder/')+user.id)).value
-    const list=full?existing?.profile?.eastBay?.saved:existing?.settings?.saved
-    const selected=new Set((list||[]).map(String))
+    const [finder,workspace]=await Promise.all([read('finder/'+user.id),full?read('workspace/'+user.id):{}])
+    // Trial bookmarks live in Find Work. Paid accounts also have workspace
+    // bookmarks. Read both stores without silently changing either of them.
+    const selected=new Set([...(finder.value?.settings?.saved||[]),...(workspace.value?.profile?.eastBay?.saved||[])].map(String))
     data.saved=data.examples.filter(p=>selected.has(String(p.id))).map(p=>p.ref)
-    if(full)data.savedIds=[...selected]
+    if(full)data.savedIds=(workspace.value?.profile?.eastBay?.saved||[]).map(String)
     data.owner=mac('finder/'+user.id)
-    if(!full){data.settings=existing?.settings;data.version=existing?.version||0}
+    data.settings=finder.value?.settings
+    data.version=finder.value?.version||0
    }
    return send(200,data)
   }
@@ -178,11 +184,16 @@ export default async function handler(req,res){
   if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
+  if(!body||typeof body!=='object'||Array.isArray(body))return err(400,'Invalid request.')
+  if(action==='availability'&&(get||post)){
+   return await availability({user,get,body,read,write,send,err,open:billingReady()&&mailReady(),
+    auth:()=>equal(body.owner,mac('finder/'+user.id))})
+  }
   if(action==='submissions'&&(get||post)){
    if(raw?.length>7000||!body||typeof body!=='object')return err(422,'Invalid submission.')
    return await submissions({user,get,body,read,write,send,err,auth:()=>equal(body.owner,mac('finder/'+user.id)),
     options:async()=>{
-     const snap=inventory(),list=build(snap,await reviewed(),{sources:[],records:[]},false)
+     const snap=inventory(),list=build(snap,await reviewed(),{sources:[],records:[]},true)
      return {cities:list.cities,trades:list.trades}
     }})
   }
@@ -210,13 +221,14 @@ export default async function handler(req,res){
    return send(200,await sandboxCheckout(user,body.operation))
   }
   if(action==='login'&&post){
-   const sent=await login(body.email,req.headers['x-vercel-forwarded-for']||req.headers['x-real-ip']||req.socket?.remoteAddress)
+   const sent=await login(body.email,req.headers['x-vercel-forwarded-for']||req.headers['x-real-ip']||req.socket?.remoteAddress,body)
    return sent?send(202,{ok:true}):err(503,'Check the email address or try again later.')
   }
   if(action==='verify'&&post){
    const account=await verify(body.code)
    if(!account)return err(401,'This link expired or has already been used.')
-   res.setHeader('Set-Cookie',token(account));return send(200,{ok:true})
+   const {context,...identity}=account
+   res.setHeader('Set-Cookie',token(identity));return send(200,{ok:true,...context})
   }
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
   if(action==='trial'&&post){
@@ -242,7 +254,13 @@ export default async function handler(req,res){
    const candidate=!!user?.email&&!rights.paid&&!rights.trialUsed&&!row?.subscription_id
    const trialBlocked=candidate&&!await canClaim(req,user)
    if(user?.email&&rights.trialEnds&&!recentTrial(req))res.setHeader('Set-Cookie',trialCookie(trial.value.start))
-   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email||user?.owner?mac('finder/'+user.id):undefined,trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),customer:!!row,alerts:profile?{enabled:profile.enabled,priority:!!profile.priority,city:profile.city,trade:profile.trade}:null})
+   const selection=rights.trialEnds?{trialTrade:trial.value.trade||'',trialCity:trial.value.city||''}:{}
+   return send(200,{email:user?.email,passkey:!!user?.passkey,owner:!!user?.owner,sandboxKey:!!user?.owner&&sandboxReady(),testURL,
+    testEvent:user?.owner?(await read("stripe-test/latest")).value?.type:undefined,...rights,...selection,
+    member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email||user?.owner?mac('finder/'+user.id):undefined,
+    trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),
+    customer:!!row,portalAvailable:!!row&&billingReady(),
+    alerts:profile?{enabled:profile.enabled,priority:!!profile.priority,city:profile.city,trade:profile.trade}:null})
   }
   if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
   const scope=await entitlement(user)

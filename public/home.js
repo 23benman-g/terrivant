@@ -29,13 +29,41 @@
   watch.focus({preventScroll:true})
  })
  const read=async path=>{
-  const r=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  const options={cache:'no-store'}
+  if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)options.signal=AbortSignal.timeout(15000)
+  const r=await fetch('/api/'+path,options)
   if(!r.ok)throw Error()
   return r.json()
  }
- read('layers').then(({trades})=>{
-  for(const name of trades)$('trade').add(new Option(name,name))
- }).catch(()=>{})
+ let account={},regional
+ const trade=$('trade'),scope=$('scope')
+ function updateSelection(){
+  const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
+  $('trade-map').href=$('map-link').href='/map'+query
+  if(account.trialEnds){
+   $('offer').href='/find-work?'+new URLSearchParams({view:'all',from:'trial',trade:account.trialTrade||'',city:account.trialCity||''})
+  }else if(account.member){
+   $('offer').href='/find-work?view=brief'
+  }else{
+   const anchor=account.mail&&!account.passkey&&!account.trialBlocked&&!account.trialUsed?(account.trialEligible?'#professional':'#entry'):''
+   $('offer').href='/account'+query+anchor
+  }
+  if(!regional)return
+  const counts=regional[value]
+  scope.textContent=!value?'':counts?'East Bay catalog · '+counts.published+' published matches · '+counts.possible+' possible matches':'No catalog matches for this trade. Try another trade or browse all work.'
+  scope.hidden=!value
+ }
+ trade.addEventListener('change',updateSelection)
+ window.addEventListener('pageshow',updateSelection)
+ read('layers').catch(()=>read('work')).then(({trades,regional:counts})=>{
+  if(!Array.isArray(trades)||!trades.length)throw Error()
+  for(const name of trades)trade.add(new Option(name,name))
+  regional=counts
+  updateSelection()
+ }).catch(()=>{
+  scope.textContent='Trade choices couldn’t load. Use Find work to browse all projects or reload to try again.'
+  scope.hidden=false
+ })
  read('health').then(h=>{
   $('total').textContent=h.active.toLocaleString('en-US')
   const at=Date.parse(h.monitorAt)
@@ -47,10 +75,11 @@
   $('snapshot').hidden=false
  }).catch(()=>{})
  read('preview').then(d=>{
+  if(d.trial||d.full)$('samples-label').textContent=d.trial?'Your trial':'Professional'
   const cards=d.examples.slice(0,2).map(r=>{
    const a=document.createElement('a')
    a.href='/find-work?'+new URLSearchParams({view:'all',project:r.id})
-   for(const [tag,label] of [['small',r.city+' · '+r.ref],['strong',r.name],['span','Open project →']]){
+   for(const [tag,label] of [['small',[r.city,r.ref].filter(Boolean).join(' · ')],['strong',r.name],['span','Open project →']]){
     const el=document.createElement(tag);el.textContent=label;a.append(el)
    }
    return a
@@ -58,15 +87,15 @@
   if(cards.length&&d.examples.every(r=>r.id!=null))$('samples').replaceChildren(...cards)
  }).catch(()=>{})
  read('account').then(a=>{
+  account=a
+  updateSelection()
   if(a.member){
    $('availability').textContent=a.trialEnds?'Your seven-day trial includes up to '+(a.trialLimit||10)+' projects.':'Your Professional access is active.'
-   $('offer').href=a.trialEnds?'/find-work?view=all&from=trial':'/find-work?view=brief'
    $('offer').textContent=a.trialEnds?'View trial projects →':'Open today’s brief →'
-   if(a.trialEnds)$('trade').closest('form').parentElement.querySelector('.fine').textContent='7-day trial · Up to '+(a.trialLimit||10)+' projects'
+   $('preview-label').textContent=a.trialEnds?'7-day trial · Up to '+(a.trialLimit||10)+' projects':'Professional access'
   }else if(a.mail&&!a.passkey&&!a.trialUsed&&!a.trialBlocked){
    $('availability').textContent='Explore up to '+(a.trialLimit||10)+' projects for seven days. No card or automatic renewal.'
-   $('offer').textContent='Explore the free trial →'
-   $('offer').href=a.trialEligible?'/account#professional':'/account#entry'
+   $('offer').textContent='Try 7 days free →'
   }else if(a.trialBlocked||a.trialUsed){
    $('availability').textContent='Trial already used. Sign in to your original account or review Professional.'
   }else if(a.billing)$('availability').textContent='Sign in with a work email to see your options.'

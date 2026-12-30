@@ -40,6 +40,7 @@ button,.cta{display:inline-flex;align-items:center;background:var(--harbor-dark)
 button:hover,.cta:hover{background:#184c4e;text-decoration:none}
 .maplink{display:inline-block;padding:7px 0;text-decoration:underline;text-underline-offset:4px}
 .fine,small{font-size:14px;color:var(--slate)}.fine{margin-left:18px}
+#scope{display:block;margin-top:8px;line-height:1.45}
 #snapshot{display:flex;align-items:center;justify-content:space-between;gap:16px;border-block:1px solid var(--rule);padding:24px 0}
 #snapshot a{display:flex;align-items:center;gap:14px;font-size:15px}#snapshot strong,.offer strong{font:400 38px var(--serif)}
 .examples{margin:62px auto}.examples h2{margin-bottom:30px}

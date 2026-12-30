@@ -57,14 +57,15 @@
  <h1>Invite subcontractors to bid</h1>
  <p>Share one East Bay package per invitation. Terrivant checks the published notice, trade scope and quote cutoff before listing it. There’s no charge to submit.</p>
  <p id="notice" role="status">Checking your account…</p>
- <a id="signin" class="solid" href="/account" hidden>Sign in with your work email</a>
+ <a id="signin" class="solid" href="/account?returnTo=submit#entry" hidden>Sign in with your work email</a>
+ <button id="retry" type="button" class="bordered" hidden>Try again</button>
  <form id="send" hidden>
   <label>Company<input name="company" required maxlength="100" autocomplete="organization"></label>
   <label>Project and package<input name="title" required minlength="4" maxlength="130" placeholder="Project name and package number"></label>
   <label>East Bay community<select required name="city"></select></label>
   <label>Trade<select required name="trade"></select></label>
   <label class="wide">Scope and requirements<textarea required rows="3" name="scope" minlength="15" maxlength="650" placeholder="Include the work requested, eligibility, mandatory walks and how to submit."></textarea></label>
-  <label>Quotes due, Pacific time<input type="datetime-local" name="due" required><small>Use the subcontractor deadline.</small></label>
+  <label>Quotes due, Pacific time<input type="datetime-local" name="due" required><small>Use a future subcontractor deadline within one year.</small></label>
   <label>Public invitation URL<input name="url" required type="url" maxlength="500" placeholder="https://" pattern="https://.*"><small>Use a public link without a password or private token.</small></label>
   <label>Estimating contact<input name="person" required maxlength="90"></label>
   <label>Business email for quotes<input name="email" required type="email" maxlength="140"></label>

@@ -2,21 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 import {randomBytes} from 'node:crypto'
+import {installCatalog} from './fixture.mjs'
 
 test('sign-in, one-time verification, trial, daily alert and unsubscribe on the custom domain',async t=>{
  const site='https://terrivant.com',from='Terrivant <alerts@terrivant.com>'
  const mail=[],rows=new Map(),email='estimator@example.invalid'
+ let recipient=email
  const old={...process.env}
  t.after(()=>{for(const k of Object.keys(process.env))if(!(k in old))delete process.env[k];Object.assign(process.env,old)})
- Object.assign(process.env,{APP_URL:site,TV_SESSION:randomBytes(32).toString('hex'),ALERT_FROM:from,
+ Object.assign(process.env,{APP_URL:site,TV_SESSION:randomBytes(32).toString('hex'),ALERT_FROM:from,STRIPE_SECRET_KEY:'',
    RESEND_API_KEY:'re_local_fixture',SUPABASE_URL:'https://mock.invalid',SUPABASE_PUBLISHABLE_KEY:'demo',TV_DB_KEY:'demo'})
  let now=Date.parse('2026-12-21T15:12:00Z')
  t.mock.method(Date,'now',()=>now)
+ rows.set('market/monitor',{revision:1,value:installCatalog(t,now)})
  t.mock.method(globalThis,'fetch',async(url,options)=>{
    const b=JSON.parse(options.body)
    if(url==='https://api.resend.com/emails'){
      assert.equal(b.from,from)
-     assert.deepEqual(b.to,[email])
+     assert.deepEqual(b.to,[recipient])
      mail.push(b)
      return Response.json({id:'mocked'})
    }
@@ -42,8 +45,12 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
    await handler(req,res)
    return [res.statusCode,res.data]
  }
- const login=()=>call('/api/login',{email})
+ const selection={trade:'Striping',city:'Alamo'}
+ const login=()=>call('/api/login',{email,...selection,returnTo:'https://other.invalid/'})
  const account=async()=>(await call('/api/account'))[1]
+ const availability=data=>call('/api/availability',data)
+ assert.equal((await availability())[0],403)
+ assert.equal((await availability({enabled:true}))[0],403)
  const code=()=>new URL(mail.at(-1).text.split('\n').at(-1)).hash.slice(8)
  assert.equal((await call('/api/login',{email},'https://terrivant.vercel.app'))[0],403)
  assert.equal((await call('/api/login',{email},site,'other.invalid'))[0],403)
@@ -58,6 +65,7 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  const signIn=mail[0]
  assert.equal(signIn.subject,'Sign in to Terrivant')
  assert.ok(signIn.text.includes(site+'/account#verify='))
+ assert.doesNotMatch(signIn.text+signIn.html,/Striping|Alamo/)
  assert.ok(signIn.html.includes('src="'+site+'/assets/mail-logo.png?v=coastal2"'))
  assert.equal(signIn.html.match(/<a /g).length,1)
  assert.ok(signIn.html.includes('>Sign in to Terrivant</a>'))
@@ -77,17 +85,53 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  await login()
  const link=button().hash.slice(8)
  assert.equal(link,code())
- assert.equal((await call('/api/verify',{code:link}))[0],200)
+ assert.deepEqual(await call('/api/verify',{code:link}),[200,{ok:true,...selection}])
+ assert.deepEqual(rows.get('login/'+link.split('.')[0]).value,{expires:0})
  assert.equal((await call('/api/verify',{code:link}))[0],401)
  const a=await account(),owner=a.accountToken
  assert.ok(a.trialEligible&&!a.member&&owner)
+ assert.deepEqual(await availability(),[200,{requested:false}])
+ assert.equal((await availability({enabled:true}))[0],403)
+ assert.equal((await availability({owner,enabled:'yes'}))[0],422)
+ assert.deepEqual(await availability({owner,enabled:true,email:'other@example.invalid'}),[200,{requested:true}])
+ assert.deepEqual(await availability({owner,enabled:true}),[200,{requested:true}])
+ assert.deepEqual(await availability(),[200,{requested:true}])
+ assert.deepEqual(rows.get('professional/requests').value,[{email,at:now}])
+ assert.deepEqual(await account(),a)
  assert.equal(mail.length,2)
- const trial={owner,confirm:true,reminder:true,email:'other@example.invalid',sample:true}
+ const [publicStatus,preview]=await call('/api/work')
+ assert.equal(publicStatus,200)
+ assert.deepEqual(preview.rows.map(r=>r.id),[589,601])
+ const trial={owner,confirm:true,reminder:true,email:'other@example.invalid',sample:true,...selection}
  assert.equal((await call('/api/trial',{owner,confirm:false}))[0],422)
+ const [denied,reason]=await call('/api/trial',{...trial,city:'Fremont'})
+ assert.equal(denied,409)
+ assert.match(reason.error,/trial hasn.t started/i)
+ assert.equal((await account()).trialEligible,true)
+ assert.doesNotMatch(cookie,/__Host-tvtrial=/)
  assert.equal(mail.length,2)
  assert.equal((await call('/api/trial',trial))[0],200)
  assert.equal((await call('/api/trial',trial))[0],409)
- assert.equal(Date.parse((await account()).trialEnds),now+7*86400000)
+ const active=await account()
+ assert.equal(Date.parse(active.trialEnds),now+7*86400000)
+ assert.equal(active.trialTrade,selection.trade)
+ assert.equal(active.trialCity,selection.city)
+ const [status,work]=await call('/api/work')
+ assert.equal(status,200)
+ assert.ok(work.trial&&!work.full)
+ assert.equal(work.rows.length,10)
+ assert.ok(work.total>work.rows.length)
+ assert.deepEqual(work.rows.filter(r=>r.city===selection.city&&r.trades.includes(selection.trade)).map(r=>r.id).sort(),[700,701,702])
+ const [,second]=await call('/api/work?trade=Electrical&city=Fremont')
+ assert.deepEqual(second.rows.map(r=>r.id),work.rows.map(r=>r.id))
+ const [mapStatus,map]=await call('/api/preview')
+ assert.equal(mapStatus,200)
+ assert.deepEqual(map.examples.map(r=>r.id),work.rows.map(r=>r.id))
+ assert(!map.regions.some(r=>r.files))
+ const [layerStatus,layers]=await call('/api/layers')
+ assert.equal(layerStatus,200)
+ assert.deepEqual(Object.keys(layers.trialById).sort(),work.rows.map(r=>String(r.id)).sort())
+ assert.equal(layers.byId,undefined)
  assert.equal(Array.from(rows.entries()).find(([key])=>key.startsWith('trial/'))[1].value.reminderEmail,email)
  assert.equal((await call('/api/trial-reminders'))[0],401)
  assert.match(cookie,/__Host-tvtrial=/)
@@ -128,6 +172,11 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal(pref().enabled,true)
  assert.equal((await call(stop,{}))[0],200)
  assert.equal(pref().enabled,false)
+ assert.deepEqual(await availability(),[200,{requested:true}])
+ assert.deepEqual(await availability({owner,enabled:false}),[200,{requested:false}])
+ assert.deepEqual(await availability(),[200,{requested:false}])
+ assert.deepEqual(rows.get('professional/requests').value,[])
+ assert.deepEqual(await availability({owner,enabled:true}),[200,{requested:true}])
  assert.equal(mail.length,4)
  assert.equal((await call('/api/logout',{}))[0],200)
  assert.match(cookie,/__Host-tvtrial=/)
@@ -138,8 +187,34 @@ test('sign-in, one-time verification, trial, daily alert and unsubscribe on the 
  assert.equal(other.trialEligible,false)
  assert.equal(other.trialBlocked,true)
  assert.equal((await call('/api/trial',{...trial,owner:other.accountToken}))[0],409)
- now+=30*86400000
- cookie=cookie.split('; ')[0]+'; '+fresh()
- assert.equal((await account()).trialEligible,true)
  assert.equal(mail.length,4)
+ // A separate browser with a new mailbox can also start without any filters.
+ const firstBrowser=cookie.split('; ')[0]
+ cookie=''
+ recipient='second@example.invalid'
+ now+=12001
+ assert.equal((await call('/api/login',{email:recipient,returnTo:'team'}))[0],202)
+ assert.deepEqual(await call('/api/verify',{code:code()}),[200,{ok:true,returnTo:'team'}])
+ const freshAccount=await account()
+ assert.equal(freshAccount.trialEligible,true)
+ assert.deepEqual(await availability(),[200,{requested:false}])
+ assert.equal((await availability({owner,enabled:false}))[0],403)
+ assert.deepEqual(await availability({owner:freshAccount.accountToken,enabled:true}),[200,{requested:true}])
+ assert.deepEqual(await availability({owner:freshAccount.accountToken,enabled:false}),[200,{requested:false}])
+ assert.deepEqual(rows.get('professional/requests').value.map(r=>r.email),[email])
+ assert.equal((await call('/api/trial',{owner:freshAccount.accountToken,confirm:true}))[0],200)
+ const noFilters=await account()
+ assert.equal(noFilters.trialTrade,'')
+ assert.equal(noFilters.trialCity,'')
+ const [,all]=await call('/api/work')
+ assert.equal(all.rows.length,10)
+ assert.notDeepEqual(all.rows.map(r=>r.id),work.rows.map(r=>r.id))
+ const trials=Array.from(rows.entries()).filter(([k])=>k.startsWith('trial/')).map(([,row])=>row.value)
+ assert.equal(trials.length,2)
+ assert.equal(trials.filter(t=>t.reminderEmail).length,1)
+ assert.ok(trials.every(t=>t.picks.length===10))
+ now+=30*86400000
+ cookie=firstBrowser+'; '+fresh()
+ assert.equal((await account()).trialEligible,true)
+ assert.equal(mail.length,6)
 })

@@ -286,6 +286,8 @@ article.firm{display:block}
 #results .zero a.solid:hover{background:#18474a}
 #results .zero a:not(.solid){display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
 #results .zero .under{margin-inline:8px}
+#results .deadline-example{border-left:3px solid #337274;padding:5px 0 5px 14px}
+#results .zero .deadline-example .under{margin:0;max-width:100%;overflow-wrap:anywhere;text-align:left;white-space:normal}
 @media(max-width:760px){
  .workbar:not(.no-trade){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
  .workbar:not(.no-trade) .search,.workbar:not(.no-trade) .search:focus-within{grid-column:1/3;grid-row:2}

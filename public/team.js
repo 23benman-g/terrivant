@@ -42,21 +42,24 @@ function hideSecret(){
 }
 function clear(){
  if($('editor').open)$('editor').close()
+ $('editor').style.visibility=''
  $('private').hidden=true
  for(const id of ['tasks','members','pending','events','log','projects','boards','title','people','assignee','current'])$(id).replaceChildren()
  for(const f of document.forms)f.reset()
  $('code').value=''
+ $('copied').textContent=''
  hideSecret()
  state=board=editing=choices=null
 }
 async function api(payload){
  const r=await fetch('/api/team',{cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})})
+  .catch(()=>{throw Error('Could not reach Terrivant. Check your connection and try again.')})
  if(r.status===401||r.status===403&&!payload){
   clear()
   $('guest').hidden=false
   throw Error('Sign in to open your team board or get your team code.')
  }
- const result=await r.json()
+ const result=await r.json().catch(()=>{throw Error('Could not confirm the board status. Refresh and try again.')})
  if(!r.ok){
   if(r.status===403&&payload&&payload.action!=='accept'){clear();location.reload()}
   throw Error(result.error||'Refresh and try again.')
@@ -69,9 +72,11 @@ async function run(action){
  const controls=Array.from(document.querySelectorAll('main button:not(:disabled),#boards'))
  for(const el of controls)el.disabled=true
  try{
+  $('retry').hidden=true
   notify()
   await action()
  }catch(e){
+  if(!state&&$('guest').hidden)$('retry').hidden=false
   notify(e.message||'Could not reach the server. Refresh to retry.',true)
  }finally{
   for(const el of controls)el.disabled=false
@@ -120,6 +125,7 @@ function renderTasks(){
  }
 }
 function renderBoard(id){
+ const previous=board?.id
  board=state.boards.find(b=>b.id===id)||state.boards[0]
  $('private').hidden=false
  $('join').hidden=!invitation
@@ -140,9 +146,11 @@ function renderBoard(id){
   return span
  }))
  const names=board.members.map(m=>[m.id,person(m.id)])
- fill($('people'),[['all','Everyone'],['','Unassigned'],...names])
+ const sameBoard=board.id===previous
+ const assignee=$('people').value,stage=$('status').value
+ fill($('people'),[['all','Everyone'],['','Unassigned'],...names],sameBoard&&(assignee===''||board.members.some(m=>m.id===assignee))?assignee:'all')
  fill($('assignee'),[['','Unassigned'],...names])
- fill($('status'),[['','All stages'],...state.stages.map(s=>[s,s])])
+ fill($('status'),[['','All stages'],...state.stages.map(s=>[s,s])],sameBoard&&state.stages.includes(stage)?stage:'')
  fill($('stage'),state.stages.map(s=>[s,s]))
  $('retention').textContent=state.full?'Last 100 team updates, including removed projects. Times are Pacific.':'Recent updates for shared projects. Times are Pacific.'
  $('seats').textContent=board.members.length+' of '+state.seats+' members'+(board.admin?' · '+board.invites.length+' pending':'')
@@ -173,7 +181,7 @@ async function load(id){
  state=await api()
  state.projects.sort((a,b)=>a.name.localeCompare(b.name))
  $('guest').hidden=true
- if(location.hash)history.replaceState(null,'',location.pathname+location.search)
+ if(location.hash.startsWith('#join='))history.replaceState(null,'',location.pathname+location.search)
  renderBoard(id)
  if(board&&projectId!==null){
   const id=projectId
@@ -185,17 +193,23 @@ async function load(id){
 function change(payload,success){
  run(async()=>{
   const result=await api({actor:state.actor,board:board?.id,version:board?.version,...payload})
-  if(payload.action==='accept')invitation=null
+  if(payload.action==='accept'){invitation=null;$('join').hidden=true}
   if($('editor').open)$('editor').close()
   hideSecret()
   $('invite').reset()
-  await load(result.board)
-  if(result.secret){
+  // The write is complete even if the subsequent read fails. Keep a new invite available once.
+  let refreshed=true
+  try{await load(result.board)}catch(e){
+   if(!state)throw e
+   refreshed=false
+   notify(success+' Reload to see the latest board.',true)
+  }
+  if(result.secret&&board?.id===result.board&&board.admin){
    $('secret').value=location.origin+'/team#join='+result.board+'.'+result.secret
    $('instructions').textContent='Share this link directly with the invited member. No email was sent. This link appears only once.'
    $('link').hidden=false
    $('link').scrollIntoView({block:'center'})
-  }else if(!$('editor').open)notify(success,true)
+  }else if(refreshed&&!$('editor').open)notify(success,true)
  })
 }
 function listProjects(){
@@ -233,6 +247,7 @@ function edit(id){
  else $('search').focus({preventScroll:true})
 }
 $('search').oninput=listProjects
+$('retry').onclick=()=>run(()=>load())
 $('people').onchange=$('status').onchange=renderTasks
 $('boards').onchange=e=>{hideSecret();renderBoard(e.target.value)}
 $('new').onclick=()=>edit()
@@ -275,6 +290,6 @@ document.addEventListener('visibilitychange',async()=>{
    if($('editor').open)notify('The team updated this board. Close the editor and refresh before saving.',true)
    else{state=latest;hideSecret();renderBoard(board.id)}
   }
- }catch(e){clear();notify(e.message+' Reload to try again.')}
+ }catch(e){clear();$('retry').hidden=!$('guest').hidden;notify(e.message)}
 })
 run(()=>load())

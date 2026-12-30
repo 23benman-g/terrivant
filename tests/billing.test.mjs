@@ -92,6 +92,12 @@ test('requires login, same origin and POST',async t=>{
   assert.equal(h.calls.length,0)
 })
 
+test('subscription actions also resolve on the clean URL without a dynamic query object',async t=>{
+  const h=harness(t)
+  assert.deepEqual(await h.request(undefined,{query:undefined,url:'/api/checkout'}),[200,{url:session.url}])
+  assert.equal((await h.request(undefined,{query:undefined,url:'/api/webhook'}))[0],400)
+})
+
 test('customer is bound before checkout and request fields cannot change price or owner',async t=>{
   const h=harness(t,false)
   const expected = [200,{url:session.url}]

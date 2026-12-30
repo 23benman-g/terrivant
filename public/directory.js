@@ -5,7 +5,7 @@
   const params = new URLSearchParams(location.search);
   const byName = new Intl.Collator('en', {numeric:true, sensitivity:'base'}).compare;
   const pageSize = 20;
-  let companies = [], matches = [], shown = 0;
+  let companies = [], matches = [], shown = 0, fallbackQuery = '';
 
   // Only explicitly identified bid and registration pages get a portal label.
   const portals = new Map([
@@ -113,6 +113,7 @@
   }
   function reset() {
     form.reset();
+    fallbackQuery='';
     refine();
     $('#q').focus();
   }
@@ -143,6 +144,11 @@
     return cmp || byName(a.name,b.name);
   }
   function refine() {
+    if ($('#trade').value && fallbackQuery && $('#q').value===fallbackQuery) {
+      $('#q').value=(params.get('q')||'').slice(0,140);
+      fallbackQuery='';
+    }
+    $('#directory-hint').hidden = !fallbackQuery || $('#q').value!==fallbackQuery;
     const q = normalize($('#q').value).split(' '), role = $('#role').value, trade = $('#trade').value, area = $('#area').value;
     const bids = $('#bids').checked, email = $('#email').checked;
     matches = companies.filter(row => (!role || row.role===role) && (!trade || row.trades.includes(trade)) &&
@@ -184,7 +190,17 @@
         if (!v) continue;
         if (control.type==='checkbox') control.checked = ['on','1','true'].includes(v);
         else if (control.type==='search') control.value = v.slice(0,140);
-        else if (control.options && [...control.options].some(opt=>opt.value===v)) control.value = v;
+        else if (control.options) {
+          const match = [...control.options].find(opt=>opt.value.toLowerCase()===v.trim().toLowerCase());
+          if (match) control.value = match.value;
+        }
+      }
+      // Find Work and the directory use different trade lists. Keep the requested scope visible.
+      const tradeQuery = (params.get('trade')||'').trim();
+      if (tradeQuery && !$('#trade').value) {
+        fallbackQuery = [tradeQuery,$('#q').value].join(' ').trim().slice(0,140);
+        $('#q').value = fallbackQuery;
+        $('#directory-hint').textContent = 'This trade has no separate listing. Showing keyword matches. Confirm each company’s scope directly.';
       }
       const dates = new Set(companies.map(c=>c.checked));
       if (dates.size===1 && /^\d{4}-\d{2}-\d{2}$/.test(companies[0].checked)) {
@@ -192,12 +208,16 @@
         $('#review').textContent = 'Sources checked '+day.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
       }
       const picks=['Tile','Flooring','Drywall','Acoustical ceilings','Millwork & finish carpentry','Doors & hardware','Glazing','Waterproofing'];
+      $('#trade-picks').replaceChildren();
       for(const trade of picks){
         const count=companies.filter(c=>c.trades.includes(trade)).length;
         if(!count)continue;
         const b=element('button','specialty');b.type='button';b.dataset.trade=trade;
         b.append(element('span','',trade),element('strong','',String(count)),element('small','','Listed companies'));
-        b.addEventListener('click',()=>{const selected=$('#trade').value===trade;form.reset();$('#trade').value=selected?'':trade;refine();});
+        b.addEventListener('click',()=>{
+          $('#trade').value=$('#trade').value===trade?'':trade;
+          refine();
+        });
         $('#trade-picks').append(b);
       }
       $('#trade-browse').hidden=false;
@@ -211,7 +231,10 @@
     }
   }
   document.querySelectorAll('[data-icon]').forEach(el=>el.append(icon(el.dataset.icon,el.dataset.icon==='Search'?20:16)));
-  form.addEventListener('input',refine);
+  form.addEventListener('input',event=>{
+    if(event.target===$('#q'))fallbackQuery='';
+    refine();
+  });
   form.addEventListener('submit',event=>{event.preventDefault(); $('#q').blur(); refine()});
   $('#clear').addEventListener('click',reset);
   more.addEventListener('click',()=>drawPage(true));

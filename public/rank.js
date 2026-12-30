@@ -137,7 +137,7 @@ export function tradePricing(r){
  return {...r,requests:r.requests.filter(f=>!f.priceProposal),firms:r.firms.filter(f=>!f.priceProposal),
   quotes:r.quotes.filter(allow),events:r.events.filter(e=>!e.quote||allow(e))}
 }
-export const cityMatch=(r,city)=>!city||r.city.split(/\s*[/,;|]\s*/).includes(city)
+export const cityMatch=(r,city)=>!city||r.city===city||String(r.city||'').split(/\s*[/,;|]\s*/).includes(city)
 export function rank(r,p={},now=Date.now()){
  const direct=!!p.trade&&r.trades.includes(p.trade),inferred=!!p.trade&&!direct&&r.suggested.includes(p.trade)
  const contact=r.contacts.some(c=>!c.historic&&(c.email||c.phone||r.package&&c.person&&c.contactSource))

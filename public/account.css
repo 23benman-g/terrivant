@@ -1,0 +1,26 @@
+/* Account form controls inherit the shared coastal theme in pages.css. */
+.sections > * { min-width:0 }
+#filters, #entry, #professional { scroll-margin-top:20px }
+#billing-status, #login-match, #trial-help, #match-count {
+  font-size:.91rem; margin-top:10px; line-height:1.45; overflow-wrap:anywhere
+}
+#login-match { color:var(--harbor-dark); font-weight:550 }
+#fast-consent:not([hidden]) { display:flex; gap:10px; align-items:flex-start; font-weight:440 }
+#priority, #reminder, #enabled {
+  flex:none; width:19px; height:19px; padding:0; margin:2px 0 0; accent-color:var(--navy)
+}
+#professional .fields { grid-template-columns:repeat(2, minmax(0,1fr)) }
+#professional .fields select { padding:8px }
+#professional #access a { display:inline-flex; min-height:40px; margin-top:0 }
+#professional #open { display:flex; align-items:center; width:fit-content }
+#professional #portal, #professional #refresh-billing { background:white; color:var(--navy); border:1px solid var(--navy) }
+#professional #portal:hover, #professional #refresh-billing:hover { background:var(--wash) }
+main button:disabled { cursor:default }
+#launch-preference { margin-top:16px; padding-top:15px; border-top:1px solid #c8cfcf; font-size:.91rem }
+#launch-request,#launch-entries button { border:1px solid var(--navy); background:white; color:var(--navy); margin-right:0 }
+#launch-request:hover,#launch-entries button:hover { background:var(--wash) }
+#launch-entries p { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; overflow-wrap:anywhere; border-top:1px solid #d3dfdf }
+main select:focus-visible { outline:2px solid var(--navy); outline-offset:2px }
+@media(max-width:1020px) {
+  #professional .fields { grid-template-columns:minmax(0,1fr); gap:0 }
+}

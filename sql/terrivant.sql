@@ -28,7 +28,7 @@ begin
   return result;
  elsif operation='alerts' then
   select coalesce(jsonb_agg(value),'[]'::jsonb) into result from terrivant.documents
-  where key like 'alerts/%' and value->>'enabled'='true';
+  where key like 'alerts/%' and (value->>'enabled'='true' or value->>'priority'='true');
   return result;
  elsif operation='write' and k is not null and v is not null then
   if expected is null then

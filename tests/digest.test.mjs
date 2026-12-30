@@ -170,3 +170,11 @@ test('the requested preview uses the daily layout without claiming a subscriptio
  assert.doesNotMatch(msg.text+msg.html,/Unsubscribe|you enabled daily alerts/)
  assert.equal(msg.headers,undefined)
 })
+
+test('a combined community and striping specialty also match pavement markings',async t=>{
+ const h=setup(t)
+ const accounts=[{...acct,city:'Oakland / Berkeley',trade:'Striping'}]
+ const records=[{...item,trade:'Roadwork',title:'Resurfacing and pavement markings'}]
+ assert.equal((await h.run({accounts,records})).sent,1)
+ assert.equal((await h.run({accounts,records:[{...records[0],title:'Resurfacing without striping'}]})).sent,0)
+})

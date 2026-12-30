@@ -2,9 +2,25 @@ import {datePT,day} from './rank.js'
 const el=id=>document.getElementById(id),form=el('send'),notice=el('notice')
 let owner,working=false
 const create=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e}
+const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+const pacific=ms=>datePT(ms)+'T'+clock.format(ms)
+function deadlines(){
+ const now=Date.now()
+ form.elements.due.min=pacific(now+60000)
+ form.elements.due.max=pacific(now+366*day-1)
+}
 async function api(path,body){
  const res=await fetch('/api/'+path,{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,owner})}:{})})
- const data=await res.json()
+  .catch(()=>{throw Error('Could not reach Terrivant. Check your connection and try again.')})
+ const data=await res.json().catch(()=>{throw Error('Could not confirm the update. Reload to check your invitations.')})
+ if(res.status===401||res.status===403){
+  owner=null
+  form.hidden=true
+  el('history').hidden=true
+  el('items').replaceChildren()
+  el('signin').hidden=res.status!==401
+  el('retry').hidden=res.status!==403
+ }
  if(!res.ok)throw Error(data.error||'Unable to load invitations.')
  return data
 }
@@ -14,7 +30,7 @@ async function load(){
   const input=form.elements[name]
   if(!input.options.length)input.replaceChildren(new Option('Select…',''),...list.map(x=>new Option(x,x)))
  }
- form.elements.due.min=datePT(Date.now())+'T00:00'
+ deadlines()
  form.hidden=false
  el('history').hidden=false
  el('history').querySelector('h2').textContent=manager?'Review invitations':'Your invitations'
@@ -61,14 +77,38 @@ async function commit(body){
  }catch(e){notice.textContent=e.message}
  finally{working=false;buttons.forEach(b=>b.disabled=false);notice.scrollIntoView({block:'center'})}
 }
+form.oninput=e=>e.target.setCustomValidity('')
+form.elements.due.onfocus=deadlines
 form.onsubmit=e=>{
  e.preventDefault()
- commit({...Object.fromEntries(new FormData(form)),action:'submit',confirm:form.elements.confirm.checked})
+ if(working||!owner)return
+ deadlines()
+ const fields=Object.fromEntries(new FormData(form))
+ // The review feed stores plain, single-line summaries. Accept pasted lists and paragraphs.
+ fields.scope=fields.scope.replace(/[\r\n\t]+/g,' ').trim()
+ for(const [name,min] of [['company',1],['title',4],['scope',15],['person',1]]){
+  const value=fields[name].trim()
+  const error=/[<>]/.test(value)?'Use words in place of angle brackets.':!value?'Please fill out this field.':value.length<min?'Enter at least '+min+' characters.':''
+  form.elements[name].setCustomValidity(error)
+ }
+ if(form.reportValidity())commit({...fields,action:'submit',confirm:form.elements.confirm.checked})
 }
-try{
- owner=(await api('account')).accountToken
- if(!owner){
-  el('signin').hidden=false
-  notice.textContent='Use a verified email account to submit a package and track its review.'
- }else{await load();notice.textContent='Only you and Terrivant’s reviewer can see pending submissions.'}
-}catch{notice.textContent='Could not load submissions. Refresh to try again.'}
+async function start(){
+ el('retry').hidden=true
+ notice.textContent='Checking your account…'
+ try{
+  const account=await api('account')
+  owner=account.accountToken
+  el('signin').hidden=!!owner
+  if(!owner){
+   notice.textContent=account.passkey?'Sign out of your passkey account and use a verified work email to submit a package.':'Use a verified email account to submit a package and track its review.'
+  }else{await load();notice.textContent='Only you and Terrivant’s reviewer can see pending submissions.'}
+ }catch{
+  notice.textContent='Could not load submissions. Check your connection and try again.'
+  el('retry').hidden=false
+ }
+}
+el('retry').onclick=start
+window.addEventListener('pagehide',()=>{form.hidden=true;el('history').hidden=true;el('items').replaceChildren()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+start()
