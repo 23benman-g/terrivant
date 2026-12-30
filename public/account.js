@@ -119,7 +119,8 @@ function renderAccount(a,settling){
  $('interval').value='month'
  $('interval').onchange=()=>{$('checkout').textContent=$('interval').value==='year'?'Subscribe for $990/year':'Subscribe for $99/month'}
  const status=$('billing-status')
- if(!a.billing&&!a.paid&&!a.owner)status.textContent='New paid subscriptions aren’t available yet. The free preview has no time limit.'
+ if(!a.billing&&!a.paid&&!a.owner)status.textContent='New paid subscriptions aren’t available yet. '+(!signed&&a.mail?
+  'Sign in with your work email to request one notification when Professional opens.':'The free preview has no time limit.')
  else if(!$('checkout').hidden)status.textContent='Paid plans renew until canceled. Manage or cancel your subscription through Stripe.'
  else if(a.paid&&$('portal').hidden)status.textContent='Billing management is temporarily unavailable. Please try again later.'
  status.hidden=!status.textContent

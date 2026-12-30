@@ -201,6 +201,17 @@ test('launch email is an independent and reversible verified-account request',as
  assert(!f.trial.disabled&&!f.trial.hidden)
 })
 
+test('the account page explains how to request an email only while paid access is closed',async()=>{
+ const page=accountPage('/account',{mail:true,billing:false})
+ await page.ready
+ assert.match(page.form['billing-status'].textContent,/request one notification/)
+ for(const options of [{mail:false},{billing:true},{passkey:true}]){
+  const hidden=accountPage('/account',options)
+  await hidden.ready
+  assert.doesNotMatch(hidden.form['billing-status'].textContent,/request one notification/)
+ }
+})
+
 test('unsigned visitors and passkey profiles cannot request launch email',async()=>{
  for(const account of [{},{passkey:true},{passkey:true,accountToken:'demo'}]){
   const page=accountPage('/account',account)

@@ -81,7 +81,7 @@ const layers={
  changes:['Recent changes','Project or procurement changes in the last seven days.','Activity'],
  contacts:['Bid contacts','A published phone or email, including past bids.','PhoneCall'],
  construction:['In construction','Construction is the latest reported stage.','Construction'],
- saved:['Saved projects','Your saved preview projects.','Bookmark']
+ saved:['Saved projects','Projects saved in My Bids.','Bookmark']
 };
 let selectedTrade=new URL(location.href).searchParams.get('trade')||'',exactTrade=new URL(location.href).searchParams.get('exact')==='1'
 let layer='all',counts=null,lookup=new Map(),loadingLayers=false;
@@ -215,7 +215,8 @@ function geography(){
  const sources=['https://www.arcgis.com/home/item.html?id=4610acbf49364583986d45ee4106cc3f','https://gis.cityofconcord.org/gsrv1/rest/services/BaseMap/MapServer/22','https://gis.cccounty.us/arcgis/rest/services/CCMAP/Assessment_Parcels_ArcPro/MapServer/0']
  const drawLocations=()=>{
   const count=areas.reduce((n,r)=>n+countOf(r),0)
-  $('#geoMsg').textContent=layers[layer][0]+' · '+count+(sites?' mapped project'+(count===1?'':'s'):' projects in '+areas.length+' areas')
+  $('#geoMsg').textContent=layers[layer][0]+' · '+count+(sites?' mapped':'')+(count===1?' project':' projects')+
+   (sites?'':' in '+areas.length+(areas.length===1?' area':' areas'))
   $('#geoHelp').innerHTML=(sites?'Teal pins match an address. Ochre pins estimate a position within the parcel. Unmatched and locked files stay off this layer. ':'Numbers represent communities. ')+(modeDrive?'OSRM road distances between community centers, December 2026. '+attribution:'Straight-line miles from the city or ZIP center.')
   $('#locations').innerHTML=areas.map((r,i)=>'<button type="button" data-region="'+i+'">'+nameOf(r)+(center?' · '+r.miles.toFixed(1)+' mi':'')+'<b>'+(sites?'':totalIn(r))+' →</b></button>').join('')||'<p>No '+(sites?'mapped sites in your accessible files. Switch off Project pins to see community totals.':'locations in this search.')+'</p>'
  }
@@ -232,7 +233,7 @@ function geography(){
   }
   for(const group of clusters){
    const rows=group.rows,many=rows.length>1,sum=rows.reduce((n,r)=>n+countOf(r),0)
-   const name=rows.map(heading).join(', '),label=name+' · '+sum+' projects'
+   const name=rows.map(heading).join(', '),label=name+' · '+sum+(sum===1?' project':' projects')
    const icon=L.divIcon({className:many?'geoPin grouped':sites?'site-pin '+(rows[0].file.site.kind===2?'approx':'exact'):'geoPin',html:sites&&!many?ic('pin',27):String(sum),iconSize:[34,34]})
    const marker=L.marker(rows[0].pos,{icon,title:label,alt:label}).addTo(markers)
    marker.on('click',()=>{
@@ -414,7 +415,7 @@ function display(scroll=true){
  $('.title h1').textContent=townView?town.city:onlySaved?'Saved projects':q?'Search results':layer==='all'?'East Bay projects':layers[layer][0];
  $('#mapLayers').innerHTML=ic('Layers',18)+(layer==='all'?'Layers':esc(layers[layer][0])+' · '+visible)+ic('ChevronDown',15);
  $('#mapLayers').classList.toggle('active',layer!=='all');
- $('#mapLayers').setAttribute('aria-label','Map layers, '+layers[layer][0]+', '+visible+' projects');
+ $('#mapLayers').setAttribute('aria-label','Map layers, '+layers[layer][0]+', '+visible+(visible===1?' project':' projects'));
  $('.legendOpen').hidden=!ex.length||data.full;$('.legendLock').hidden=!n&&!(data.full&&ex.length);$('.legend').hidden=!n&&!ex.length;
  $('.map').classList.toggle('filtered',layer!=='all');
  $('#count').innerHTML=onlySaved?visible+' saved':data.full?visible+' '+(visible===1?'project':'projects'):
@@ -508,7 +509,7 @@ function draw(){
  let html=markers.map(m=>'<button class="freepin" data-do="show:'+m.i+'" aria-label="'+esc(m.city)+(data.trial?' trial':data.full?' featured':' free')+' project · '+esc(m.item.name)+'" '+pos(m.x,m.y)+'>'+ic('pin',38)+'</button>').join('');
  for(const [i,g] of groups.entries()){
   const accessible=grouped&&!data.full&&data.examples.some(e=>g.cities.includes(e.city)&&inLayer(e))
-  const label=g.cities.join(', ')+' · '+g.n+(data.full||accessible?' projects':' locked');
+  const label=g.cities.join(', ')+' · '+g.n+(data.full||accessible?(g.n===1?' project':' projects'):' locked');
   html+='<button class="lockpin'+(accessible?' available':'')+'" data-do="group:'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+pos(g.x,g.y)+'>'+(data.full||accessible?'':ic('lock',14))+g.n+'</button>'
  }
  const boxes=[...markers,...groups].map(({x:a,y:b})=>[a-27,b-18,a+27,b+18]);
