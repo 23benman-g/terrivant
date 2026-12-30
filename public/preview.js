@@ -47,8 +47,13 @@ async function saveRequest(path,body){
  if(!response.ok)throw response
  return response.json()
 }
+// The first map can render before its separate layer counts arrive. Keep
+// the requested trade on links during that window, including a quick tap.
+function linkTrade(){
+ return layer==='trade'||(loadingLayers&&!counts)?selectedTrade:''
+}
 function accountLink(city='',anchor=''){
- return '/account?'+new URLSearchParams({trade:layer==='trade'?selectedTrade:'',city})+anchor
+ return '/account?'+new URLSearchParams({trade:linkTrade(),city})+anchor
 }
 function mapNotice(text=''){
  $('#mapNotice').textContent=text
@@ -170,7 +175,7 @@ async function loadLayers(){
  if(data)display(false)
 }
 function projectLink(id,city){
- return '/find-work?'+new URLSearchParams({view:'all',from:'map',city,trade:layer==='trade'?selectedTrade:'',exact:exactTrade?'1':'0',project:id})
+ return '/find-work?'+new URLSearchParams({view:'all',from:'map',city,trade:linkTrade(),exact:exactTrade?'1':'0',project:id})
 }
 function townFiles(area,list=filesIn(area)){
  return list.map(r=>'<a class="town-file" href="'+esc(projectLink(r.id,area.city))+'"><span><strong>'+esc(r.name)+'</strong><small>'+esc([r.stage,r.type,r.address,r.site?(r.site.kind===2?'Parcel estimate':'Address match'):'Town only'].filter(Boolean).join(' · '))+'</small></span>'+ic('ChevronRight',18)+'</a>').join('')
@@ -182,7 +187,7 @@ function stageSummary(area){
 }
 function workUrl(city){
  const filter=({early:'planning',bids:'open',awarded:'award',construction:'building',contacts:'bidcontacts',changes:'recent'})[layer]
- return '/find-work?'+new URLSearchParams({view:layer==='saved'?'saved':'all',from:'map',city,trade:layer==='trade'?selectedTrade:'',exact:exactTrade?'1':'0',...(filter?{filter}:{})})
+ return '/find-work?'+new URLSearchParams({view:layer==='saved'?'saved':'all',from:'map',city,trade:linkTrade(),exact:exactTrade?'1':'0',...(filter?{filter}:{})})
 }
 function focusTown(area){
  if(!area)return
