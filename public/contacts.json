@@ -198,6 +198,21 @@
     "checked": "2026-12-20"
   },
   {
+    "name": "Manson Construction",
+    "role": "General contractor",
+    "area": "California (statewide maritime service)",
+    "phone": "",
+    "email": "Proposals@mansonconstruction.com",
+    "url": "https://www.mansonconstruction.com/",
+    "source": "https://www.mansonconstruction.com/",
+    "notes": "Company-confirmed estimating contact: Kelly Blythe. Heavy civil marine construction throughout California. Contact estimating for future subcontractor solicitations; invitations are shared selectively.",
+    "checked": "2026-12-30",
+    "trades": [
+      "Heavy civil",
+      "Marine construction"
+    ]
+  },
+  {
     "name": "Signature Development Group",
     "role": "Developer",
     "area": "Lafayette",
