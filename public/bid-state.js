@@ -6,8 +6,9 @@ const bidState=(b,now=Date.now())=>{
  if(!b||!bidLabels[b.kind]||!b.source)return 'unknown';
  if(!['open','restricted'].includes(b.kind))return b.kind;
  const due=Date.parse(b.due),checked=Date.parse(b.checked);
- if(!Number.isFinite(due))return 'notice';
+ if(!Number.isFinite(due)||!/T.*(?:Z|[+-]\d\d:\d\d)$/.test(b.due))return 'notice';
  if(due<=now)return 'closed';
+ if(/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))return 'notice';
  const day=pacificDate.format(now);
  if(!Number.isFinite(checked)||day<b.checked||Date.parse(day)-checked>=7*86400000)return 'stale';
  if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification';
@@ -20,7 +21,7 @@ function bidKey(b){return b.ref||b.title}
 const confirmTime=b=>/malformed time|time unconfirmed|conflicting times/i.test(b?.note||'');
 function bidSchedule(b){
  if(confirmTime(b))return [];
- return [['Required site visit',b.walk],['Questions due',b.questions],['Submission deadline',b.due]].filter(r=>r[1]).sort((a,c)=>Date.parse(a[1])-Date.parse(c[1]))
+ return [['Required site visit',b.walk],['Questions due',b.questions],['Submission deadline',b.due]].filter(([,d])=>/T.*(?:Z|[+-]\d\d:\d\d)$/.test(d)&&Date.parse(d)<=Date.parse(b.due)).sort((a,c)=>Date.parse(a[1])-Date.parse(c[1]))
 }
 function bidIcs(b){
  const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');

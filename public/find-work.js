@@ -109,7 +109,7 @@ function filterRows(f=$('filter').value){
  const order={fit:byFit,due:(a,b)=>(['quotes','tradesonly'].includes(f)?Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date):byDue(a,b))||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
  const candidates=f==='tradesonly'?rows.map(tradePricing):rows
  return candidates.filter(r=>{
-  if(view==='all'&&r.terminal&&!term&&!f&&data.full&&url.searchParams.get('from')!=='map')return false
+  if(view==='all'&&r.terminal&&!['archive','award','pastfirms','bidders'].includes(f))return false
   if(view==='saved'&&!r.saved&&!r.tracking)return false
   if(view==='saved'&&stages.includes(f)&&r.tracking?.stage!==f)return false
   if(view==='early'&&(!r.early||r.terminal))return false
@@ -307,15 +307,23 @@ function changes(){
 function mapPath(city=p.city){
  return '/map?'+new URLSearchParams({trade:p.trade,exact:p.exact?'1':'0',city})
 }
-function noPreviewMatches(f,removeFilter){
+function previewNotices(f){
+ return !data.trial&&!data.full&&!f&&p.trade&&!p.sector&&p.mode!=='early'&&['all','brief'].includes(view)&&!$('query').value.trim()?
+  (data.publicNotices||[]).filter(n=>n.expires>Date.now()&&Object.hasOwn(n.scope,p.trade)&&(!p.city||p.city===n.city)):[]
+}
+function noPreviewMatches(f,removeFilter,notices=[]){
  const {title,body}=previewMessage(data,f,p.trade)
  const account=esc(accountPath(p,!data.trial))
  const access=data.trial?'Account options':'Check trial eligibility'
  const all=data.trial?'See all trial projects':'See all free projects'
  const example=view==='all'&&f==='tradesonly'&&!$('query').value.trim()&&agencyBidExample(rows,p,now)
+ const cards=notices.map(n=>'<article class="public-notice"><small>'+esc(n.city)+' · Public notice</small><h3>'+
+  esc(n.title)+'</h3><p>'+esc(n.scope[p.trade])+'. '+esc(n.label)+' '+esc(when(n.date))+'.</p><p>'+esc(n.detail)+
+  '</p><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">Read Overaa’s notice ↗</a></article>').join('')
  // An aggregate is not a trial project. Keep the original trade/city on the
  // map and account routes until the visitor explicitly broadens the search.
- return '<div class="zero"><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p>'+
+ return '<div class="zero"><h2>'+esc(cards?p.trade+' in public notices':title)+'</h2>'+
+  (cards?'<p>These notices are separate from the two free project files. Check current terms with the contractor.</p>'+cards:'<p>'+esc(body)+'</p>')+
   (example?'<p class="deadline-example"><strong>Agency bid due · '+esc(when(example.due))+'</strong><br>'+
    action('timing',example.name,example.id,'under')+'<br>Ask the contractor when trade quotes are due.</p>':'')+
   removeFilter+'<a class="solid" href="'+esc(mapPath())+'">View coverage map</a>'+
@@ -389,13 +397,15 @@ function render(){
  $('meta').hidden=onlyPrivate
  $('results').hidden=onlyPrivate
  const limit=view==='brief'&&!$('query').value&&!f?Math.min(n,3):n
+ const notices=n?[]:previewNotices(f)
  $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All trades and locations':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved||r.tracking)?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
+ if(notices.length)$('meta').querySelector('strong').textContent=notices.length+' public notice'+(notices.length===1?'':'s')
  const gated=!data.full&&['all','early','reports','brief'].includes(view)
  const removeFilter=!n&&view==='all'&&f&&filterRows('').length?action('remove-filter','Show matching work','','bordered'):''
  $('results').innerHTML=n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
-  gated?noPreviewMatches(f,removeFilter):'<div class="zero"><h2>No matches here</h2><p>'+empty+'</p>'+removeFilter+action('browse',data.full?'Browse all opportunities':data.trial?'View trial projects':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
+  gated?noPreviewMatches(f,removeFilter,notices):'<div class="zero"><h2>No matches here</h2><p>'+empty+'</p>'+removeFilter+action('browse',data.full?'Browse all opportunities':data.trial?'View trial projects':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
  $('end').innerHTML=(limit<n?action('tab','See all opportunities →','all','bordered'):n>cap?action('more','Show '+Math.min(24,n-cap)+' more','','bordered'):'')+
   (data.full?'<p class="note">'+data.count+' active projects · '+(data.rows.length-data.count)+' additional board listings. Unlinked notices may refer to the same work. Confirm eligibility and addenda with the issuer.</p>':
    '<p class="note">'+data.count+(data.trial?' trial':' free')+' project '+(data.count===1?'file':'files')+' · '+(data.total-data.count)+' more in the full catalog. <a href="'+esc(accountPath(p,!data.trial))+'">Access and account options →</a></p>')
@@ -1004,4 +1014,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data&&Dat
 $('sheet').addEventListener('close',()=>{if(!$('sheet').open&&$('invform'))$('sheet-body').replaceChildren()})
 init().catch(()=>{$('summary').textContent='Unable to open Find Work.';$('status').hidden=false;$('status').innerHTML='Refresh this page to try again or open <a href="/signals">Bid watch</a>.'})
 
-setInterval(()=>{if(data&&p&&!document.hidden&&!$('sheet').open&&!document.activeElement?.closest('#ready')){recalc();render()}},60000)
+setInterval(()=>{
+ if(!data||!p||document.hidden||$('sheet').open)return
+ // Reading a result or focusing a filter must not freeze its deadline clock.
+ const focused=document.activeElement
+ if(focused?.closest('#ready')&&!(focused.matches('select,input')||focused.id==='filters')){
+  if(!rows.some(r=>r.events.some(e=>Date.parse(e.date)>now&&Date.parse(e.date)<=Date.now()))&&
+     !data.publicNotices?.some(n=>n.expires>now&&n.expires<=Date.now()))return
+ }
+ recalc();render()
+},60000)

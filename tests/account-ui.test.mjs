@@ -121,6 +121,13 @@ test('trial preferences survive revisits and do not change saved alerts',async()
  assert.match(f.notice.textContent,/Priority alerts are on/)
 })
 
+test('a different incoming trade cannot hide an existing trial selection',async()=>{
+ const page=accountPage('/account?trade=Electrical&city=Berkeley',trial)
+ await page.ready
+ assert.equal(params(page.form.open.href).get('trade'),'Striping')
+ assert.equal(params(page.form.open.href).get('city'),'Alamo')
+})
+
 test('unavailable or stale filters cannot start an unintended trial',async()=>{
  const entry=accountPage('/account?trade=Retired&city=Alamo#entry',{},{login:{ok:true}})
  await entry.ready

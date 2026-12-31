@@ -39,6 +39,8 @@
  const trade=$('trade'),scope=$('scope')
  function updateSelection(){
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
+  const examples=$('examples')
+  if(examples)examples.hidden=!!value
   $('trade-map').href=$('map-link').href='/map'+query
   if(account.trialEnds){
    $('offer').href='/find-work?'+new URLSearchParams({view:'all',from:'trial',trade:account.trialTrade||'',city:account.trialCity||''})

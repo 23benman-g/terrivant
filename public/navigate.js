@@ -1,4 +1,7 @@
 (()=>{
+ globalThis.addEventListener?.('storage',event=>{
+  if(event.key==='terrivant.session-change')location.reload()
+ })
  const nav=document.querySelector('.simple-nav')
  if(!nav)return
  const panel=nav.querySelector('details')

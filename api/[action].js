@@ -1,6 +1,7 @@
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
 import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
+import {tradeNotices} from '../lib/trade-notices.mjs'
 import {availability} from '../lib/availability.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
@@ -90,6 +91,7 @@ export default async function handler(req,res){
    const watch=await withSubmissions(guardBoard(visible(rawWatch,true),doc),read)
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
+   if(!full&&!trial)data.publicNotices=tradeNotices(watch)
    if(!full){
     // The list of choices is regional. The rows and history stay access-limited.
     data.trades=catalog.trades

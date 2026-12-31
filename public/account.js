@@ -81,7 +81,8 @@ function renderAccount(a,settling){
 
  const selection='Up to '+(a.trialLimit||10)+' projects for seven days.'
  const trialFilters={trade:a.trialTrade,city:a.trialCity}
- const trialLink=workURL({...labels(trialFilters),...requested},'trial')
+ // An incoming search must not hide the files chosen at activation.
+ const trialLink=workURL(labels(trialFilters),'trial')
  if(trial||a.trialEnds||(a.paid||a.owner)&&(requested.trade||requested.city)){
   const link=document.createElement('a')
   link.href=a.trialEnds?trialLink:trial?'#professional':workURL(requested)
@@ -277,6 +278,7 @@ async function init(){
   try{
    const result=await call('verify',{code:hash.get('verify')})
    if(!result.ok)throw Error('Sign in again to request a fresh link.')
+   notifySession()
    verified=true
    requested=labels(result)
    returnTo=destination(result.returnTo)
@@ -340,8 +342,13 @@ $('login').onsubmit=e=>{
   msg('Check your inbox for a one-time link. It expires in ten minutes. If it hasn’t arrived, check your spam folder or try again in 90 seconds.')
  })
 }
+function notifySession(){
+ // Send no credentials or account details. Other tabs reload from the server.
+ try{localStorage.setItem('terrivant.session-change',String(Date.now()))}catch{}
+}
 $('logout').onclick=()=>busy('logout','Signing out…',async()=>{
  await call('logout',{})
+ notifySession()
  const next=new URLSearchParams({...requested,...(returnTo?{returnTo}:{})})
  navigate('/account'+(next.size?'?'+next:'')+'#entry')
 })
@@ -350,6 +357,7 @@ $('trial').onclick=()=>busy('trial','Starting your trial…',async()=>{
  try{
   const result=await call('trial',{confirm:true,...pick,owner:accountToken,reminder:!$('trial-notice').hidden&&$('reminder').checked})
   if(!result.trialEnds)throw Error('We couldn’t confirm your trial. Reload your account to check access.')
+  notifySession()
   navigate(workURL(pick,'trial'))
  }catch(e){
   $('trial-help').hidden=false
@@ -382,6 +390,7 @@ async function authenticate(step){
    :await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)})
   if(!credential)return msg('No passkey selected. You can continue browsing for free.')
   await call('passkey',{step:'finish',credential:credential.toJSON()})
+  notifySession()
   navigate(returnTo==='team'?'/team':requested.trade||requested.city?workURL(requested):'/find-work')
  }catch(error){
   msg(error.name==='NotAllowedError'||error.name==='AbortError'?'Passkey sign-in was cancelled or timed out. You can try again.':

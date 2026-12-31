@@ -418,3 +418,6 @@ loadProfile();
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('beforeunload',e=>{if(privateUser()&&['saving','error','conflict'].includes(cloud.phase)){e.preventDefault();e.returnValue=true}});
 
+window.addEventListener('storage',event=>{
+ if(event.key==='terrivant.session-change')location.reload()
+})

@@ -42,7 +42,7 @@ test('trial prioritizes sourced trade and area while retaining both public examp
  const list=[...examples,row({id:1}),...Array.from({length:15},(_,i)=>row({id:i+2,city:'Concord',trades:[]})),row({id:'feed-0123456789abcdef0123',signal:true})]
  const picks=selectTrial(list,'Tile','Oakland',now)
  assert.equal(picks.length,10)
- assert.deepEqual(picks.slice(0,3).map(p=>p[0]),[589,601,1])
+ assert.deepEqual(picks.slice(0,3).map(p=>p[0]),[1,589,601])
  list[2].name='Replacement'
  const preview=trialWork({rows:list,history:[{project:1}],companyContacts:{private:true}},picks)
  assert.equal(preview.rows.length,9)

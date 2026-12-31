@@ -6,8 +6,9 @@ export const names={invitation:'Trade invitation',listing:'Date only',open:'Open
 export function stateOf(b,now){
  if(!b?.source||!Object.hasOwn(names,b.kind))return 'unknown'
  if(!['open','restricted'].includes(b.kind))return b.kind
- if(!Number.isFinite(Date.parse(b.due)))return 'notice'
+ if(!zoned(b.due))return 'notice'
  if(Date.parse(b.due)<=now)return 'closed'
+ if(/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))return 'notice'
  if(!current(b.checked,Date.parse(datePT(now))))return 'stale'
  if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification'
  return b.kind==='restricted'||Date.parse(b.walk)<=now?'restricted':'open'
@@ -77,14 +78,14 @@ export function events(r,now){
  const list=[]
  for(const b of r.bids.filter(b=>['open','restricted','qualification'].includes(b.status))){
   for(const [label,k] of [['Site visit','walk'],['Questions due','questions'],[b.status==='qualification'?'Qualifications due':'Bid due','due']]){
-   if(Date.parse(b[k])>now)list.push({label,date:b[k],url:b.source})
+   if(zoned(b[k])&&Date.parse(b[k])>now&&Date.parse(b[k])<=Date.parse(b.due))list.push({label,date:b[k],url:b.source})
   }
  }
  for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:f.priceProposal?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
   if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
   if(!m.stale&&Date.parse(m.questions)>now&&Date.parse(m.questions)<Date.parse(m.deadline))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
-  if(m.invitation||m.stale||Date.parse(m.deadline)<=now||!m.deadline||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
+  if(m.invitation||m.stale||!zoned(m.deadline)||Date.parse(m.deadline)<=now||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
     Date.parse(m.package.opens)<=now&&m.id===r.id&&m.url===r.source&&current(m.checkedAt,now,1)
@@ -110,9 +111,11 @@ export function classify(r,now=Date.now()){
  const item={...r,status,early,bids:statuses,dateWarning}
  if(r.signal&&r.boards.some(m=>!m.stale&&m.reviewed))item.status=r.stage==='Attendance required'?'restricted':'qualification'
  if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}
- if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline&&Date.parse(m.deadline)<=now))item.status='closed'
+ if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline?Date.parse(m.deadline)<=now:
+   m.listedDate&&m.listedDate<datePT(now)))item.status='closed'
  if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
- item.requests=requests(item,now).sort((a,b)=>(Date.parse(a.quoteDeadline)||Infinity)-(Date.parse(b.quoteDeadline)||Infinity))
+ const inactive=['closed','award','results','cancelled','rejected','stale'].includes(item.status)
+ item.requests=inactive?[]:requests(item,now).sort((a,b)=>(Date.parse(a.quoteDeadline)||Infinity)-(Date.parse(b.quoteDeadline)||Infinity))
  const offer=item.requests.find(f=>f.priceProposal)
  if(offer){
   item.status='restricted'
@@ -124,7 +127,7 @@ export function classify(r,now=Date.now()){
    return {...m,eligibility:offer.eligibility,summary:offer.note,documents}
   })
  }
- item.events=dateWarning?[]:events(item,now)
+ item.events=inactive||dateWarning?[]:events(item,now)
  item.quotes=item.events.filter(e=>e.quote)
  return item
 }
