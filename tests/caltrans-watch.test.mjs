@@ -72,3 +72,15 @@ test('A different posting, malformed deadline, duplicate, withdrawal or wrong co
   assert.equal(july.noticeDeadline,'2027-07-12T14:00:00-07:00')
  }
 })
+
+import {legacyDistrict} from '../lib/caltrans-watch.mjs'
+test('legacy search references resolve only to the official district index, never the saved destination',()=>{
+ const base='https://ccop.dot.ca.gov'
+ for(const s of ['/onestopshop/04','/search-results','/Search?district=4']){
+  const t=legacyDistrict(base+s,{ref:'04A7661'})
+  assert.equal(t.url,district)
+  assert.equal(t.number,'04A7661')
+ }
+ for(const s of ['.other.org/','/search?token=bad','/onestopshop/7','@other.org/','/../login'])assert.equal(legacyDistrict(base+s,{ref:job}),undefined)
+ assert.equal(legacyDistrict(base+'/Search',{ref:'unknown'}),undefined)
+})
