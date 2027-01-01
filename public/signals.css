@@ -23,6 +23,8 @@ summary{cursor:pointer;color:var(--pine);font-size:.94rem;font-weight:570;paddin
 @media(max-width:850px){
  #results{border-top:1px solid var(--pine)}
  #ranges button{gap:8px;padding:12px 6px;font-size:.94rem}
+ #results .actions:has(>a:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px}
+ #results .actions:has(>a:nth-child(4)) a{justify-content:center}
 }
 @media(max-width:720px){
  #ranges{grid-template-columns:1fr 1fr;margin-bottom:16px}
@@ -39,6 +41,8 @@ summary{cursor:pointer;color:var(--pine);font-size:.94rem;font-weight:570;paddin
  #context{font-size:.865rem}
 }
 @media(max-width:370px){
+ #filters .selectors{grid-template-columns:1fr 1fr}
+ #filters .select:last-child{grid-column:1/-1}
  #ranges button{padding-left:6px;font-size:.8rem}
  #access{font-size:.79rem}
 }

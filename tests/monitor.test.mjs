@@ -136,15 +136,19 @@ test('one blocked or malformed source cannot hide successes or disclose internal
   assert.ok(Object.values(records[0]).every(x=>typeof x==='string'));
 });
 
-test('six municipal boards start independently and recover from short network failures',async()=>{
-  const first=new Set(),retry=new Set()
+test('six municipal boards share three slots, get independent timers and recover in order',async()=>{
+  const first=new Set(),retry=new Set(),signals=new Set(),starts=[]
+  let active=0,peak=0
   const request=async (url,{signal})=>{
     if(!/\/bids\.aspx$/i.test(url))return new Response('',{status:403})
     const {host,pathname}=new URL(url)
+    signals.add(signal)
+    starts.push(pathname)
+    peak=Math.max(peak,++active)
+    await new Promise(resolve=>setTimeout(resolve,5))
+    active--
     if(pathname==='/Bids.aspx'){
       first.add(host)
-      await new Promise(resolve=>setTimeout(resolve,5))
-      if(first.size<6)return new Response('',{status:403})
       throw new TypeError('fetch failed')
     }
     retry.add(host)
@@ -152,6 +156,9 @@ test('six municipal boards start independently and recover from short network fa
     return new Response('Bid Postings Open Bids There are no open bid postings at this time.')
   }
   const data=await monitor({request,now:at,timeoutMs:2000})
+  assert.equal(peak,3)
+  assert.equal(signals.size,12)
+  assert.deepEqual(starts,[...Array(6).fill('/Bids.aspx'),...Array(6).fill('/bids.aspx')])
   assert.equal(first.size,6)
   assert.deepEqual(retry,first)
   const cities=data.sources.filter(s=>s.name.includes('municipal bid postings'))

@@ -1,0 +1,118 @@
+/* Shared type, colors and spacing follow the existing Terrivant work pages. */
+main{max-width:1180px}
+.intro{display:flex;align-items:center;gap:20px;justify-content:space-between;padding:clamp(22px,3.4vw,46px) 0 14px}
+.intro h1{font:400 clamp(2rem,3.45vw,3.2rem)/1.14 var(--serif);letter-spacing:-.045em;margin:0 0 8px}
+.intro p{font-size:1rem}
+.post-link,.co-ref,.bid-match,.co-links a,.bid-intro a{color:var(--navy);font-weight:550;font-size:.93rem;min-height:42px}
+#network-tabs{display:flex;gap:clamp(20px,3vw,42px);border-bottom:1px solid var(--rule)}
+#network-tabs button{background:transparent;font-weight:500;min-height:50px;padding:0;color:#476063;line-height:1.3;border-radius:0;border-bottom:3px solid transparent}
+#network-tabs [aria-pressed=true]{color:#154e51;border-color:var(--bay)}
+#bid-total{font-size:.83em;color:var(--navy);font-variant-numeric:tabular-nums}
+#filters{padding:16px 0 0}
+.search-row{display:flex;align-items:center;gap:12px}
+.search-row .search{display:flex;align-items:center;flex:1;min-width:0}
+.search-row .search input{font-size:1rem}
+#tune,#clear{min-height:48px;text-align:center;justify-content:center;font-size:15px}
+#tune{padding:0 22px;border:1px solid #abbfbe;color:var(--navy)}
+#tune[aria-expanded=true]{background:var(--wash)}
+#clear{gap:4px}
+#advanced{padding:12px 0}
+#advanced .selectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#advanced .tools{display:flex;flex-wrap:wrap;justify-content:space-between}
+#advanced .options{flex-wrap:wrap;gap:2px 22px}
+#advanced .sort{margin:0}
+#trade-browse .browse-head{flex-wrap:wrap;gap:4px 20px}
+#featured,.opportunity{display:grid;align-items:start;gap:0 clamp(20px,3vw,48px);grid-template-columns:1.26fr 1fr;min-width:0}
+#featured{background:linear-gradient(105deg,#edf8f6,#f5faf9);padding:24px 28px 4px;margin-top:18px;border:1px solid #c5ded9;border-radius:5px}
+#featured>*,.opportunity>*{min-width:0;overflow-wrap:anywhere}
+.confirmation,.listing-type{display:inline-flex;align-items:center;gap:7px;color:var(--slate);font-size:.8rem;line-height:1.4}
+.confirmation{color:#186360;font-weight:600}
+.confirmation:before{content:"";display:inline-block;width:5px;height:9px;transform:rotate(42deg) translateY(-1px);border:solid #15796f;border-width:0 2px 2px 0;margin-right:2px}
+#featured h2,.opportunity h2{font:500 clamp(1.28rem,1.95vw,1.74rem)/1.2 var(--sans);letter-spacing:-.025em;color:var(--pine);margin:6px 0 4px}
+.specialism{font-size:1rem}
+.co-meta,.co-note,.legend,.bid-intro p,.co-steps p,.opportunity p,.byline span{color:#4a6162;font-size:.89rem;line-height:1.5}
+.bid-state{font-size:.89rem;color:#304d50;margin-top:10px}
+.co-estimating{align-self:center;border-left:1px solid #c4dad6;padding:4px 0 4px clamp(22px,3vw,46px)}
+.person{font-weight:600;font-size:1.04rem;letter-spacing:-.01em}
+.person span{font-weight:400;color:#4a6162}
+#featured .email{display:inline-block;overflow-wrap:anywhere;line-height:1.6;min-height:34px;color:#185e64;font-size:1rem;font-weight:500;text-decoration:underline;text-decoration-color:#8ab8b8;text-underline-offset:3px}
+.co-actions,.co-links,.byline,.bid-intro{display:flex;align-items:center;flex-wrap:wrap;gap:0 22px}
+.co-actions{margin-top:8px}
+.vendor{padding:0 16px;border-radius:3px;background:var(--navy);color:white;font-size:15px;min-height:44px;justify-content:center}
+.vendor:hover{color:white;background:#15484b;text-decoration:none}
+.copy,.co-more summary,.bid-details summary{color:#205c60;font-weight:550;min-height:44px;font-size:.91rem;cursor:pointer}
+.co-more,.bid-details{grid-column:1/-1;margin-top:18px;border-top:1px solid #c4dad6}
+.co-more summary,.bid-details summary{line-height:1.4;padding:12px 0}
+.co-steps{display:grid;gap:18px 32px;grid-template-columns:repeat(3,1fr);padding:4px 0 10px}
+.co-steps strong{font-size:.95rem;font-weight:600}
+.co-steps p{margin:4px 0}
+.co-note{padding:6px 0 16px;font-size:.83rem}
+.results-head{display:flex;align-items:center;justify-content:space-between;margin:28px 0 4px}
+.results-head strong{font-size:1.2rem;font-weight:550;letter-spacing:-.015em}
+.legend{margin:0 0 16px;max-width:76ch}
+.listing-type{margin-top:6px;font-size:.78rem}
+#companies .bid-match{min-height:36px;font-size:.9rem}
+.bid-intro{justify-content:space-between;border-bottom:1px solid var(--rule);padding:10px 0}
+.opportunity{grid-template-columns:1.05fr 1fr auto;padding:24px 0;border-bottom:1px solid var(--rule)}
+.opportunity h2{font-size:1.3rem;margin:8px 0}
+.byline{gap:4px 14px;align-items:baseline}
+.byline .co-ref{min-height:0}
+.due-date span{font-size:.87rem;color:#3c5b5b}
+.due-date time{display:block;font-size:1.15rem;font-weight:550;color:var(--pine);margin:5px 0 6px}
+.bid-actions{display:flex;flex-direction:column;align-items:flex-start}
+.bid-actions .co-ref{font-size:.9rem}
+.bid-details{margin:6px 0 -10px;border:none}
+.bid-details p{max-width:82ch;margin:0 0 8px}
+#current-bids>.legend{margin-top:18px}
+@media(max-width:870px){
+ #featured,.opportunity{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px}
+ #featured{padding:20px 20px 4px}
+ .co-estimating{padding-left:18px}
+ .bid-actions{grid-column:1/-1;flex-direction:row;gap:0 24px;flex-wrap:wrap;margin-top:14px}
+ .co-steps{grid-template-columns:1fr;gap:10px}
+ .co-actions{gap:2px 12px}
+}
+@media(max-width:700px){
+ :root{--edge:16px}
+ .intro{padding:22px 0 10px;display:block}
+ .intro p{font-size:.9rem}
+ .post-link{font-size:.86rem;min-height:38px}
+ #network-tabs{gap:18px;font-size:.86rem}
+ #network-tabs button{min-height:46px;text-align:left;gap:4px;justify-content:center}
+ .search-row{gap:8px}
+ #clear span{display:none}
+ #tune,#clear{font-size:14px}
+ #tune{padding:0 12px}
+ #featured,.opportunity,.co-steps{grid-template-columns:minmax(0,1fr)}
+ #featured{padding:18px 17px 2px;margin-top:14px}
+ .co-estimating{border-left:0;border-top:1px solid #c4dad6;padding:14px 0 0;margin-top:12px}
+ .co-more{margin-top:14px}
+ .co-meta,#featured .email,.bid-state,.opportunity p{font-size:.89rem}
+ #featured .email{min-height:40px;line-height:1.5;padding:8px 0}
+ .vendor{font-size:.92rem}
+ .co-actions{gap:0 18px;margin-top:2px}
+ .co-links{gap:0 14px}
+ #advanced .selectors{grid-template-columns:1fr;gap:8px}
+ #advanced .tools{gap:0}
+ .bid-intro{padding:15px 0 4px}
+ .opportunity{padding:14px 0}
+ .byline .co-ref{min-height:38px}
+ .bid-actions{gap:0 15px}
+ .due-date{margin-top:12px}
+ .due-date time{margin:2px 0}
+ .results-head{margin-top:22px}
+}
+@media(max-width:420px){
+ #network-tabs{gap:13px;font-size:.82rem}
+ #network-tabs button:last-child{max-width:86px}
+ #network-tabs button{min-height:50px}
+ .search-row .search{padding:0 10px;gap:6px}
+ .co-actions{gap:0 13px}
+}
+@media(max-width:360px){
+ :root{--edge:12px}
+ #network-tabs{gap:10px;font-size:.8rem}
+ .search-row svg{display:none}
+ #featured{padding-inline:13px}
+ .vendor{padding-inline:11px}
+}

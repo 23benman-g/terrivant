@@ -41,5 +41,12 @@ main select:focus-visible { outline:2px solid var(--navy); outline-offset:2px }
 #channel-results th:first-child{text-align:left}
 #channel-results tr:first-of-type{background:var(--wash)}
 #professional .kicker span{color:var(--harbor-dark)}
+#work-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:0 22px;margin:0 0 18px}
+#work-shortcuts a{display:inline-flex;align-items:center;min-height:44px;font-size:.93rem;color:var(--navy);text-underline-offset:4px}
+#work-shortcuts #my-work{background:var(--navy);color:white;padding:0 16px;border-radius:3px;text-decoration:none}
+#trial-count{padding:10px 12px;margin:12px 0;background:#edf7f6;border-left:3px solid var(--bay)}
+#trial-count #trial-fit{margin:0;font-size:.88rem;line-height:1.5;color:#284f51}
+#professional #widen-fit{margin:0;background:none;padding:4px 0;color:#18555a;border:0;text-decoration:underline;text-underline-offset:3px;min-height:40px}
+@media(max-width:480px){#work-shortcuts{gap:4px 16px}#work-shortcuts a{font-size:.88rem}}
 #channel-results:empty{display:none}
 #channel-results:focus-visible{outline:2px solid var(--harbor-dark)}

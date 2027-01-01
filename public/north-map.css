@@ -17,7 +17,7 @@
 #north-map .leaflet-popup-close-button{display:block}
 #north-map .leaflet-control-attribution{max-width:100%;line-height:1.3}
 #north-mode{position:absolute;top:12px;right:12px;z-index:1001;display:flex;gap:4px;padding:4px;background:white;box-shadow:0 1px 5px #25464630;border-radius:5px}
-#north-mode button{color:var(--pine);padding:6px 10px;font-size:.87rem;border-radius:4px}
+#north-mode button{color:#185457;padding:6px 10px;font-size:.87rem;border-radius:4px;min-height:34px}
 #north-mode button[aria-pressed=true]{background:#e2f0ee}
 #north-head{color:var(--slate);margin:10px 0;font-size:.92rem;line-height:1.45}
 .n-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
@@ -40,4 +40,16 @@
 .n-card.focused{background:#f1f8f7;box-shadow:0 0 0 8px #f1f8f7}
 .n-empty{padding:18px 0}
 .n-empty button{margin:14px 0;display:flex}
-@media(max-width:799px){#bay-switch{margin-bottom:12px}.north-active .heading{padding-top:14px}.north-active #map{height:clamp(285px,38svh,385px)}.north-active #north-map{touch-action:pan-y pinch-zoom}.north-active .leaflet-container .leaflet-control-attribution{font-size:10px}.n-fields select{font-size:16px}}
+@media(max-width:799px){#bay-switch{margin-bottom:12px}.north-active .heading{padding-top:14px}.north-active:not(.expandMap) #map{height:clamp(285px,38svh,385px)}.north-active .leaflet-container .leaflet-control-attribution{font-size:10px}.n-fields select{font-size:16px}}
+#north-map .n-point span{min-width:38px;height:38px;padding:0 5px}
+#north-map .n-point b{top:41px;pointer-events:none;line-height:17px}
+#north-map .n-point b.above{top:-23px}
+#north-map .n-point.grouped span{box-shadow:0 1px 6px #12343733,0 0 0 4px #27666b2b}
+#north-map .n-point.grouped.quotes span{box-shadow:0 1px 6px #40271433,0 0 0 4px #9848162e}
+#north-map .leaflet-popup-content{overflow-wrap:anywhere}
+#north-mode button:hover{background:#edf5f4}
+#n-tile-status:not(:empty){position:absolute;bottom:32px;left:50%;z-index:1002;transform:translateX(-50%);pointer-events:none;color:#274648;background:#fffffff2;border-radius:4px;padding:4px 8px;font:500 13px var(--sans);width:max-content;max-width:92%;text-align:center}
+#n-exact-label:not([hidden]){display:flex;align-items:center;gap:7px;color:#425960;font-size:.91rem;padding-top:8px}
+#n-exact{width:17px;height:17px;accent-color:#175d61}
+.expandMap :is(#north-mode,#north-map .leaflet-top){margin-top:env(safe-area-inset-top)}
+@media(pointer:coarse){#north-mode button{min-height:37px}#north-map .leaflet-control-zoom a{width:38px;height:38px}}

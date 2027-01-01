@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <title>Trade partner directory · Terrivant</title>
+  <title>Contractor Network · Terrivant</title>
   <meta name="description" content="Find contractors and developers serving the Bay Area by trade or office. Reach estimating teams, check published business contacts and join subcontractor bid lists.">
   <link rel="icon" href="/assets/app-icon.svg?v=coastal2">
   <link rel="apple-touch-icon" href="/assets/apple.png?v=coastal2">
@@ -12,6 +12,7 @@
   <link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/atlas.css">
   <link rel="stylesheet" href="/directory.css">
+  <link rel="stylesheet" href="/network.css">
   <script defer src="/icons.js"></script>
   <script defer src="/directory.js"></script>
 <link rel="stylesheet" href="/navigate.css">
@@ -20,7 +21,7 @@
 <link rel="canonical" href="https://terrivant.com/directory">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrivant">
-<meta property="og:title" content="Trade partner directory · Terrivant">
+<meta property="og:title" content="Contractor Network · Terrivant">
 <meta property="og:description" content="Find contractors and developers serving the Bay Area by trade or office. Reach estimating teams, check published business contacts and join subcontractor bid lists.">
 <meta property="og:url" content="https://terrivant.com/directory">
 <meta property="og:image" content="https://terrivant.com/assets/orinda.webp">
@@ -35,20 +36,20 @@
  <a href="/find-work?view=all">Find Work</a>
  <a id="map-link" href="/map">Map</a>
  <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
- <a class="dir-nav" href="/directory">Directory</a>
+ <a class="dir-nav" href="/directory" aria-label="Contractor Network"><span>Contractor Network</span><span>Contractors</span></a>
  <details><summary>More</summary><div class="menu-list">
  <a href="/submit">Submit a bid invitation</a>
  <a class="divider" href="/account">Account &amp; alerts</a>
  <a class="mobile-nav" href="/find-work?view=brief">Today</a>
  <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
- <a class="mobile-nav" href="/directory">Directory</a>
- <a href="/find-work?view=all&amp;filter=tradesonly">Trade deadlines</a>
+ <a class="mobile-nav nav-map" href="/map">Map</a>
+ <a href="/find-work?view=all&amp;filter=tradesonly">Subcontractor deadlines</a>
  <a href="/find-work?view=changes">Recent changes</a>
  <a href="/find-work?view=reports">Calendar &amp; reports</a>
- <a href="/find-work?view=firms">Company history</a>
+ <a href="/find-work?view=firms">Company bid history</a>
  <a href="/team">Team board</a>
- <a href="/signals">Bid watch</a>
- <a href="/app">Member explorer</a>
+ <a href="/signals">Public bid notices</a>
+ <a href="/app">Project explorer</a>
  <a href="/">About Terrivant</a>
  </div></details>
 </nav>
@@ -56,26 +57,33 @@
   </header>
   <main>
     <div class="intro">
-      <div class="kicker"><span>East &amp; North Bay</span><span id="review"></span></div>
-      <h1>Trade partner directory</h1>
-      <p>Find published business contacts and join bid lists. Check each project file to confirm who’s involved.</p>
+      <div><h1>Contractor Network</h1>
+      <p>Find an estimator, check a quote deadline or join a contractor’s bid list.</p></div>
+      <a href="/submit" class="post-link">Submit a bid invitation →</a>
     </div>
-    <section id="trade-browse" aria-label="Browse specialties" hidden><div class="browse-head"><h2>Find a specialist</h2><a href="/find-work?view=all">Find project opportunities →</a></div><div id="trade-picks"></div></section>
-    <form id="filters" role="search" aria-label="Find trade partners" hidden>
-      <div class="selectors">
+    <div id="network-tabs" role="group" aria-label="Browse the network" hidden>
+      <button type="button" data-panel="all" aria-pressed="true">Companies</button>
+      <button type="button" data-panel="opportunities" aria-pressed="false">Current bids <span id="bid-total"></span></button>
+      <button type="button" data-panel="confirmed" aria-pressed="false">Company confirmed</button>
+    </div>
+    <form id="filters" role="search" aria-label="Find companies or bids" hidden>
+      <div class="search-row">
         <label class="search"><span data-icon="Search"></span>
           <input type="search" id="q" name="q" aria-label="Search companies, trades and cities" placeholder="Company, trade or city" autocomplete="off" maxlength="140">
         </label>
+        <button id="tune" type="button" aria-controls="advanced" aria-expanded="false">Filters</button>
+        <button id="clear" type="button" hidden>Clear<span> filters</span></button>
+      </div>
+      <div id="advanced" hidden>
+      <div class="selectors">
         <label class="select"><select id="role" name="role" aria-label="Role"><option value="">All roles</option></select></label>
         <label class="select"><select id="trade" name="trade" aria-label="Listed trade"><option value="">All trades</option></select></label>
-        <label class="select"><select id="area" name="area" aria-label="Office area"><option value="">All areas</option></select></label>
+        <label class="select"><select id="area" name="area" aria-label="Office area"><option value="">All offices</option></select></label>
       </div>
       <div class="tools">
-        <strong id="count" role="status"></strong>
         <div class="options">
           <label><input type="checkbox" name="bids" id="bids">Bid portals only</label>
           <label><input type="checkbox" name="email" id="email">With email</label>
-          <button id="clear" type="button" hidden>Clear<span> filters</span></button>
         </div>
         <label class="sort"><span data-icon="ArrowDownUp"></span><select aria-label="Sort companies" id="sort" name="sort">
           <option value="default">Bid portals first</option>
@@ -85,9 +93,15 @@
           <option value="trade">Trade A–Z</option>
         </select></label>
       </div>
+      <section id="trade-browse" aria-label="Browse specialties" hidden><div class="browse-head"><h2>Find a specialist</h2><a href="/find-work?view=all">Find project opportunities →</a></div><div id="trade-picks"></div></section>
+      </div>
     </form>
     <p id="directory-hint" role="status" hidden></p>
-    <section aria-label="Companies">
+    <section id="current-bids" aria-label="Current bid instructions" hidden></section>
+    <section id="listings" aria-label="Companies">
+      <div id="featured" hidden></div>
+      <div class="results-head"><strong id="count" role="status"></strong><span id="review"></span></div>
+      <p class="legend" id="legend">Public listings come from published sources. They don’t indicate participation in Terrivant or an open bid.</p>
       <div class="columns" aria-hidden="true" hidden>
         <span>Company &amp; office</span><span>Trade &amp; inquiries</span><span>Contact</span><span>Links</span>
       </div>
@@ -102,6 +116,6 @@
       <a href="/signals">View bid watch <span data-icon="ArrowUpRight"></span></a>
     </footer>
   </main>
-  <noscript>Enable JavaScript to filter companies. You can also <a href="https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/">browse Alameda County’s contractor list</a>.</noscript>
+  <noscript>Enable JavaScript to search the network. For Manson Construction, visit the <a href="https://www.mansonconstruction.com/blank-4">small business program</a> or email <a href="mailto:Proposals@mansonconstruction.com">Kelly Blythe in estimating</a> for future opportunities.</noscript>
 </body>
 </html>

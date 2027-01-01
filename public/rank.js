@@ -39,6 +39,12 @@ function requests(r,now){
       r.bids.some(b=>b.ref==='2182'&&b.source===m.url&&['open','restricted'].includes(b.status)&&
        Date.parse(b.due)>now&&Date.parse(b.due)===Date.parse(f.primeDeadline)))
    }
+   if(f.confirmNotice||proof.confirmNotice){
+    return !!(proof.confirmNotice&&f.confirmNotice&&!f.quoteDeadline&&!m.addenda&&!m.detail?.failed&&m.ownerBid&&
+     m.ref==='0662-6U4029'&&m.url===f.primeSource&&m.url===proof.primeSource&&m.documents?.some(d=>d.url===f.source)&&
+     f.person===proof.person&&f.email===proof.email&&current(m.checkedAt,now,1)&&!r.bids.some(b=>b.restrictedContact)&&
+     m.deadline===f.primeDeadline&&m.deadline===proof.primeDeadline&&zoned(m.deadline)&&Date.parse(m.deadline)>now)
+   }
    if(f.confirmOnly||proof.confirmOnly){
     return !!(proof.confirmOnly&&f.confirmOnly&&!f.quoteDeadline&&!m.addenda&&!m.detail?.failed&&
      m.url===r.source&&m.url===f.source&&r.id===m.id&&m.estimatorList&&f.instructions===m.estimatorList&&
@@ -89,7 +95,7 @@ export function events(r,now){
    if(zoned(b[k])&&Date.parse(b[k])>now&&Date.parse(b[k])<=Date.parse(b.due))list.push({label,date:b[k],url:b.source})
   }
  }
- for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:(f.priceProposal||f.priorAttendance)?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
+ for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:f.priceProposal?'Subcontract proposal · mandatory visit required':f.priorAttendance?'Restricted proposal · prior attendance required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
   if(m.stale||m.disputed||m.disposition||!zoned(m.deadline)||Date.parse(m.deadline)<=now)continue
   const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)

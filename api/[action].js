@@ -1,9 +1,10 @@
 import {workPayload} from '../lib/work-response.mjs'
+import {networkPricing,withMemberNetwork} from '../lib/contractor-network.mjs'
 import {northMap} from '../lib/north-map.mjs'
 import {northCities} from '../public/markets.js'
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
-import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
+import {trialLimit,trialWork,trialAlerts,selectTrial,trialFit} from '../lib/trial.mjs'
 import {feedChanges,versionOf} from '../lib/project-updates.mjs'
 import {selectedEstimate,mapSchedule,mapUnavailable,withEstimateMount,withEstimateAssets} from '../lib/estimate-access.mjs'
 import {quoteBriefs} from '../lib/quote-briefs.mjs'
@@ -91,7 +92,7 @@ export default async function handler(req,res){
    const obj=await read('market/monitor'),f=await reviewed()
    return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,await withSubmissions(guardBoard(visible(obj.value||initial(),true),f),read)),estimateExplorer:withEstimateMount(snap.js).includes('data-estimate-id='),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,municipalRetryAt:obj.value?.municipalRetryAt||null,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:sourceCount,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
-  if(['preview','signals','work','north-map'].includes(action)&&get){
+  if(['preview','signals','work','north-map','network'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
   }
   if(action==='north-map'&&get){
@@ -111,9 +112,16 @@ export default async function handler(req,res){
    const watch=monitor?guardBoard(visible(monitor,true),doc):undefined
    return send(200,layers(inventory(),doc,Date.now(),trade,url.searchParams.get('exact')==='1',scope,watch))
   }
+  if(action==='network'&&get){
+   const [doc,monitor,{full,trial,picks}]=await Promise.all([reviewed(),signals(),entitlement(user)])
+   const watch=guardBoard(visible(monitor,true),doc)
+   const entitled=full||trial?build(inventory(),doc,watch,true):null
+   const rows=full?entitled.rows:trial?trialWork(entitled,picks).rows:[]
+   return send(200,{...networkPricing(watch,rows),access:full?'full':trial?'trial':'preview'})
+  }
   if(action==='work'&&get){
    const snap=inventory()
-   const [doc,rawWatch,{full,trial,picks},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
+   const [doc,rawWatch,{full,trial,picks,trialScope},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
    const sourceVersion=versionOf(rawWatch,doc)
    const accessKey=[sourceVersion,full?'full':trial?'trial':'public',user?mac('poll/'+user.id):'guest'].join('|')
    if(req.headers['x-terrivant-version']===accessKey&&!url.searchParams.has('estimate'))return send(200,{unchanged:true})
@@ -121,6 +129,7 @@ export default async function handler(req,res){
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
    data.sourceVersion=accessKey
+   if(trial&&trialScope)data.trialScope=trialScope
    if(url.searchParams.has('estimate')){
     const estimate=selectedEstimate(data,url.searchParams.get('estimate'))
     return estimate?send(200,estimate):err(404,'Project unavailable.')
@@ -291,6 +300,18 @@ export default async function handler(req,res){
    res.setHeader('Set-Cookie',token(identity));return send(200,{ok:true,...context})
   }
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
+  if(action==='trial-fit'&&get){
+   if(!user?.email||user.passkey||user.owner)return err(403,'Sign in with a verified email.')
+   const trade=url.searchParams.get('trade')||'',city=url.searchParams.get('city')||''
+   if(!short(trade)||!short(city))return err(422,'Check your area and trade.')
+   const [prior,billing]=await Promise.all([read('trial/'+user.id),db('billing_get',{user_id:user.id})])
+   if(prior.value||billing?.subscription_id||access(billing,null).paid||!await canClaim(req,user))
+    return err(409,'Reload to check trial eligibility.')
+   const [doc,monitor]=await Promise.all([reviewed(),signals()])
+   const watch=await withSubmissions(guardBoard(visible(monitor,true),doc),read)
+   const work=build(inventory(),doc,watch,true)
+   return send(200,trialFit(work.rows,trade,city))
+  }
   if(action==='trial'&&post){
    if(!short(body?.trade??'')||!short(body?.city??''))return err(422,'Check your area and trade.')
    return await beginTrial({user,body,read,write,db,send,err,auth:()=>equal(body?.owner,mac('finder/'+user.id)),
@@ -348,7 +369,7 @@ export default async function handler(req,res){
    return await desk({action,user,post,body,read,write,send,err,defaultProfile,available,auth:()=>equal(body.owner,mac('finder/'+user.id))})
   }
   if(action==='explorer'&&get)return send(200,withEstimateAssets(inventory().html),'text/html; charset=utf-8')
-  if(action==='explorer-js'&&get)return send(200,withEstimateMount(inventory().js),'text/javascript; charset=utf-8')
+  if(action==='explorer-js'&&get)return send(200,withMemberNetwork(withEstimateMount(inventory().js)),'text/javascript; charset=utf-8')
   if(action==='shortlist'&&post){
    const {adding,id}=body
    if(!equal(body.owner,mac('finder/'+user.id)))return err(403,'Sign-in changed.')

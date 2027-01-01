@@ -11,6 +11,28 @@
     "checked": "2026-12-20"
   },
   {
+    "name": "A&B Construction",
+    "role": "General contractor",
+    "area": "Oakland",
+    "phone": "510-999-6000",
+    "email": "bids@a-bconstruction.net",
+    "url": "https://a-bconstruction.net/",
+    "source": "https://www.dbegoodfaith.com/item.php?ad_adid=68817&item_type=ads",
+    "notes": "The published request for EBMUD Spec 2182 lists this inbox. Check the lead estimator and delivery time on each new invitation.",
+    "checked": "2027-01-01"
+  },
+  {
+    "name": "Diede Construction",
+    "role": "General contractor",
+    "area": "Lodi",
+    "phone": "209-369-8255",
+    "email": "estimating@diedeconstruction.com",
+    "url": "https://www.diedeconstruction.com/bidding/",
+    "source": "https://www.diedeconstruction.com/contact/",
+    "notes": "Use the California estimating inbox. The bidding page includes a subcontractor sign-up form and both current and past bids.",
+    "checked": "2027-01-01"
+  },
+  {
     "name": "Bay Cities Paving & Grading",
     "role": "General contractor",
     "area": "Concord",
@@ -148,10 +170,10 @@
     "area": "Danville",
     "phone": "925-820-0600",
     "email": "",
-    "url": "https://www.jerocorp.com/contact",
+    "url": "https://www.jerocorp.com/subcontractor-bid-list",
     "source": "https://www.jerocorp.com/contact",
-    "notes": "General office for housing, mixed-use construction and adaptive reuse.",
-    "checked": "2026-12-20"
+    "notes": "Use the subcontractor form to request bid-list placement. The company builds housing and mixed-use projects.",
+    "checked": "2027-01-01"
   },
   {
     "name": "Plant Construction",
@@ -170,10 +192,11 @@
     "area": "Oakland",
     "phone": "510-632-7676",
     "email": "estimating@mcguireandhester.com",
-    "url": "https://mcguireandhester.com/contact/oakland/",
-    "source": "https://gsa.acgov.org/do-business-with-us/county-of-alameda-qualified-contractors-list/",
-    "notes": "Bay Area field office. Ask estimating about civil, landscape or traffic control work.",
-    "checked": "2026-12-20"
+    "url": "https://sites.google.com/mcguireandhester.com/plan-room/plan-room",
+    "source": "https://mcguireandhester.com/contact/oakland/",
+    "schedule": "https://secure.smartbidnet.com/External/PublicBidProjects.aspx?Id=pB6eidYxLxgXDw",
+    "notes": "Register in the plan room, then ask estimating for access to the plans. Calendar dates are the prime’s schedule. Confirm the earlier trade cutoff.",
+    "checked": "2027-01-01"
   },
   {
     "name": "GSE Construction Company",
@@ -200,11 +223,17 @@
   {
     "name": "Manson Construction",
     "role": "General contractor",
-    "area": "California (statewide maritime service)",
+    "area": "Richmond",
     "phone": "",
     "email": "Proposals@mansonconstruction.com",
-    "url": "https://www.mansonconstruction.com/",
+    "url": "https://mvp.mansonconstruction.com/Authentication",
     "source": "https://www.mansonconstruction.com/",
+    "listing": "company-confirmed",
+    "estimator": "Kelly Blythe",
+    "territory": "California statewide",
+    "vendorProgram": "https://www.mansonconstruction.com/blank-4",
+    "officeSource": "https://www.mansonconstruction.com/blank",
+    "workSource": "https://www.mansonconstruction.com/marine-construction",
     "notes": "Company-confirmed estimating contact: Kelly Blythe. Heavy civil marine construction throughout California. Contact estimating for future subcontractor solicitations; invitations are shared selectively.",
     "checked": "2026-12-30",
     "trades": [
@@ -2432,9 +2461,9 @@
     "area": "Bay Area (service area)",
     "phone": "510-422-9282",
     "email": "info@thedoorguyservices.com",
-    "url": "https://www.thedoorguyservices.com/",
-    "source": "https://www.thedoorguyservices.com/",
-    "notes": "Commercial door, hardware and access control installation and repairs.",
+    "url": "https://www.thedoorguyservices.com/contato-1",
+    "source": "https://www.thedoorguyservices.com/contato-1",
+    "notes": "Commercial door, hardware and access control installation and repairs. The company site timed out during our latest check.",
     "checked": "2026-12-20",
     "trades": [
       "Doors & hardware"

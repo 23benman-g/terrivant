@@ -7,25 +7,80 @@ function showStreet(j){
  const body='<div class="streetWrap"><div id="streetMap" aria-label="Street map"></div><div class="keymap"><span>Published</span><span>Estimated</span><span class="parcelKey">County / area</span><span>Yours</span></div><small id="tileNote" role="status"></small><div id="streetCard"></div></div>';
  sheet(j?'Site location':pts.length+' of '+rows.length+' mapped',body,'drawer streetDialog',!!j);
  if(j)$('#panelTitle').parentNode.querySelector('[data-act="back"]').dataset.act='mapDetail:'+j.id;
- street=L.map('streetMap',{zoomControl:true,attributionControl:true,preferCanvas:true});
- street.attributionControl.setPrefix(false);
- const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(street);
- let loaded=0;base.on('tileload',()=>{loaded++;if($('#tileNote'))$('#tileNote').textContent=''});
- base.on('tileerror',()=>{if(!loaded&&$('#tileNote'))$('#tileNote').textContent='Street tiles unavailable. Use the project’s address link.'});
- if(pts.length)street.fitBounds(pts.map(p=>[p.lat,p.lon]),{maxZoom:j?16:14,padding:[26,26]});
- else if(j)street.setView([38.175-j.y/2500,(j.x-1080)/2000-122],12);
- else street.setView([37.88,-122.09],9);
- const byPosition=new Map();
- for(const item of streetRows){
-  const p=pointFor(item),key=p.lat+','+p.lon;
-  if(!byPosition.has(key))byPosition.set(key,[]);
-  byPosition.get(key).push(item)
+ const tools=window.TerrivantMap
+ if(!window.L){
+  $('#streetMap').hidden=true
+  $('#tileNote').textContent='Street map unavailable. The address and source are in each project file.'
+  return
  }
- for(const group of byPosition.values()){
-  const item=group[0],p=pointFor(item);
-  const marker=L.circleMarker([p.lat,p.lon],{radius:j||group.length>1?10:7,weight:2,color:'#fff',fillColor:p.custom?'#8651bd':['anchor','parcel','address'].includes(p.kind)?'#ad5700':p.estimate?'#205a99':'#008065',fillOpacity:.98}).addTo(street);
-  marker.bindTooltip(group.length>1?group.length+' records at this point':esc(item.name));marker.on('click',()=>{if(!streetEdit)chooseStreet(item.id,false)})
+ street=L.map('streetMap',{zoomControl:true,preferCanvas:true,...(tools?.options(8)||{maxZoom:19})})
+ const view=street
+ view.attributionControl.setPrefix(false)
+ const streetBounds=()=>{
+  if(pts.length)view.fitBounds(pts.map(p=>[p.lat,p.lon]),{maxZoom:j?16:14,padding:[39,41],animate:false})
+  else if(j)view.setView([38.175-j.y/2500,(j.x-1080)/2000-122],12)
+  else view.setView([37.88,-122.09],9)
  }
+ streetBounds()
+ const loadTiles=()=>{
+  const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'})
+  tools?.watchTiles(view,base,state=>{
+   if(view!==street||!$('#tileNote'))return
+   const note=$('#tileNote')
+   note.textContent=state==='offline'?'Street tiles unavailable. Use the address in the project file. ':state==='partial'?'Some streets did not load. ':''
+   if(state!=='ok'){
+    const retry=document.createElement('button')
+    retry.textContent='Retry'
+    retry.onclick=()=>{note.textContent='Loading street map…';base.remove();loadTiles()}
+    note.append(retry)
+   }
+  })
+  base.addTo(view)
+ }
+ loadTiles()
+ L.control.scale({imperial:true,metric:false,maxWidth:75}).addTo(view)
+ const fit=L.control({position:'topright'})
+ fit.onAdd=()=>{
+  const b=L.DomUtil.create('button','fitStreet')
+  b.type='button';b.textContent='Fit';b.setAttribute('aria-label','Fit site pins')
+  L.DomEvent.disableClickPropagation(b)
+  b.onclick=streetBounds
+  return b
+ }
+ fit.addTo(view)
+ const markers=L.layerGroup().addTo(view)
+ const mapped=streetRows.map(item=>({item,p:pointFor(item)}))
+ const point=r=>[r.p.lat,r.p.lon]
+ let frame=0
+ function redraw(){
+  frame=0
+  if(view!==street)return
+  if(document.activeElement?.matches('#streetMap .leaflet-marker-icon'))view.getContainer().focus({preventScroll:true})
+  markers.clearLayers()
+  const groups=tools?tools.clusters(view,mapped,point,42):mapped.map(a=>({rows:[a],pos:point(a)}))
+  for(const {rows,pos} of groups){
+   const {item,p}=rows[0],many=rows.length>1
+   const mode=many?'group':p.custom?'mine':['anchor','parcel','address'].includes(p.kind)?'area':p.estimate?'estimate':'published'
+   const title=many?rows.length+' projects nearby':item.name
+   const icon=L.divIcon({className:'streetPoint '+mode,iconSize:[36,36],html:'<span>'+(many?rows.length:'')+'</span>'})
+   const marker=L.marker(pos,{icon,title,alt:title}).addTo(markers)
+   marker.getElement().setAttribute('aria-label',title)
+   marker.on('click',()=>{
+    if(streetEdit||tools?.split(view,rows,point))return
+    chooseStreet(item.id,false)
+    if(many&&rows.some(a=>a.p.lat!==p.lat||a.p.lon!==p.lon)){
+     const list=rows.map(a=>btn('streetPick:'+a.item.id,esc(a.item.name),'link')).join('')
+     view.openPopup('<strong>Nearby projects</strong><br>'+list,pos,{maxHeight:125,maxWidth:220})
+    }
+   })
+  }
+ }
+ const queue=()=>{if(!frame)frame=requestAnimationFrame(redraw)}
+ view.on('moveend resize',queue)
+ const observer=new ResizeObserver(()=>{if(street===view)view.invalidateSize({animate:false})})
+ observer.observe(view.getContainer())
+ view.once('unload',()=>{observer.disconnect();cancelAnimationFrame(frame)})
+ redraw()
  if(j)chooseStreet(j.id,false);
  else if(streetRows.length){
   const first=streetRows.find(k=>k.id===sel)||streetRows[0];
@@ -40,7 +95,7 @@ function chooseStreet(id,pan){
  streetEdit=false;
  if(p){
   streetMarker=L.circleMarker([p.lat,p.lon],{radius:13,weight:2.5,color:'#112839',fillOpacity:0,interactive:false}).addTo(street);
-  if(pan)street.setView([p.lat,p.lon],16)
+  if(pan){street.closePopup();street.setView([p.lat,p.lon],Math.max(16,street.getZoom()),{animate:false})}
  }
  const opt=streetRows.length>1?'<select aria-label="Select location" id="pickPlace">'+streetRows.map(k=>'<option value="'+k.id+'" '+(k.id===id?'selected':'')+'>'+esc(k.name)+' · '+esc(k.city)+'</option>').join('')+'</select>':'<h3>'+esc(j.name)+'</h3>';
  const shared=p?streetRows.filter(k=>k.id!==id&&pointFor(k).lat===p.lat&&pointFor(k).lon===p.lon):[];

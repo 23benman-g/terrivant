@@ -119,11 +119,16 @@ function fitRegion(full=false){
 function drawRegion(){
  const m=$('#map');
  mapWidth=m.clientWidth;mapHeight=m.clientHeight;
- const w=mapWidth/2,h=mapHeight/2,z=camera.z=cap(camera.z,Math.max(.14,mapWidth/2280,mapHeight/2050),2.35);
+ if(!mapWidth||!mapHeight)return
+ const min=Math.max(.11,Math.min(Math.max(mapWidth/2280,mapHeight/2050),(mapWidth-64)/1540,(mapHeight-63)/1253))
+ const w=mapWidth/2,h=mapHeight/2,z=camera.z=cap(camera.z,min,5);
  camera.x=cap(camera.x,Math.min(w/z,1140),Math.max(1140,2280-w/z));
  camera.y=cap(camera.y,Math.min(h/z,1025),Math.max(1025,2050-h/z));
  const left=w-camera.x*z,top=h-camera.y*z;
- paintAtlas($('.land'),left,top,z);
+ const paint=window.TerrivantMap?.atlas||paintAtlas
+ paint($('.land'),left,top,z)
+ m.querySelector('[data-act="zoomin"]')?.setAttribute('aria-disabled',String(z>=4.999))
+ m.querySelector('[data-act="zoomout"]')?.setAttribute('aria-disabled',String(z<=min+.001))
  const active=q.region,range=mobile?48:59;
  const mark=locations.find(c=>c.name===active);
  const ordered=mark?[mark,...locations.filter(d=>d!==mark)]:locations;
@@ -136,7 +141,8 @@ function drawRegion(){
    else clusters.push({...d,members:[d]})
   }
   let used=clusters.map(g=>[g.x*z-22,g.y*z-19,g.x*z+22,g.y*z+19]);
-  $('.pins').innerHTML=clusters.map((g,i)=>{
+  const pins=$('.pins')
+  const html=clusters.map((g,i)=>{
     const title=g.members.map(c=>c.name+' ('+c.count+')').join(', ');
     const grouped=g.members.length>1;
     const txt=g.name+(grouped?' +'+(g.members.length-1):'');
@@ -147,8 +153,14 @@ function drawRegion(){
      if(!used.some(o=>o[0]<r[2]&&o[1]<r[3]&&o[2]>r[0]&&o[3]>r[1])){place=cls;used.push(r);break}
     }
     const lit=g.members.some(c=>c.name===(active||jobs[sel]?.city));
-    return btn('cluster:'+i,'<span>'+g.count+'</span>'+(place?'<b data-act="city:'+g.idx+'" class="'+place+'">'+esc(txt)+'</b>':''),'zone '+(grouped?'grouped ':'')+(lit?'lit':''),'data-group="'+i+'" aria-label="'+esc(title)+'" title="'+esc(title)+'"')
+    return btn('cluster:'+i,'<span>'+g.count+'</span>'+(place?'<b '+(grouped?'':'data-act="city:'+g.idx+'" ')+'class="'+place+'">'+esc(txt)+'</b>':''),'zone '+(grouped?'grouped ':'')+(lit?'lit':''),'data-group="'+i+'" aria-label="'+esc(title)+'" title="'+esc(title)+'"')
   }).join('');
+  if(pins.renderedPins!==html){
+   const focused=document.activeElement
+   if(pins.contains(focused))m.focus({preventScroll:true})
+   pins.innerHTML=html
+   pins.renderedPins=html
+  }
  }
  // Keep labels clear of the view switcher and tools. A pin stays at its
  // community anchor and can be brought out from under a control by panning.
@@ -158,7 +170,7 @@ function drawRegion(){
  const covered=(x,y,w,h)=>exclusions.some(r=>frame.left+x+w>r.left&&frame.left+x-w<r.right&&frame.top+y+h>r.top&&frame.top+y-h<r.bottom);
  for(const p of m.querySelectorAll('.zone')){
   const c=clusters[p.dataset.group],x=left+c.x*z,y=top+c.y*z;
-  p.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-50%)';
+  p.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%)';
   p.style.visibility=x<15||x>mapWidth-15||y<15||y>mapHeight-15||covered(x,y,16,14)?'hidden':'visible';
   const b=p.querySelector('b');
   if(b){
@@ -169,7 +181,17 @@ function drawRegion(){
 }
 function visitCluster(idx){
  const c=clusters[idx];if(!c)return;
- if(c.members.length===1)return visitCity(c.idx);
+ if(c.members.length===1)return visitCity(c.idx)
+ const xs=c.members.map(m=>m.x),ys=c.members.map(m=>m.y)
+ const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys)
+ if(camera.z<4.999&&(dx||dy)){
+  const fit=Math.min((mapWidth-112)/Math.max(1,dx),(mapHeight-108)/Math.max(1,dy))
+  camera.x=Math.min(...xs)+dx/2;camera.y=Math.min(...ys)+dy/2
+  camera.z=Math.min(5,Math.max(camera.z*1.65,Math.min(camera.z*3.5,fit)))
+  $('#map')?.focus({preventScroll:true})
+  drawRegion()
+  return
+ }
  sheet(c.count+' projects nearby','<div class="pad">'+c.members.map(s=>line('city:'+s.idx,'MapPin',esc(s.name),s.count+' project'+(s.count===1?'':'s'))).join('')+'</div>')
 }
 function visitCity(i){

@@ -83,6 +83,11 @@ function renderAccount(a,settling){
  const trialFilters={trade:a.trialTrade,city:a.trialCity}
  // An incoming search must not hide the files chosen at activation.
  const trialLink=workURL(labels(trialFilters),'trial')
+ $('work-shortcuts').hidden=!signed
+ if(a.trialEnds||requested.trade||requested.city){
+  $('my-work').href=a.trialEnds?trialLink:workURL(requested)
+  $('my-work').textContent=a.trialEnds?'My trial projects →':'Matching work →'
+ }
  if(trial||a.trialEnds||(a.paid||a.owner)&&(requested.trade||requested.city)){
   const link=document.createElement('a')
   link.href=a.trialEnds?trialLink:trial?'#access':workURL(requested)
@@ -245,12 +250,55 @@ async function loadChoices(a){
   return
  }
  const changed=new Set()
+ let generation=0,timer
+ const fitBox=$('trial-count'),widen=$('widen-fit')
+ function previewFit(missing){
+  const request=++generation
+  fitBox.hidden=true
+  widen.hidden=true
+  window.clearTimeout?.(timer)
+  if(missing||!window.setTimeout)return
+  const choice=filters('pick-')
+  timer=window.setTimeout(async()=>{
+   const note=$('trial-fit')
+   if(request!==generation||working||leaving)return
+   fitBox.hidden=false
+   note.textContent='Checking current matches…'
+   try{
+    const fit=await call('trial-fit?'+new URLSearchParams(choice))
+    if(request!==generation||working||leaving)return
+    if(![fit.files,fit.matches,fit.dated,fit.possible].every(Number.isSafeInteger))throw Error()
+    if(!fit.matches||fit.files<2){
+     note.textContent='No trial set fits this selection right now. Try a wider area or another trade.'
+     $('trial').disabled=true
+    }else{
+     const count=fit.matches===1?'1 match':fit.matches+' matches'
+     const possible=fit.possible?' ('+fit.possible+' possible)':''
+     const quotes=fit.dated===1?'1 file with a trade deadline':fit.dated?fit.dated+' files with trade deadlines':'No matching trade deadlines'
+     const other=fit.files-fit.matches
+     note.textContent=count+possible+' · '+quotes+'.'+(other?' Plus '+other+' other '+(other===1?'file':'files')+' outside this selection.':'')
+    }
+    if(choice.city&&(!fit.dated||fit.files>fit.matches)){
+     widen.hidden=false
+     widen.onclick=()=>{
+      $('pick-city').value=''
+      changed.add('city')
+      trialReady()
+      $('pick-city').focus()
+     }
+    }
+   }catch{
+    if(request===generation&&!leaving)note.textContent='Preview unavailable. We’ll check the selection again before your trial starts.'
+   }
+  },260)
+ }
  // A stale link must not silently consume the one-time trial on an unrelated all-trades selection.
  function trialReady(){
   const missing=fields.some(k=>$('pick-'+k).value==='__choose__')
   $('trial-help').textContent=missing?'A filter is unavailable. Choose a replacement or select all to continue.':''
   $('trial-help').hidden=!missing
   $('trial').disabled=missing
+  previewFit(missing)
  }
  for(const k of fields){
   const choicesForField=[...choices[k]].sort()

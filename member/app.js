@@ -182,13 +182,25 @@ function scheduleMap(){
  if(!mapFrame)mapFrame=requestAnimationFrame(()=>{mapFrame=0;if($('#map'))drawMap()})
 }
 function zoomBy(factor,x=mapWidth/2,y=mapHeight/2,defer=false){
- const old=camera.z, next=cap(old*factor,real?Math.max(.14,mapWidth/2280,mapHeight/2050):Math.max(mapWidth/1500,mapHeight/1500,.42),real?2.35:2.18);
+ const min=Math.max(.11,Math.min(Math.max(mapWidth/2280,mapHeight/2050),(mapWidth-64)/1540,(mapHeight-63)/1253))
+ const old=camera.z, next=cap(old*factor,real?min:Math.max(mapWidth/1500,mapHeight/1500,.42),real?5:2.18);
  camera.x+=(x-mapWidth/2)*(1/old-1/next);
  camera.y+=(y-mapHeight/2)*(1/old-1/next);
  camera.z=next;if(!defer)scheduleMap()
 }
 function bindMap(fit=true){
  touches.clear();moving=false;const m=$('#map');if(!m)return;drawPins(fit);if(fit)fitMap();
+ if(real&&window.TerrivantMap){
+  window.TerrivantMap.gestures(m,{
+   move(dx,dy){
+    if(!m.isConnected)return
+    camera.x-=dx/camera.z;camera.y-=dy/camera.z;scheduleMap()
+   },
+   scale(f,x,y){if(m.isConnected)zoomBy(f,x,y)},
+   fit(){fitRegion(true)}
+  })
+  return
+ }
  let last=null,span=0;
  const geo=()=>{const a=[...touches.values()],p=a[0],b=a[1]||p;return {x:(p.x+b.x)/2,y:(p.y+b.y)/2,d:Math.hypot(p.x-b.x,p.y-b.y)}};
  m.onpointerdown=e=>{if(e.target.closest('button,#peek,.mapTools')||e.button!==0)return;m.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});last=geo();moving=false};

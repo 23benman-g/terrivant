@@ -57,4 +57,29 @@ body [hidden]{display:none!important}
 body :is(button,a,summary){-webkit-tap-highlight-color:rgba(40,124,128,.10)}
 @media(max-width:780px){body :is(input,textarea,select):not([type=checkbox]):not([type=radio]){font-size:16px}}
 @media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{transition:none!important;scroll-behavior:auto!important}}
+/* Keep the network one tap away. Map and saved work remain in More on phones. */
+body>header .simple-nav>a.dir-nav{display:inline-flex!important}
+body>header .simple-nav .dir-nav span+span,
+body>header .simple-nav .menu-list a.mobile-nav.nav-map{display:none!important}
+body>header .simple-nav .menu-list a{white-space:normal}
+@media(max-width:950px){
+ body>header .simple-nav .dir-nav span:first-child{display:none}
+ body>header .simple-nav .dir-nav span+span{display:inline!important}
+}
+@media(max-width:575px){
+ body>header .simple-nav>a[href^="/map"],body>header .simple-nav>a#map-link{display:none!important}
+ body>header .simple-nav .menu-list a.mobile-nav.nav-map{display:flex!important}
+ body>header .simple-nav,#actions.simple-nav{gap:14px;font-size:13px}
+ body>header .mast:has(.simple-nav){padding-inline:14px;gap:6px}
+ body>header .mast:has(.simple-nav) .brand img,body>header:has(#actions.simple-nav) .brand img{width:clamp(94px,30vw,133px)}
+}
+@media(max-width:374px){
+ body>header .mast:has(.simple-nav){padding-inline:10px}
+ body>header .simple-nav,#actions.simple-nav{gap:11px;font-size:12.5px}
+ body>header .mast:has(.simple-nav) .brand img,body>header:has(#actions.simple-nav) .brand img{width:90px}
+}
+@media(max-width:334px){
+ body>header .mast:has(.simple-nav) .brand img,body>header:has(#actions.simple-nav) .brand img{width:78px}
+ body>header .simple-nav,#actions.simple-nav{gap:9px;font-size:12px}
+}
 #toast{pointer-events:none}

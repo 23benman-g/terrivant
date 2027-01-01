@@ -33,7 +33,11 @@ function mapTerritory(mapView,notify){
   $('#undoArea').hidden=!drawing
   $('#clearArea').hidden=!(drawing||points.length)
   $('#saveArea').disabled=drawing
-  if(mapView)mapView.getContainer().classList.toggle('drawing',drawing)
+  if(mapView){
+   mapView.getContainer().classList.toggle('drawing',drawing)
+   if(drawing)mapView.doubleClickZoom?.disable()
+   else mapView.doubleClickZoom?.enable()
+  }
   help.textContent=drawing?'Tap at least three boundary points, then finish. '+points.length+' selected.':points.length?'Boundary applied. Community counts use town centers. Project pins use mapped sites.':''
  }
  mapView?.on('click',e=>{

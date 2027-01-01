@@ -80,7 +80,7 @@ main{height:calc(100dvh - var(--head));display:grid;grid-template-columns:var(--
 .legend span{display:flex;align-items:center;gap:5px;font-weight:515}
 .legendOpen svg{color:var(--spruce)}
 .expandMap{overflow:hidden}
-.expandMap #map{position:fixed;inset:0;z-index:12;height:100dvh}
+.expandMap #map{position:fixed;inset:0;z-index:32;height:100dvh}
 .expandMap .mapView{top:calc(18px + env(safe-area-inset-top))}
 .expandMap .controls{top:calc(71px + env(safe-area-inset-top))}
 .expandMap .legend{bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -255,7 +255,6 @@ dialog .bar .square{height:43px;width:43px}
  .record:hover strong,.record:active strong{color:var(--carbon)}
  .record:hover .coverPhoto img{transform:none}
  .record:active{filter:none!important}
- body:not(.expandMap) #map{touch-action:pan-y pinch-zoom}
 }
 @media(max-width:370px){
  .brand img{width:120px}
@@ -357,7 +356,15 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 .geoTools [aria-pressed=true]{border-color:var(--bay);color:#175e60;font-weight:600}
 #geoLayers{margin-left:auto}
 .geo #liveMap{width:100%;height:clamp(220px,43dvh,550px);background:#edf4f4;isolation:isolate}
-.geo #liveMap.offline:after{content:'Basemap unavailable · use the area list';background:white;position:absolute;top:0;right:0;padding:4px;z-index:999;font:12px var(--sans)}
+#liveMap .geoPin b{position:absolute;display:block;left:50%;transform:translateX(-50%);pointer-events:none;color:#193f43;background:#fffffff2;font:600 12px/17px var(--sans);padding:1px 5px;white-space:nowrap;border-radius:3px}
+#liveMap .geoPin b.above{top:-26px}
+#liveMap .geoPin b.below{top:38px}
+#geoTiles:not(:empty){font:500 13px/1.4 var(--sans);color:#624022;background:#fcf7ed;padding:6px 8px;border-radius:3px;margin-top:5px}
+#geoTiles button{color:#145b5e;text-decoration:underline}
+#liveMap .leaflet-control-attribution{line-height:1.4;max-width:100%;text-align:right}
+#liveMap .leaflet-control-attribution a{font-size:11px;color:#1a595d}
+#liveMap .leaflet-control-scale-line,#north-map .leaflet-control-scale-line{font:500 12px var(--sans);color:#345353;background:#fffffff2;border-color:#4a6666}
+#liveMap .leaflet-marker-icon:focus-visible{outline:3px solid #1b6567;outline-offset:3px}
 #liveMap .geoPin{display:grid;place-items:center;border-radius:3px;color:white;background:#1a696c;border:2px solid white;font:600 14px var(--sans);box-shadow:0 1px 4px #142f3f44}
 #liveMap .geoPin.grouped{background:#24474c;border-color:var(--sea-glass)}
 #locations button,#miniProject button{width:100%;color:#21595b;min-height:46px;justify-content:space-between;border-bottom:1px solid var(--rule);text-align:left}
@@ -419,3 +426,18 @@ dialog.geo{width:min(680px,100vw);height:100dvh}
 #locations button small{display:block;font-size:12px;color:#526565;margin-top:3px}
 #locations button b{white-space:nowrap}
 @media(max-width:410px){.geoTools,.territory{column-gap:10px;font-size:13px}.geo #radius :is(input,select){font-size:16px}.geo #radius .primary{padding-inline:9px}}
+
+/* The rail width and the map width can differ dramatically on tablets. */
+#map.map{container-type:inline-size}
+#surface{contain:paint;will-change:transform}
+#pins button{top:0;left:0}
+#pins .place{paint-order:stroke fill;-webkit-text-stroke:2.5px #fffffff0;text-shadow:0 1px 3px #ffffffb8}
+.controls button[aria-disabled=true]{cursor:default;color:#788887;background:#f5f8f7}
+#map:focus-visible{outline:3px solid var(--spruce);outline-offset:-3px}
+@container (max-width:525px){#map .legend{display:none}}
+@media(pointer:coarse){
+ .controls .square,.mapView .square{width:40px;height:40px}
+ #geoButton{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){#pins svg{transition:none}}
+@media(max-width:369px){.geoTools{justify-content:space-between;gap:2px 6px}#geoFit{margin-left:0}}

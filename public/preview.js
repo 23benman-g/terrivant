@@ -206,7 +206,7 @@ dialog.addEventListener('close',clearMap)
 function geography(){
  clearMap()
  const controls='<form id="radius"><input type="search" list="nearby" placeholder="City or ZIP" aria-label="Center city or ZIP" maxlength="50"><datalist id="nearby">'+Object.keys(areaPoints).map(c=>'<option value="'+esc(c)+'"></option>').join('')+'</datalist><select id="distance" aria-label="Radius"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select><button class="primary">Search</button><select id="measure" aria-label="Distance type"><option value="air">Straight-line miles</option><option value="drive">Driving miles between towns</option></select></form>'
- modal('Explore the East Bay',controls+'<div class="geoTools"><button id="roads" aria-pressed="true">Street</button><button id="photo" aria-pressed="false">Aerial</button><button id="geoLayers">Filters</button><button id="sitePins" aria-pressed="false">Project pins</button></div><div class="territory"><button id="startDraw">Draw area</button><button id="undoArea" hidden>Undo</button><button id="clearArea" hidden>Clear area</button><select id="savedAreas" aria-label="Saved searches"></select><button id="deleteArea" disabled>Delete</button></div><div id="geoHint" role="status"></div><p id="geoMsg" role="status"></p><div id="liveMap"></div><small id="geoHelp">Approximate straight-line miles between Census areas. Pins represent communities. Hayward Acres uses its ZIP area.</small><div class="territory"><input id="areaName" aria-label="Name geographic search" maxlength="44" placeholder="Name this search"><button id="saveArea">Save on device</button></div><div id="locations"></div><div id="miniProject"></div>','geo')
+ modal('Explore the East Bay',controls+'<div class="geoTools"><button id="roads" aria-pressed="true">Street</button><button id="photo" aria-pressed="false">Aerial</button><button id="geoFit" aria-label="Fit geographic search">Fit</button><button id="geoLayers">Filters</button><button id="sitePins" aria-pressed="false">Project pins</button></div><div class="territory"><button id="startDraw">Draw area</button><button id="undoArea" hidden>Undo</button><button id="clearArea" hidden>Clear area</button><select id="savedAreas" aria-label="Saved searches"></select><button id="deleteArea" disabled>Delete</button></div><div id="geoHint" role="status"></div><p id="geoMsg" role="status"></p><div id="liveMap" aria-label="East Bay streets and aerial imagery"></div><div id="geoTiles" role="status"></div><small id="geoHelp">Approximate straight-line miles between Census areas. Pins represent communities. Hayward Acres uses its ZIP area.</small><div class="territory"><input id="areaName" aria-label="Name geographic search" maxlength="44" placeholder="Name this search"><button id="saveArea">Save on device</button></div><div id="locations"></div><div id="miniProject"></div>','geo')
  const input=$('#radius input')
  if(pointAt(query()))input.value=$('#find').value
  let center,rad,areas=[],circle,territory,sites=false,modeDrive=false
@@ -225,25 +225,34 @@ function geography(){
   $('#geoHelp').innerHTML=(sites?'Teal pins match an address. Ochre pins estimate a position within the parcel. Unmatched and locked files stay off this layer. ':'Numbers represent communities. ')+(modeDrive?'OSRM road distances between community centers, December 2026. '+attribution:'Straight-line miles from the city or ZIP center.')
   $('#locations').innerHTML=areas.map((r,i)=>'<button type="button" data-region="'+i+'">'+nameOf(r)+(center?' · '+r.miles.toFixed(1)+' mi':'')+'<b>'+(sites?'':totalIn(r))+' →</b></button>').join('')||'<p>No '+(sites?'mapped sites in your accessible files. Switch off Project pins to see community totals.':'locations in this search.')+'</p>'
  }
- let mapView,markers
+ let mapView,markers,markerFrame=0
+ const point=r=>r.pos
+ const queueMarkers=()=>{
+  if(!markerFrame)markerFrame=requestAnimationFrame(()=>{
+   markerFrame=0
+   if(mapView===liveMap)drawMarkers()
+  })
+ }
  const drawMarkers=()=>{
+  const markerFocused=mapView.getContainer().contains(document.activeElement)&&document.activeElement?.matches('.leaflet-marker-icon')
   markers.clearLayers()
+  if(markerFocused)mapView.getContainer().focus({preventScroll:true})
   if(territory?.drawing())return
-  const clusters=[]
-  for(const a of areas){
-   const xy=mapView.latLngToLayerPoint(a.pos)
-   const group=clusters.find(g=>g.point.distanceTo(xy)<39)
-   if(group)group.rows.push(a)
-   else clusters.push({point:xy,rows:[a]})
-  }
+  const clusters=cameraTools.clusters(mapView,areas,point,46)
+  const caption=cameraTools.captions(mapView,clusters,[[0,0,53,98],[0,mapView.getSize().y-38,81,mapView.getSize().y]])
   for(const group of clusters){
    const rows=group.rows,many=rows.length>1,sum=rows.reduce((n,r)=>n+countOf(r),0)
-   const name=rows.map(heading).join(', '),label=name+' · '+sum+(sum===1?' project':' projects')
-   const icon=L.divIcon({className:many?'geoPin grouped':sites?'site-pin '+(rows[0].file.site.kind===2?'approx':'exact'):'geoPin',html:sites&&!many?ic('pin',27):String(sum),iconSize:[34,34]})
-   const marker=L.marker(rows[0].pos,{icon,title:label,alt:label}).addTo(markers)
+   const cities=[...new Set(rows.map(r=>r.city))]
+   const name=sites&&!many?heading(rows[0])+' · '+pinText(rows[0]):cities.join(', ')
+   const label=name+' · '+sum+(sum===1?' project':' projects')+(many?' · Explore group':'')
+   const text=cities[0]+(cities.length>1?' +'+(cities.length-1):'')
+   const room=!sites&&caption(group,text)
+   const markup=(sites&&!many?ic('pin',31):String(sum))+(room?'<b class="'+room+'">'+esc(text)+'</b>':'')
+   const icon=L.divIcon({className:many?'geoPin grouped':sites?'site-pin '+(rows[0].file.site.kind===2?'approx':'exact'):'geoPin',html:markup,iconSize:[36,36]})
+   const marker=L.marker(group.pos,{icon,title:label,alt:label}).addTo(markers)
+   marker.getElement().setAttribute('aria-label',label)
    marker.on('click',()=>{
-    if(many&&mapView.getZoom()<16)mapView.fitBounds(rows.map(r=>r.pos),{maxZoom:mapView.getZoom()+3,padding:[35,35],animate:false})
-    showArea(rows)
+    if(!cameraTools.split(mapView,rows,point))showArea(rows)
    })
   }
  }
@@ -264,7 +273,7 @@ function geography(){
   }
   $('#backAreas').focus({preventScroll:true});$('#miniProject').scrollIntoView({block:'nearest'})
  }
- $('#locations').onclick=e=>{const b=e.target.closest('button[data-region]');if(b){const r=areas[+b.dataset.region];mapView?.setView(r.pos,13);showArea([r])}}
+ $('#locations').onclick=e=>{const b=e.target.closest('button[data-region]');if(b){const r=areas[+b.dataset.region];mapView?.setView(r.pos,Math.max(mapView.getZoom(),sites?16:13),{animate:false});showArea([r])}}
  const invalidArea=message=>{
   areas=[]
   markers?.clearLayers()
@@ -289,14 +298,14 @@ function geography(){
   drawLocations()
   if(!mapView)return
   if(circle&&refit){circle.remove();circle=undefined}
-  if(!refit){drawMarkers();return}
+  if(!refit){queueMarkers();return}
   if(center&&modeDrive){
    mapView.fitBounds([center,...areas.map(r=>r.pos)],{padding:[29,29],maxZoom:13,animate:false})
   }else if(center){
    circle=L.circle(center,{radius:rad*1609.344,color:'#178d90',weight:2,fillOpacity:.08}).addTo(mapView)
    mapView.fitBounds(L.latLng(center).toBounds(2*rad*1609.344),{animate:false})
-  }else mapView.fitBounds([[37.46,-122.40],[38.09,-121.59]],{padding:[6,6]})
-  drawMarkers()
+  }else mapView.fitBounds(areas.length?areas.map(point):[[37.46,-122.40],[38.09,-121.59]],{padding:[40,45],maxZoom:sites?16:13,animate:false})
+  queueMarkers()
  }
  $('#radius').onsubmit=e=>{e.preventDefault();update()}
  $('#distance').onchange=()=>update()
@@ -306,29 +315,53 @@ function geography(){
   update(false)
  }
  $('#geoLayers').onclick=()=>{clearMap();layerMenu()}
- if(!window.L){territory=mapTerritory(null,update);$('#liveMap').hidden=true;$('#roads').disabled=$('#photo').disabled=true;update();return}
- liveMap=mapView=L.map('liveMap',{minZoom:8,maxZoom:17,scrollWheelZoom:false,attributionControl:true})
+ if(!window.L){territory=mapTerritory(null,update);$('#liveMap').hidden=true;$('#geoFit').disabled=$('#roads').disabled=$('#photo').disabled=true;update();return}
+ liveMap=mapView=L.map('liveMap',cameraTools.options(8))
  mapView.attributionControl.setPrefix(false)
+ L.control.scale({imperial:true,metric:false,maxWidth:76}).addTo(mapView)
  markers=L.layerGroup().addTo(mapView)
  territory=mapTerritory(mapView,update)
- mapView.on('zoomend',drawMarkers)
+ mapView.on('moveend resize',queueMarkers)
+ const resize=new ResizeObserver(()=>{if(mapView===liveMap)mapView.invalidateSize({animate:false})})
+ resize.observe($('#liveMap'))
+ mapView.once('unload',()=>{resize.disconnect();cancelAnimationFrame(markerFrame)})
  let base
  const background=aerial=>{
   if(base)base.remove()
+  $('#geoTiles').textContent='Loading '+(aerial?'aerial imagery':'street map')+'…'
   $('#photo').setAttribute('aria-pressed',String(aerial));$('#roads').setAttribute('aria-pressed',String(!aerial))
   const tile=L.tileLayer(aerial?'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    referrerPolicy:'strict-origin-when-cross-origin',maxZoom:17,maxNativeZoom:aerial?16:17,
+    referrerPolicy:'strict-origin-when-cross-origin',maxZoom:20,maxNativeZoom:aerial?16:19,
     attribution:aerial?'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})
-  let loaded=0
-  tile.on('tileload',()=>{if(base===tile){loaded++;if($('#liveMap'))$('#liveMap').classList.remove('offline')}})
-  tile.on('tileerror',()=>{if(!loaded&&base===tile&&$('#liveMap'))$('#liveMap').classList.add('offline')})
+  cameraTools.watchTiles(mapView,tile,state=>{
+   if(base!==tile||mapView!==liveMap)return
+   const note=$('#geoTiles')
+   note.textContent=state==='offline'?'Basemap unavailable. Pins and the area list still work. ':state==='partial'?'Some images did not load. ':''
+   if(state!=='ok'){
+    const retry=document.createElement('button')
+    retry.textContent='Retry'
+    retry.onclick=()=>background(aerial)
+    note.append(retry)
+   }
+  })
   base=tile;tile.addTo(mapView)
  }
  $('#photo').onclick=()=>background(true);$('#roads').onclick=()=>background(false)
- update();background(false)
+ $('#geoFit').onclick=()=>update()
+ update()
  const picked=areas.find(r=>r.city===selectedCity)
- if(picked){mapView.setView(picked.pos,13,{animate:false});showArea([picked])}
- requestAnimationFrame(()=>{if(liveMap)liveMap.invalidateSize()})
+ if(picked)mapView.setView(picked.pos,13,{animate:false})
+ else if(!center&&offset.z>1.4){
+  // The local SVG is an overview. Hand off to the nearest community center
+  // only, never turn a regional anchor into a street address or site point.
+  const frame=bounds()
+  const x=(frame.W/2-frame.x)/frame.scale,y=(frame.H/2-frame.y)/frame.scale
+  const distance=r=>r.point?Math.hypot(x-r.point[0],y-r.point[1]):Infinity
+  const nearby=areas.slice().sort((a,b)=>distance(a)-distance(b))[0]
+  if(nearby&&distance(nearby)<Math.min(280,frame.W/frame.scale*.62))mapView.setView(nearby.pos,12,{animate:false})
+ }
+ background(false)
+ requestAnimationFrame(()=>{if(mapView===liveMap)mapView.invalidateSize()})
 }
 
 function cities(only=null){
@@ -450,139 +483,201 @@ function display(scroll=true){
  $('#results').setAttribute('aria-busy','false');
  saveControls()
  if(scroll)$('.list').scrollTop=0;
+ gestures.stop()
+ prepareMap(q,ex,areas,search)
  draw()
 }
+// Derive the pin set once per filter or data change. Never search member
+// project files during a drag, wheel or pinch frame.
+const cameraTools=window.TerrivantMap
+const pinNodes=new Map()
+let projection,previousFrame,queued=false
+function prepareMap(q,examples,areas,search){
+ const shared=data.trial&&areas.length===1&&examples.filter(r=>r.city===areas[0].city).length>2
+ const grouped=data.full||shared||(data.trial&&!selectedCity&&(!q||areas.length>1))
+ const lookup=new Map(data.regions.map((r,i)=>[r.city,{...r,index:i}]))
+ const markers=grouped?[]:examples.map(item=>({...lookup.get(item.city),i:item.i,item}))
+ const rows=search.length?search.map(m=>({...m.area,n:m.list.length})):
+  areas.map(r=>({...r,n:grouped?totalIn(r):lockedIn(r)}))
+ const pins=rows.filter(r=>r.n&&Array.isArray(r.point)).sort((a,b)=>b.n-a.n)
+ const active=new Set(examples.map(r=>r.city))
+ const points=[...markers,...pins].map(r=>r.point)
+ const mid=i=>(Math.max(...points.map(p=>p[i]))+Math.min(...points.map(p=>p[i])))/2
+ const center=(q||layer!=='all')&&points.length?[mid(0),mid(1)]:[1110,980]
+ projection={active,grouped,lookup,markers,pins,center}
+}
 function bounds(){
- const W=map.clientWidth,H=map.clientHeight,small=W<610;
- const overview=Math.min((W-(small?83:121))/1560,(H-(small?78:122))/1250);
- const fit=Math.max(.1,W/2280,H/2050,overview);
- const scale=fit*offset.z;
- const portrait=W/fit<1440;
- let mx=portrait?Math.min(1110,530+W/fit*.32):1110,my=980;
- const q=query();
- if(data&&(q||layer!=='all')){
-  const picks=data.examples.filter(r=>showRow(r,q)).map(r=>r.city);
-  if(data.full&&q&&!areasVisible(q).length)for(const r of data.regions)if(fileMatches(r,q).length)picks.push(r.city)
-  const points=areasVisible(q).concat(data.regions.filter(r=>picks.includes(r.city))).map(r=>r.point).filter(Array.isArray);
-  if(points.length){
-   const mid=i=>(Math.max(...points.map(p=>p[i]))+Math.min(...points.map(p=>p[i])))/2;
-   mx=mid(0);my=mid(1)
-  }
- }
- const x=Math.min(0,Math.max(W-2280*scale,W/2-mx*scale-(small?11:0)))+offset.x;
- const y=Math.min(0,Math.max(H-2050*scale,H/2-my*scale-(small?9:0)))+offset.y;
+ const W=map.clientWidth,H=map.clientHeight,small=W<610
+ const overview=Math.min((W-(small?83:121))/1560,(H-(small?78:122))/1250)
+ // Fit all community centers, even in tall phone and short landscape views.
+ const fit=Math.max(.075,Math.min(Math.max(W/2280,H/2050,overview),(W-64)/1540,(H-63)/1253))
+ const scale=fit*offset.z
+ const [mx,my]=projection?.center||[1110,980]
+ const axis=(extent,span,center)=>span<extent?(extent-span)/2:Math.min(0,Math.max(extent-span,extent/2-center*scale))
+ const x=axis(W,2280*scale,mx)+offset.x,y=axis(H,2050*scale,my)+offset.y
  return {W,H,small,scale,x,y,fit}
 }
-function draw(){
- if(!data)return;
- const {W,H,small,scale,x,y}=bounds(),q=query();
- paintAtlas($('#surface'),x,y,scale);
- const locate=([a,b])=>({x:x+a*scale,y:y+b*scale});
- const areas=areasVisible(q)
- // Trial projects in the same town share a pin. Keep a count instead of stacking controls.
- const sharedPin=data.trial&&areas.length===1&&data.examples.filter(r=>r.city===areas[0].city&&showRow(r,q)).length>2
- const grouped=data.full||sharedPin||(data.trial&&!selectedCity&&(!q||areas.length>1))
- const searched=data.full&&q&&!areas.length&&!selectedCity?data.regions.map(r=>({...r,matches:fileMatches(r,q).length})).filter(r=>r.matches):areas
- const markers=(grouped?[]:data.examples).map((j,i)=>({...locate(data.regions.find(r=>r.city===j.city).point),i,city:j.city,item:j})).filter(r=>showRow(r.item,q)&&r.x>0&&r.y>0&&r.x<W&&r.y<H);
- if(markers.length===2&&Math.abs(markers[0].x-markers[1].x)<45&&Math.abs(markers[0].y-markers[1].y)<43){
-  const mid=(markers[0].x+markers[1].x)/2;
-  markers[0].x=mid-23;markers[1].x=mid+23
+function pinButton(key,cls,action,label,html,x,y){
+ let pin=pinNodes.get(key)
+ if(!pin){
+  const el=document.createElement('button')
+  el.type='button'
+  $('#pins').append(el);pin={el}
+  pinNodes.set(key,pin)
  }
- const left=searched.filter(r=>Array.isArray(r.point)).map(r=>({...r,...locate(r.point),n:r.matches??(grouped?totalIn(r):lockedIn(r))})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
- groups=[];
- const occupied=markers.map(m=>[m.x,m.y]);
- // On wider maps leave room directly below the two free markers for labels.
- for(const [i,m] of markers.entries())occupied.push([m.x,m.y+(small&&i===1?-21:19)]);
- const candidates=[[0,0],[0,-44],[0,44],[59,0],[-59,0],[-54,-40],[54,40],[54,-40],[-54,40]];
- const bottom=H-(small?65:80),layerW=$('#mapLayers').offsetWidth+(small?11:20),layerH=small?56:68;
- for(const r of left){
-  if((offset.z>1||expanded||W/H<.76||W/H>2.12)&&(r.x<-30||r.x>W+30||r.y<-22||r.y>H+22))continue;
-  let nearest,distance=Infinity;
-  for(const candidate of groups){
-   const d=(candidate.x-r.x)**2+(candidate.y-r.y)**2;
-   if(d<distance){nearest=candidate;distance=d}
+ const el=pin.el
+ pin.used=true
+ if(pin.cls!==cls){el.className=cls;pin.cls=cls}
+ if(el.dataset.do!==action)el.dataset.do=action
+ if(pin.label!==label){el.title=label;el.setAttribute('aria-label',label);pin.label=label}
+ if(pin.html!==html){el.innerHTML=html;pin.html=html}
+ el.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,'+(cls==='place'?'0':'-50%')+')'
+}
+function draw(){
+ if(!data||!projection)return
+ const frame=bounds(),{W,H,small,scale,x,y,fit}=frame
+ if(!W||!H)return
+ previousFrame=frame
+ const {markers:free,pins,active,grouped,lookup}=projection
+ const obstacles=['#mapLayers','.mapView','.controls','.legend','#geoButton'].map(s=>$(s)).filter(el=>el.offsetWidth)
+  .map(el=>[el.offsetLeft-5,el.offsetTop-5,el.offsetLeft+el.offsetWidth+5,el.offsetTop+el.offsetHeight+5])
+ const clear=(a,b,w,h)=>a>=w&&a<W-w&&b>=h&&b<H-h&&!obstacles.some(([l,t,r,u])=>a+w>l&&a-w<r&&b+h>t&&b-h<u)
+ cameraTools.atlas($('#surface'),x,y,scale)
+ const locate=r=>({...r,x:x+r.point[0]*scale,y:y+r.point[1]*scale})
+ const onMap=r=>r.x>-24&&r.y>-20&&r.x<W+24&&r.y<H+20
+ const markers=free.map(locate).filter(onMap)
+ if(markers.length===2&&Math.abs(markers[0].x-markers[1].x)<46&&Math.abs(markers[0].y-markers[1].y)<43){
+  const mid=(markers[0].x+markers[1].x)/2
+  markers[0].x=mid-24;markers[1].x=mid+24
+ }
+ groups=[]
+ const occupied=[]
+ const room=(a,b)=>clear(a,b,29,21)&&!occupied.some(([u,v])=>Math.abs(u-a)<(small?60:66)&&Math.abs(v-b)<43)
+ const candidates=[[0,0],[0,-47],[0,47],[62,0],[-62,0],[-55,-45],[55,45],[55,-45],[-55,45]]
+ for(const m of markers){
+  const choice=candidates.find(([dx,dy])=>clear(m.x+dx,m.y+dy,21,21)&&!occupied.some(([u,v])=>Math.abs(u-m.x-dx)<44&&Math.abs(v-m.y-dy)<42))
+  if(choice){m.x+=choice[0];m.y+=choice[1]}
+  occupied.push([m.x,m.y])
+ }
+ // Group by true anchors. Any small visual offsets needed to keep a badge
+ // out from under a control must not pull unrelated towns into a cluster.
+ for(const r of pins.map(locate).filter(onMap)){
+  let nearest,distance=Infinity
+  for(const c of groups){
+   const d=(c.u-r.x)**2+(c.v-r.y)**2
+   if(d<distance){nearest=c;distance=d}
   }
-  const near=nearest&&Math.abs(nearest.x-r.x)<(small?76:92)&&Math.abs(nearest.y-r.y)<(small?48:61);
-  const free=(x,y)=>!occupied.some(([u,v])=>Math.abs(u-x)<(small?59:63)&&Math.abs(v-y)<(small?37:41));
-  const place=candidates.map(([dx,dy])=>[r.x+dx,r.y+dy]).find(([a,b])=>a>28&&a<W-28&&b>22&&b<H-23&&!(b<layerH+20&&a<layerW+30)&&!(b>bottom&&a<(small?249:303))&&!(b<222&&a>W-(small?80:99))&&free(a,b));
-  if(near||!place&&nearest){
+  const near=nearest&&Math.abs(nearest.u-r.x)<(small?77:89)&&Math.abs(nearest.v-r.y)<(small?54:62)
+  const choice=!near&&candidates.find(([dx,dy])=>room(r.x+dx,r.y+dy))
+  if(near||!choice&&distance<115**2){
    nearest.n+=r.n;nearest.cities.push(r.city);continue
   }
-  const [x,y]=place||[Math.max(29,Math.min(W-29,r.x)),Math.max(23,Math.min(H-23,r.y))];
-  groups.push({...r,x,y,cities:[r.city]});occupied.push([x,y])
+  const [dx,dy]=choice||[0,0]
+  const a=Math.max(30,Math.min(W-30,r.x+dx)),b=Math.max(22,Math.min(H-22,r.y+dy))
+  if(!choice&&!room(a,b)){
+   if(nearest&&distance<149**2){nearest.n+=r.n;nearest.cities.push(r.city)}
+   continue
+  }
+  groups.push({...r,x:a,y:b,u:r.x,v:r.y,cities:[r.city]});occupied.push([a,b])
  }
- const pos=(a,b)=>'style="left:'+Math.round(a)+'px;top:'+Math.round(b)+'px"';
- let html=markers.map(m=>'<button class="freepin" data-do="show:'+m.i+'" aria-label="'+esc(m.city)+(data.trial?' trial':data.full?' featured':' free')+' project · '+esc(m.item.name)+'" '+pos(m.x,m.y)+'>'+ic('pin',38)+'</button>').join('');
+ for(const pin of pinNodes.values())pin.used=false
+ for(const m of markers)pinButton('file:'+m.item.id,'freepin','show:'+m.i,
+  m.city+(data.trial?' trial':' free')+' project · '+m.item.name,ic('pin',38),m.x,m.y)
  for(const [i,g] of groups.entries()){
-  const accessible=grouped&&!data.full&&data.examples.some(e=>g.cities.includes(e.city)&&inLayer(e))
-  const label=g.cities.join(', ')+' · '+g.n+(data.full||accessible?(g.n===1?' project':' projects'):' locked');
-  html+='<button class="lockpin'+(accessible?' available':'')+'" data-do="group:'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+pos(g.x,g.y)+'>'+(data.full||accessible?'':ic('lock',14))+g.n+'</button>'
+  const available=grouped&&!data.full&&g.cities.some(city=>active.has(city))
+  const label=g.cities.join(', ')+' · '+g.n+(data.full||available?(g.n===1?' project':' projects'):' locked')+
+   (g.cities.length>1?(scale<maxScale?' · Zoom in':' · Browse areas'):'')
+  pinButton('area:'+g.city,'lockpin'+(available?' available':''),'group:'+i,label,
+   (data.full||available?'':ic('lock',14))+g.n,g.x,g.y)
  }
- const boxes=[...markers,...groups].map(({x:a,y:b})=>[a-27,b-18,a+27,b+18]);
- for(const g of [...markers,...groups.filter(x=>!markers.some(m=>m.city===x.city))]){
-  const label=g.city+(g.cities?.length>1?' +'+(g.cities.length-1):'');
-  const w=label.length*3.82+5;
-  const sides=g.item?[[0,20],[0,-40],[-6,20],[6,20],[-6,-40],[6,-40]]:[[0,20],[0,-40]];
+ const boxes=occupied.map(([a,b])=>[a-29,b-19,a+29,b+19])
+ const named=new Set()
+ for(const g of [...markers,...groups]){
+  if(named.has(g.city))continue
+  const label=g.city+(g.cities?.length>1?' +'+(g.cities.length-1):'')
+  const w=label.length*3.9+6
+  const sides=g.item?[[0,22],[0,-42],[-9,22],[9,22],[-9,-42],[9,-42]]:[[0,21],[0,-41]]
   for(const [dx,d] of sides){
-   const a=g.x+dx,b=g.y+d;
-   if(a<w||a+w>=W||b<3||b+18>=H||b<layerH&&a-w<layerW||b>bottom-11&&a<290||b<207&&a+w>W-70||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue;
-   boxes.push([a-w,b,a+w,b+18]);html+='<button type="button" class="place" data-do="town:'+data.regions.findIndex(r=>r.city===g.city)+'" aria-label="Show projects in '+esc(g.city)+'" '+pos(a,b)+'>'+esc(label)+'</button>';break
+   const a=g.x+dx,b=g.y+d
+   if(!clear(a,b+9,w,10)||boxes.some(r=>a-w<r[2]&&a+w>r[0]&&b<r[3]&&b+18>r[1]))continue
+   boxes.push([a-w,b,a+w,b+18]);named.add(g.city)
+   const multi=g.cities?.length>1
+   pinButton('name:'+g.city,'place',multi?'group:'+groups.indexOf(g):'town:'+lookup.get(g.city).index,
+    multi?'Browse '+g.cities.join(', '):'Show projects in '+g.city,esc(label),a,b)
+   break
   }
  }
- if(lastPins!==html){$('#pins').innerHTML=html;lastPins=html}
+ for(const [key,pin] of pinNodes)if(!pin.used){
+  if(document.activeElement===pin.el)map.focus({preventScroll:true})
+  pin.el.remove();pinNodes.delete(key)
+ }
+ $('.controls [data-do="zoom:1"]').setAttribute('aria-disabled',String(scale>=maxScale-.001))
+ $('.controls [data-do="zoom:0"]').setAttribute('aria-disabled',String(scale<=fit+.0001))
 }
-let drag=null,queued=false,lastPins='';
-// Coalesce trackpad wheel and touch movement into one layout per frame.
+const maxScale=5
 function scheduleDraw(){
- if(queued)return;
- queued=true;
- requestAnimationFrame(()=>{queued=false;draw()})
+ if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
 }
-const pointers=new Map();
-const gesture=()=>{
- const [a,b]=pointers.values();
- return !a?null:!b?a:{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}
-};
-const constrain=()=>{
- const {W,H,scale,x,y}=bounds(),cx=Math.max(0,(W-2280*scale)/2),cy=Math.max(0,(H-2050*scale)/2);
- offset.x+=Math.min(cx,Math.max(W-2280*scale-cx,x))-x;
+function constrain(){
+ const {W,H,scale,x,y}=bounds(),cx=Math.max(0,(W-2280*scale)/2),cy=Math.max(0,(H-2050*scale)/2)
+ offset.x+=Math.min(cx,Math.max(W-2280*scale-cx,x))-x
  offset.y+=Math.min(cy,Math.max(H-2050*scale-cy,y))-y
-};
-function zoom(f,x=map.clientWidth/2,y=map.clientHeight/2){
- const before=bounds();
- offset.z=Math.max(1,Math.min(2.5/before.fit,offset.z*f));
- const after=bounds();
- offset.x+=x-after.x-(x-before.x)*after.scale/before.scale;
- offset.y+=y-after.y-(y-before.y)*after.scale/before.scale;
- if(offset.z===1&&before.scale>before.fit)offset.x=offset.y=0;
+}
+function centerAt(mx,my,scale){
+ const {fit}=bounds()
+ offset={x:0,y:0,z:Math.max(1,Math.min(maxScale,scale)/fit)}
+ const after=bounds()
+ offset.x=after.W/2-after.x-mx*after.scale
+ offset.y=after.H/2-after.y-my*after.scale
  constrain();scheduleDraw()
 }
-map.addEventListener('pointerdown',e=>{
- if(e.button!==0||e.target.closest('button'))return;
- map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag=gesture()
-});
-map.addEventListener('pointermove',e=>{
- if(!drag||!pointers.has(e.pointerId))return;
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- const n=gesture(),rect=map.getBoundingClientRect();
- if(drag.d&&n.d)zoom(n.d/drag.d,drag.x-rect.left,drag.y-rect.top);
- offset.x+=n.x-drag.x;offset.y+=n.y-drag.y;constrain();drag=n;scheduleDraw()
-});
-for(const name of ['lostpointercapture','pointerup','pointercancel'])map.addEventListener(name,e=>{pointers.delete(e.pointerId);drag=gesture()});
-map.addEventListener('wheel',e=>{
- if(!expanded&&matchMedia('(max-width:799px)').matches&&!e.ctrlKey)return;
- e.preventDefault();
- const rect=map.getBoundingClientRect();
- zoom(Math.exp(-Math.min(135,Math.max(-135,e.deltaY))*.0025),e.clientX-rect.left,e.clientY-rect.top)
-},{passive:false});
-const reset=()=>{offset={x:0,y:0,z:1};draw()};
+function drill(names){
+ const {scale,W,H}=bounds()
+ const pts=names.map(name=>projection.lookup.get(name).point)
+ const range=i=>{
+  const a=pts.map(p=>p[i]),l=Math.min(...a),r=Math.max(...a)
+  return [(l+r)/2,r-l]
+ }
+ const [mx,dx]=range(0),[my,dy]=range(1)
+ if(scale>=maxScale-.001||!dx&&!dy)return cities(names)
+ const target=Math.min((W-145)/Math.max(1,dx),(H-144)/Math.max(1,dy))
+ gestures.stop()
+ centerAt(mx,my,Math.max(scale*1.6,Math.min(scale*3.6,target)))
+ map.focus({preventScroll:true})
+}
+function reset(){
+ gestures.stop()
+ offset={x:0,y:0,z:1};draw()
+}
+function resizeMap(){
+ if(!data||!projection)return
+ const before=previousFrame
+ if(before&&offset.z>1&&(before.W!==map.clientWidth||before.H!==map.clientHeight)){
+  centerAt((before.W/2-before.x)/before.scale,(before.H/2-before.y)/before.scale,before.scale)
+ }else{constrain();draw()}
+}
+const gestures=cameraTools.gestures(map,{
+ acceptWheel:e=>expanded||!matchMedia('(max-width:799px)').matches||e.ctrlKey,
+ move(dx,dy){offset.x+=dx;offset.y+=dy;constrain();scheduleDraw()},
+ scale(f,x,y){
+  const before=bounds()
+  offset.z=Math.max(1,Math.min(maxScale/before.fit,offset.z*f))
+  const after=bounds()
+  offset.x+=x-after.x-(x-before.x)*after.scale/before.scale
+  offset.y+=y-after.y-(y-before.y)*after.scale/before.scale
+  if(offset.z===1&&before.scale>before.fit)offset.x=offset.y=0
+  constrain();scheduleDraw()
+ },
+ fit:reset
+})
 function enlarge(){
- expanded=!expanded;
- document.body.classList.toggle('expandMap',expanded);
- $('header').inert=expanded;
- $('.list').inert=expanded;
- $('.mapView').innerHTML=button('enlarge',ic(expanded?'X':'expand',19),'square',expanded?'Close expanded map':'Expand map');
- $('.mapView button').focus({preventScroll:true});reset()
+ gestures.stop()
+ expanded=!expanded
+ document.body.classList.toggle('expandMap',expanded)
+ $('header').inert=expanded
+ $('.list').inert=expanded
+ $('.mapView').innerHTML=button('enlarge',ic(expanded?'X':'expand',19),'square',expanded?'Close expanded map':'Expand map')
+ $('.mapView button').focus({preventScroll:true});resizeMap()
 }
 function light(i,active){
  const el=$('#pins [data-do="show:'+i+'"]'),article=$('article[data-site="'+i+'"]');
@@ -593,15 +688,7 @@ for(const event of ['pointerover','pointerout','focusin','focusout'])document.ad
  if(t&&!t.contains(e.relatedTarget))light(t.dataset.site??t.dataset.do.split(':')[1],event==='pointerover'||event==='focusin')
 });
 document.addEventListener('keydown',e=>{
- if(!data||dialog.open)return;
- if(e.key==='Escape'&&expanded){enlarge();return}
- if(!map.contains(e.target)||e.metaKey||e.altKey||e.ctrlKey)return;
- const pan={ArrowLeft:[95,0],ArrowRight:[-95,0],ArrowUp:[0,95],ArrowDown:[0,-95]}[e.key];
- if(pan){
-  e.preventDefault();offset.x+=pan[0];offset.y+=pan[1];constrain();
-  $('.mapView button').focus({preventScroll:true});scheduleDraw()
- }
- if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();zoom(e.key==='-'?1/1.36:1.36)}
+ if(data&&!dialog.open&&e.key==='Escape'&&expanded)enlarge()
 });
 document.addEventListener('click',async e=>{
  const target=e.target.closest('[data-do]');if(!target)return
@@ -694,7 +781,7 @@ document.addEventListener('click',async e=>{
  if(a==='group'&&groups[i]){
   const names=groups[i].cities
   if(names.length===1)focusTown(data.regions.find(r=>r.city===names[0]))
-  else cities(names)
+  else drill(names)
  }
  if(a==='about')modal('How we verify projects','<h3>Planning and bidding</h3><p>We match projects to public records using the address, project name and contract number. Planning approval alone does not establish an open bid.</p><h3>Deadlines</h3><p>Open calls need a sourced future deadline and a check within the last seven days. Mandatory visits and prequalification may restrict who can submit. Always check the latest addenda.</p><h3>Location and imagery</h3><p>Map markers represent communities. Lock counts combine nearby areas as you zoom out. Images are generated illustrations of the neighborhood or landscape, not survey photos.</p>');
  if(a==='close')dialog.close();
@@ -702,7 +789,7 @@ document.addEventListener('click',async e=>{
   if(expanded)enlarge();chooseLayer(a==='saved'&&mode!=='saved'?'saved':'all',true);window.scrollTo(0,0)
  }
  if(a==='fit')reset();
- if(a==='zoom')zoom(i===1?1.36:1/1.36);
+ if(a==='zoom'&&target.getAttribute('aria-disabled')!=='true')gestures.zoom(i===1?1.5:1/1.5);
  if(a==='enlarge')enlarge()
 });
 $('#find').oninput=()=>{
@@ -724,7 +811,7 @@ dialog.addEventListener('click',e=>{
  const r=dialog.getBoundingClientRect();
  if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close()
 });
-new ResizeObserver(()=>{if(data){constrain();draw()}}).observe(map);
+new ResizeObserver(resizeMap).observe(map);
 new ResizeObserver(()=>{$('#find').placeholder=$('#find').clientWidth<240?'City or ZIP':'Search by city, ZIP or project'}).observe($('#find'));
 async function init(){
  if(saving)return

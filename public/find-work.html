@@ -27,6 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/quote-brief.css?v=1">
 <link rel="stylesheet" href="/estimate-panel.css?v=2">
+<link rel="stylesheet" href="/start-work.css">
 </head>
 <body>
 <header><div class="mast">
@@ -36,35 +37,30 @@
  <a href="/find-work?view=all">Find Work</a>
  <a id="map-link" href="/map">Map</a>
  <a class="saved-nav" href="/find-work?view=saved">My Bids</a>
- <a class="dir-nav" href="/directory">Directory</a>
+ <a class="dir-nav" href="/directory" aria-label="Contractor Network"><span>Contractor Network</span><span>Contractors</span></a>
  <details><summary>More</summary><div class="menu-list">
  <a href="/submit">Submit a bid invitation</a>
  <a class="divider" id="account-link" href="/account">Account &amp; alerts</a>
  <a class="mobile-nav" href="/find-work?view=brief">Today</a>
  <a class="mobile-nav" href="/find-work?view=saved">My Bids</a>
- <a class="mobile-nav" href="/directory">Directory</a>
- <a href="/find-work?view=all&amp;filter=tradesonly">Trade deadlines</a>
+ <a class="mobile-nav nav-map" href="/map">Map</a>
+ <a href="/find-work?view=all&amp;filter=tradesonly">Subcontractor deadlines</a>
  <a href="/find-work?view=changes">Recent changes</a>
  <a href="/find-work?view=reports">Calendar &amp; reports</a>
- <a href="/find-work?view=firms">Company history</a>
+ <a href="/find-work?view=firms">Company bid history</a>
  <a href="/team">Team board</a>
- <a href="/signals">Bid watch</a>
- <a href="/app">Member explorer</a>
+ <a href="/signals">Public bid notices</a>
+ <a href="/app">Project explorer</a>
  <a href="/">About Terrivant</a>
  </div></details>
 </nav>
 </div></header>
 <main>
-<div id="topline"><div class="kicker"><span>California · East &amp; North Bay</span><span id="today"></span></div><a id="fresh" href="/signals">Checking sources…</a></div>
+<div id="topline"><div class="kicker"><span>Bay Area &amp; Delta</span><span id="today"></span></div><a id="fresh" href="/signals">Checking sources…</a></div>
 <div class="titlebar"><div><h1 tabindex="-1">Find Work</h1><p id="summary" class="muted">Looking up opportunities…</p></div><button id="profile" class="solid" disabled>Preferences</button></div>
 <div id="status" hidden role="status"></div>
 <div id="ready" hidden>
 <div id="tabs" aria-label="Find work views"></div>
-<section id="regions" aria-label="Coverage by market" hidden>
-<label><span>Market</span><select id="market" aria-label="Market"></select></label>
-<div><strong id="market-count"></strong><span id="market-note"></span></div>
-<button id="market-link" type="button" class="under">See deadlines →</button>
-</section>
 <div class="workbar">
 <select aria-label="Your trade" id="quick-trade"><option value="">All trades</option></select>
 <select id="quick-city" aria-label="Your city"><option value="">All cities</option></select>
@@ -76,7 +72,13 @@
 <select id="sort" aria-label="Sort results"><option value="fit">Best fit</option><option value="due">Next date</option><option value="recent">Latest change</option><option value="contact">Contacts first</option></select>
 <button id="reset">Reset</button>
 </div>
-<div id="scope-line" hidden><div id="trade-coverage"></div><button id="published" class="bordered" aria-pressed="false">Sourced only</button><a id="trade-directory" href="/directory">Trade partners →</a></div>
+<div id="scope-line" hidden><div id="trade-coverage"></div><button id="published" class="bordered" aria-pressed="false">Sourced only</button><a id="trade-directory" href="/directory">Find contractors →</a></div>
+<section id="start-work" aria-label="Bid instructions and Contractor Network" hidden></section>
+<section id="regions" aria-label="Coverage by market" hidden>
+<label><span>Market</span><select id="market" aria-label="Market"></select></label>
+<div><strong id="market-count"></strong><span id="market-note"></span></div>
+<button id="market-link" type="button" class="under">See deadlines →</button>
+</section>
 <div id="briefing"></div>
 <section class="quote-brief" id="quote-preview" aria-label="Public quote example" hidden></section>
 <div id="meta" role="status" aria-atomic="true"></div>
