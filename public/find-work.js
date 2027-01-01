@@ -430,8 +430,15 @@ function render(){
  $('scope-line').hidden=!p.trade||['firms','saved'].includes(view)
  const regional=!activeMarket()&&!p.city&&data.regional?.[p.trade]
  const coverage=regional||{published:direct,possible}
- $('trade-coverage').innerHTML=(regional?'All markets · ':!data.full?'Your selection · ':'')+'<strong>'+Number(coverage.published)+'</strong> sourced · <strong>'+Number(coverage.possible)+'</strong> possible'
+ $('trade-coverage').innerHTML=(regional?'All markets · ':!data.full?(data.trial?'Trial files · ':'Free files · '):'')+'<strong>'+Number(coverage.published)+'</strong> sourced · <strong>'+Number(coverage.possible)+'</strong> possible'
  if(p.trade&&regional)$('trade-coverage').insertAdjacentHTML('beforeend','<small>Includes projects and public notices. Scope alone does not confirm an open bid.</small>')
+ // A public demo sits outside the two preview files. For regional
+ // pricing, show the market total even when neither free file is local.
+ if(!data.full&&p.trade&&activeMarket()&&!p.city&&!p.sector&&['tradesonly','weekquotes'].includes(f)&&data.marketSummary?.regions?.[region]){
+  const trade=data.marketSummary.regions[region].byTrade?.[p.trade]
+  const count=(f==='weekquotes'?trade?.week:trade?.count)||0
+  $('trade-coverage').textContent=marketName(region)+' · '+count+' deadline'+(count===1?'':'s')+' with published scope'+(f==='weekquotes'?' in 7 days':'')
+ }
  $('trade-directory').href='/directory'+(p.trade?'?trade='+encodeURIComponent(p.trade):'')
  $('profile').textContent=p.configured?'Preferences':'My trade'
  $('summary').textContent=[data.full?'':(data.trial?'7-day trial · ':'Free preview · ')+data.count+' of '+data.total+' projects',p.city,p.sector,p.mode==='bids'?'Bids':p.mode==='early'?'Early stages':'',p.exact&&p.trade?'Sourced matches only':''].filter(Boolean).join(' · ')
