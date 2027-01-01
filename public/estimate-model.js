@@ -19,7 +19,7 @@ export function updateLines(h){
  if(changed('disposition')&&b.disposition)list.push('Issuer status · '+b.disposition)
  if(changed('addenda')){
   const before=a.addenda,after=b.addenda
-  list.push(after&&after!==before?'Addenda · '+(before?transition(before,after):after):'Addendum list or file changed. Check the revised documents.')
+  list.push(after&&after!==before?(before?'Addenda · '+transition(before,after):'Published · '+after):'Addendum list or file changed. Check the revised documents.')
  }
  if(changed('tradeRequests')){
   const old=timing(a.tradeRequests),next=timing(b.tradeRequests)
@@ -63,18 +63,24 @@ export function estimateModel(r,trade='',now=Date.now()){
  const changes=history.filter(h=>h.type==='removed'||h.fields?.some(f=>relevant.includes(f)||f==='documents'))
  const change=changes[0]
  const changeDocs=changes.find(h=>h.fields?.includes('addenda'))
+ const reviewedAfter=changeDocs&&bids.some(b=>b.checked&&Date.parse(b.checked)>Date.parse(changeDocs.at))
+ const revise=changeDocs&&!reviewedAfter
  const changedPrice=changes.find(h=>h.fields?.some(k=>['deadline','tradeRequests','listedDate','noticeDates'].includes(k)))
  const labels=[...new Set([...valid.flatMap(x=>x.labels||[]),...live.map(m=>m.addenda)].filter(Boolean))]
  const brief=bids.find(b=>b.note&&/addend|amendment|revisi|extended|postpon/i.test(b.note))
- let lines=change?updateLines(change):[]
+ const activeLine=(h,text)=>!['Site walk','Questions due'].some(k=>text.startsWith(k+' · ')&&
+  Date.parse(h.after?.[k==='Site walk'?'walk':'questions'])<=now)
+ let lines=change?updateLines(change).filter(t=>activeLine(change,t)):[]
  if(changeDocs&&changeDocs!==change)lines.push(...updateLines(changeDocs).filter(s=>/^Addend/.test(s)))
  if(changedPrice&&changedPrice!==change)lines.push(...updateLines(changedPrice).filter(s=>/^(?:Trade pricing|Source deadline|Notice dates|Published date)/.test(s)))
- if(!lines.length&&brief){
+ if(brief&&(!lines.length||reviewedAfter)&&!revise&&!warning){
   // Use a reviewed instruction only when the current register hasn't moved on.
   const text=brief.note.split(/(?<=[.!?])\s+/).filter(t=>!/[@]|(?:\d[()-.\s]*){7}/.test(t))
   const i=text.findIndex(t=>/addend|amendment|revisi|extended|postpon/i.test(t))
   const refs=labels.join(' ').match(/\d+/g)||[]
-  if(i>=0&&(!refs.length||refs.every(n=>text[i].includes(n))))lines.push(text.slice(i,i+2).join(' ').slice(0,320))
+  if(i>=0&&(!refs.length||refs.every(n=>text.join(' ').toLowerCase().includes('addendum '+n)))){
+   lines.push(text.slice(i,i+2).join(' ').slice(0,320))
+  }
  }
  const lesson=r.ref==='27-11815-C'&&r.city==='Berkeley'&&guide.trade==='Concrete'&&
   brief?.addenda==='https://berkeleyca.gov/sites/default/files/27-11815-C_Addendum%201.pdf'&&!change&&!warning&&
@@ -84,15 +90,15 @@ export function estimateModel(r,trade='',now=Date.now()){
   guide.items=['Check Part D quantities for each ramp. The Part H drawings are not to scale.','Carry ramp concrete under item 10 and other applicable work under items 6–9.','Include front curb and gutter once under item 11.']
   source(brief.addenda+'#page=2','Pay items · page 2')
  }
- if(changeDocs){
+ if(revise){
   guide.items=['Compare the revised sheets and bid forms with your takeoff. Recheck quantities, exclusions and required acknowledgments.',...guide.items]
  }
  if(!lines.length&&labels.length)lines.push('Listed by the issuer · '+labels.join(', '))
- if(!lines.length&&history.length)lines=updateLines(history[0])
+ if(!lines.length&&history.length)lines=updateLines(history[0]).filter(t=>activeLine(history[0],t))
  if(!lines.length)lines.push(scan||check?'No recent revision recorded here. Check the latest notice before pricing.':'No recent change on file. Check the issuer’s documents before pricing.')
  for(const c of valid){
   for(const d of [...(c.documents||[])].reverse())source(d.url,d.label||'Revised document')
-  source(c.url,c.kind==='register'?'Addenda register':'Current notice')
+  source(c.url,c.kind==='register'&&!c.documents?.some(d=>/register/i.test(d.label))?'Addenda register':'Current notice')
  }
  if(change)source(change.documentUrl||change.url,'Change source')
  for(const b of bids)source(b.addenda,'Addenda')
@@ -101,6 +107,23 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(item)source(item.source,'Scope evidence')
  source(bids[0]?.source||r.source,'Original notice')
  return {...guide,choices,coverage,warning,state,quotes,dates,dayOnly:!warning&&!stop&&dayOnly?.listedDate,
-  lines,changeAt:change?.at,labels,links:[...register],evidence:item?.term?(changeDocs?'Earlier takeoff · Verify against the revision · ':'')+item.term:'',
+  lines,changeAt:change?.at,labels,links:[...register],evidence:item?.term?(revise?'Earlier takeoff · Verify against the revision · ':'')+item.term:'',
   changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),quotes.map(q=>q.date)])}
+}
+
+// Show review work only when there is a current solicitation or unanswered
+// schedule question. A planning record without a bid isn't an overdue check.
+export function reviewReason(row,now=Date.now()){
+ if(['award','results','closed','cancelled','rejected','early','forecast'].includes(row.status))return ''
+ const boards=row.boards||[],bids=row.bids||[]
+ const pending=!!(row.requests?.length||row.quotes?.length||row.package||boards.some(m=>m.deadline||m.listedDate||m.invitation)||
+  bids.some(b=>['open','restricted','qualification','notice'].includes(b.kind)&&(!b.due||Date.parse(b.due)>now)))
+ if(!pending)return ''
+ if(row.dateWarning)return row.dateWarning
+ if(row.warning||row.status==='stale')return 'Recheck the issuer’s notice'
+ const sources=[row.catalogCheck,...boards.filter(m=>!m.stale).map(m=>m.revisionCheck)].filter(Boolean)
+ if(sources.some(c=>c.status==='failed'||!current(c.at,now,1)))return 'Document check incomplete'
+ if(!sources.length)return 'Check the addenda at the source'
+ if(!sources.some(c=>c.kind==='register'&&c.status==='checked'))return 'Confirm the full document list'
+ return ''
 }

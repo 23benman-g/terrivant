@@ -120,3 +120,15 @@ test('public sample clock moves only after the contractor and agency publish the
  assert.equal(run()[0].quote,quoteDeadline)
  assert.match(run()[0].change,/January 20, 2027/)
 })
+import {reviewReason} from '../public/estimate-model.js'
+test('the verification list distinguishes a register from incomplete, listing-only and historic records',()=>{
+ const {row}=read()
+ assert.equal(reviewReason(row,now),'')
+ assert.equal(reviewReason({...row,boards:[]},now),'Check the addenda at the source')
+ const partial={...row,boards:[{revisionCheck:{...update(1),kind:'notice',status:'partial'}}]}
+ assert.equal(reviewReason(partial,now),'Confirm the full document list')
+ assert.equal(reviewReason({...partial,status:'closed'},now),'')
+ assert.equal(reviewReason({bids:[],status:'early'},now),'')
+ assert.equal(reviewReason({bids:[{kind:'open',due:before}],status:'stale'},now),'')
+ assert.match(reviewReason({...partial,dateWarning:'Dates disagree'},now),/Dates disagree/)
+})
