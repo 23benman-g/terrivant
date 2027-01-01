@@ -60,7 +60,7 @@ export function previewMessage({trial,count,marketQuoteCount},filter,trade){
  }
  return {
   title:'No matches in '+scope,
-  body:detail+(trade?' Check the map for '+trade+' coverage across the East Bay.':' Try a different city or clear your filters.')
+  body:detail+(trade?' Check the map for '+trade+' coverage in the East and North Bay.':' Try a different city or clear your filters.')
  }
 }
 

@@ -1,3 +1,5 @@
+import {northMap} from '../lib/north-map.mjs'
+import {northCities} from '../public/markets.js'
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
 import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
@@ -79,8 +81,16 @@ export default async function handler(req,res){
    const obj=await read('market/monitor'),f=await reviewed()
    return send(200,{status:'ok',active:active(f).length,baseline:n,coverage:coverage(snap,f,await withSubmissions(guardBoard(visible(obj.value||initial(),true),f),read)),estimateExplorer:withEstimateMount(snap.js).includes('data-estimate-id='),revision:f.revision,monitorAt:obj.value?.at||null,monitorEdition:obj.value?.edition||1,monitorTrigger:obj.value?.trigger||null,healthy:obj.value?.sources.filter(s=>s.ok).length??null,scheduledSources:sourceCount,sandboxLastEvent:(await read('stripe-test/latest')).value?.receivedAt||null,email:mailReady(),billing:billingReady()})
   }
-  if(['preview','signals','work'].includes(action)&&get){
+  if(['preview','signals','work','north-map'].includes(action)&&get){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
+  }
+  if(action==='north-map'&&get){
+   const trade=url.searchParams.get('trade')||''
+   if(!short(trade))return err(422,'Invalid trade.')
+   const [feed,source,{full}]=await Promise.all([reviewed(),signals(),entitlement(user)])
+   const input=await withSubmissions(guardBoard(visible(source,true),feed),read)
+   const catalog=build(inventory(),feed,input,true)
+   return send(200,northMap(catalog.rows,{full:!!full,trade,at:input.at}))
   }
   if(action==='layers'&&get){
    const trade=url.searchParams.get('trade')||''
@@ -222,7 +232,7 @@ export default async function handler(req,res){
    return await submissions({user,get,body,read,write,send,err,auth:()=>equal(body.owner,mac('finder/'+user.id)),
     options:async()=>{
      const snap=inventory(),list=build(snap,await reviewed(),{sources:[],records:[]},true)
-     return {cities:list.cities,trades:list.trades}
+     return {cities:[...new Set([...list.cities,...northCities])].sort(),trades:list.trades}
     }})
   }
   if(action==='invitations'&&(get||post)){

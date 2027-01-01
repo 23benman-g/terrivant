@@ -53,3 +53,9 @@ footer{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:14px;padding:38px 0;c
 @media(max-width:1000px){#snapshot a{display:grid;gap:2px}#snapshot strong{font-size:30px}.fine{display:block;margin:0}.welcome{gap:3%}}
 @media(max-width:780px){.mast{width:100%}.welcome,.offer{grid-template-columns:1fr;gap:24px}.welcome{padding:32px 0 24px}h1{font-size:clamp(32px,10vw,56px);margin:14px 0}figure{min-height:0;height:clamp(154px,44vw,260px)}.fine{display:inline;margin-left:12px;font-size:13px}.eyebrow{font-size:11px}.lede{font-size:16px}form{margin:19px 0 6px}.selector>*{padding:0 10px}#snapshot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 0}#snapshot a{font-size:13px;line-height:1.3;align-self:start}#snapshot strong{font-size:26px}#updated{grid-column:1/-1;font-size:12px}#samples{grid-template-columns:1fr;gap:10px}.examples{margin:38px 0}.offer{padding:24px}footer{display:block}footer a{display:block;margin-top:12px}}
 @media(max-width:375px){.welcome{padding-top:20px;gap:16px}.fine{display:block;margin:0}.eyebrow:before{width:15px}}
+
+.north-band{display:grid;grid-template-columns:1.6fr 1fr;gap:8%;border-top:1px solid var(--rule);padding:34px 0;align-items:center}
+.north-band h2{font-size:clamp(27px,3vw,40px);margin:10px 0 14px}
+.north-band div+div a{display:block;border-bottom:1px solid var(--rule);padding:11px 2px;font-size:16px;font-weight:600}
+.north-band p:not(.eyebrow){color:#506365;max-width:58ch}
+@media(max-width:720px){.north-band{display:block;padding:24px 0}.north-band div+div{margin-top:14px}}

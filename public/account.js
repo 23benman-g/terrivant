@@ -10,7 +10,7 @@ let requested=labels(Object.fromEntries(params)),returnTo=destination(params.get
 let canEmail=false,accountToken,working=false,leaving=false
 const filters=(prefix='')=>({city:$(prefix+'city').value,trade:$(prefix+'trade').value})
 const workURL=({city='',trade=''},from='watch')=>'/find-work?'+new URLSearchParams({view:'all',from,city,trade})
-const matching=({trade,city})=>(trade||'All trades')+' · '+(city||'East Bay')
+const matching=({trade,city})=>(trade||'All trades')+' · '+(city||'All available areas')
 const msg=text=>{$('notice').hidden=false;$('notice').textContent=text;$('notice').scrollIntoView({block:'nearest'})}
 function navigate(url,replace=true){
  if(replace)location.replace(url)

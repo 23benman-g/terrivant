@@ -101,7 +101,7 @@ export function events(r,now){
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
     Date.parse(m.package.opens)<=now&&m.id===r.id&&m.url===r.source&&current(m.checkedAt,now,1)
-  list.push({...(verified?{quote:true}:{}),label:m.agencySource?'Agency RFQ due':m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':'Board date · confirm',date:m.deadline,url:m.agencySource||(m.reviewed?m.documents[0].url:m.url)})
+  list.push({...(verified?{quote:true}:{}),label:m.agencySource?'Agency RFQ due':m.reviewed?'District due':m.package?'Package closing · verify addenda':m.stage==='Prime bid date'?'Prime bid due':m.ownerBid?'Agency bid due':'Board date · confirm',date:m.deadline,url:m.agencySource||(m.reviewed?m.documents[0].url:m.url)})
  }
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
@@ -140,11 +140,13 @@ export function classify(r,now=Date.now()){
   unavailable?'Source review incomplete. Confirm the schedule with the issuer.':
   unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
  const statuses=r.bids.map(b=>({...b,status:(notice||conflict||milestone||unavailable||removed||uncertain||changedTime)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
- const early=['Planned','Proposed','In review'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
+ const early=['Planned','Proposed','In review','Design','Permit review','Planning'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.boards.some(m=>m.invitation)?'invitation':r.boards.some(m=>m.listedDate&&!m.deadline)?'listing':r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
  const item={...r,status,early,bids:statuses,dateWarning}
+ if(r.signal&&!stale&&r.boards.some(b=>b.northPlan))item.status=early?'early':'planning'
+ if(r.signal&&!stale&&!dateWarning&&r.boards.some(b=>b.ownerBid&&!b.stale&&!b.disputed&&!b.disposition&&zoned(b.deadline)&&Date.parse(b.deadline)>now))item.status='open'
  if(r.signal&&r.boards.some(m=>!m.stale&&m.reviewed))item.status=r.stage==='Attendance required'?'restricted':'qualification'
  if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}
  if(r.signal&&!stale&&!pack&&r.boards.length&&r.boards.every(m=>m.deadline?Date.parse(m.deadline)<=now:
@@ -208,6 +210,8 @@ export function rank(r,p={},now=Date.now()){
  if(r.events.length&&!terminal)add('Upcoming date',10)
  const next=r.events[0],due=next?.date
  const nextStep=r.requests?.find(f=>f.priceProposal||f.tradeReview)?.eligibility||r.contacts.find(c=>c.portalOnly)?.note||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
+  next?.label==='Agency bid due'?'Check the issuer’s addenda. Ask each bidding contractor when it needs your trade price.':
+  r.boards?.some(m=>m.northPlan)&&r.stage==='Construction'?'Confirm the awarded team and remaining packages before estimating.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':

@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Terrivant · East Bay construction project map</title>
-<meta name="description" content="Find East Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
+<title>Terrivant · East and North Bay construction project map</title>
+<meta name="description" content="Find East and North Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
 <link rel="icon" href="/assets/app-icon.svg?v=coastal2">
 <link rel="apple-touch-icon" href="/assets/apple.png?v=coastal2">
 <link rel="preload" href="/assets/coastal-light.woff" as="font" type="font/woff" crossorigin>
@@ -12,19 +12,20 @@
 <link rel="preload" href="/assets/coastal-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
 <link rel="stylesheet" href="/preview.css">
-<link rel="stylesheet" href="/vendor/leaflet.css"><script defer src="/vendor/leaflet.js"></script><script defer src="/places.js"></script><script defer src="/icons.js"></script><script defer src="/bid-state.js?v=projects1"></script><script defer src="/atlas.js"></script><script defer src="/road-miles.js"></script><script defer src="/territory.js"></script><script defer src="/preview.js?v=projects1"></script>
+<link rel="stylesheet" href="/vendor/leaflet.css"><script defer src="/vendor/leaflet.js"></script><script defer src="/places.js"></script><script defer src="/icons.js"></script><script defer src="/bid-state.js?v=projects1"></script><script defer src="/atlas.js"></script><script defer src="/road-miles.js"></script><script defer src="/territory.js"></script><script defer src="/map-mode.js?v=north1"></script>
 <link rel="stylesheet" href="/navigate.css">
 <script defer src="/navigate.js"></script>
 <link rel="canonical" href="https://terrivant.com/map">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrivant">
-<meta property="og:title" content="Terrivant · East Bay construction projects and bids">
-<meta property="og:description" content="Find East Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
+<meta property="og:title" content="Terrivant · East and North Bay construction projects and bids">
+<meta property="og:description" content="Find East and North Bay construction projects, compare trade scopes and check bid deadlines, notices and contacts. Try two project files for free.">
 <meta property="og:url" content="https://terrivant.com/map">
 <meta property="og:image" content="https://terrivant.com/assets/orinda.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/estimate-panel.css?v=2">
 <script type="module" src="/estimate-embed.js"></script>
+<link rel="stylesheet" href="/north-map.css?v=north1">
 </head><body>
 <header>
  <a href="/" class="brand" aria-label="Terrivant home"><img alt="Terrivant" src="/assets/wordmark-light.svg?v=coastal2" width="174" height="30"></a>
@@ -61,13 +62,14 @@
  </section>
  <section class="list" aria-label="Projects">
   <div class="heading">
+   <nav id="bay-switch" aria-label="Map region"><a href="/map">East Bay</a><a href="/map?market=north">North Bay</a></nav>
    <div class="title"><h1 tabindex="-1">East Bay projects</h1><button class="areas" data-do="areas" aria-haspopup="dialog">All areas</button></div>
    <div class="summary"><span id="count" role="status"></span><span id="listtools"></span></div>
    <p id="mapNotice" role="status" hidden></p>
    <div id="fast-layers" aria-label="Map filters" role="group"><button data-do="choose:all" aria-pressed="true">All</button><button data-do="choose:bids" disabled>Open bids</button><button data-do="choose:early" disabled>Early leads</button><button data-do="choose:changes" disabled>Updated</button></div>
    <a class="trade-entry" href="/find-work?view=all"><span>Browse by trade</span><small>Filter scope, bid dates and contacts →</small></a>
   </div>
-  <div id="results" aria-busy="true"><p>Loading East Bay records…</p></div>
+  <div id="results" aria-busy="true"><p>Loading project records…</p></div>
  </section>
 </main>
 <dialog aria-labelledby="detailTitle"></dialog>

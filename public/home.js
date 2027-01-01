@@ -41,6 +41,7 @@
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
   const examples=$('examples')
   if(examples)examples.hidden=!!value
+  if($('north-link'))$('north-link').href='/map?'+new URLSearchParams({market:'north',trade:value})
   $('trade-map').href=$('map-link').href='/map'+query
   if(account.trialEnds){
    $('offer').href='/find-work?'+new URLSearchParams({view:'all',from:'trial',trade:account.trialTrade||'',city:account.trialCity||''})
@@ -88,6 +89,12 @@
   $('checks').textContent=h.healthy+' / '+h.scheduledSources
   $('updated').textContent='Checked '+new Date(at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT'
   $('snapshot').hidden=false
+ }).catch(()=>{})
+ if($('north-summary'))read('north-map').then(({counts})=>{
+  if(!counts?.records)return
+  $('north-summary').textContent=counts.records+' current records across the North Bay and nearby Lake County. Review project plans, active construction and bid notices separately.'
+  $('view-quotes').textContent=counts.quotes+' trade quote deadlines →'
+  $('view-agency').textContent=counts.agency+' agency bid deadlines →'
  }).catch(()=>{})
  const preview=read('preview')
  Promise.all([import('./quote-brief.js'),preview.catch(()=>({}))]).then(([{quotePanel},d])=>{

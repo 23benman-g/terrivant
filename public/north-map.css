@@ -1,0 +1,43 @@
+#bay-switch{display:inline-flex;align-items:center;gap:3px;border:1px solid #c5d3d0;border-radius:6px;background:#f6f9f8;padding:3px;margin-bottom:16px}
+#bay-switch a{display:inline-flex;align-items:center;padding:6px 14px;min-height:34px;border-radius:4px;color:#395958;font-size:.91rem}
+#bay-switch a[aria-current]{background:#1e5759;color:white}
+#north-map{height:100%;background:#d7e7e7;font:14px var(--sans)}
+#north-map .leaflet-container a,#north-map .leaflet-bar a{display:block}
+#north-map .leaflet-control-attribution a{display:inline;font-size:11px}
+#north-map .n-label{background:none;box-shadow:none;border:none;color:#5c7476;font:600 10px var(--sans);letter-spacing:1.6px;text-transform:uppercase}
+#north-map .n-label:before{display:none}
+#north-map .n-point{display:flex;align-items:center;justify-content:center}
+#north-map .n-point span{display:grid;place-items:center;background:#185d61;color:white;border-radius:50%;min-width:34px;height:34px;border:2px solid white;box-shadow:0 1px 7px #2143434a;font:600 14px var(--sans)}
+#north-map .n-point.quotes span{background:#984816}
+#north-map .n-point.selected span,#north-map .n-point:focus-visible span{outline:3px solid #187f83;outline-offset:3px}
+#north-map .n-point b{white-space:nowrap;position:absolute;top:34px;font:600 12px var(--sans);color:#193e41;background:#fffffff2;border-radius:3px;padding:1px 5px}
+#north-map .leaflet-popup-content{margin:12px 17px;line-height:1.45;font-size:14px}
+#north-map a.n-view{margin-top:6px;text-decoration:underline;color:var(--pine)}
+#north-map .leaflet-control-zoom a{height:32px;width:32px;text-align:center;justify-content:center}
+#north-map .leaflet-popup-close-button{display:block}
+#north-map .leaflet-control-attribution{max-width:100%;line-height:1.3}
+#north-mode{position:absolute;top:12px;right:12px;z-index:1001;display:flex;gap:4px;padding:4px;background:white;box-shadow:0 1px 5px #25464630;border-radius:5px}
+#north-mode button{color:var(--pine);padding:6px 10px;font-size:.87rem;border-radius:4px}
+#north-mode button[aria-pressed=true]{background:#e2f0ee}
+#north-head{color:var(--slate);margin:10px 0;font-size:.92rem;line-height:1.45}
+.n-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.n-tabs button{border:1px solid #bccbca;padding:6px 10px;border-radius:5px;font-size:.87rem;min-height:36px}
+.n-tabs button[aria-pressed=true]{background:#225557;color:white;border-color:#225557}
+.n-fields{display:flex;gap:9px;align-items:end}
+.n-fields label{font-size:12px;color:#4a6464;font-weight:600;display:block;min-width:0;flex:1}
+.n-fields select{display:block;margin:4px 0;padding:6px 7px;border:1px solid #bdcccc;background:#fff;border-radius:4px;width:100%;color:#203738;font:400 15px var(--sans);height:40px}
+.n-status{line-height:1.4;color:#546b6b;font-size:.86rem;margin-top:9px}
+.n-status a,.n-status button,.n-card a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.n-status button{margin-left:10px}
+#results .n-card{padding:15px 0 17px;border-bottom:1px solid #d9e2e1;margin:0;line-height:1.5}
+.n-card .n-jump{display:flex;text-align:left;justify-content:space-between;gap:12px;width:100%;font:500 1.42rem/1.25 var(--serif);color:#15393b;overflow-wrap:anywhere}
+.n-card .n-jump:hover{text-decoration:underline}
+.n-card .n-jump strong{padding:6px 9px;min-width:35px;background:#e5f3f1;border-radius:5px;text-align:center;font:600 16px var(--sans)}
+.n-card p{margin:7px 0;color:var(--slate);font-size:.92rem}
+.n-card .n-kicker{color:#276063;font-size:.8rem;letter-spacing:.045em;text-transform:uppercase;font-weight:600}
+.n-card .n-due{color:#874014;font-weight:600}
+.n-card a{font-size:.9rem;margin-right:12px}
+.n-card.focused{background:#f1f8f7;box-shadow:0 0 0 8px #f1f8f7}
+.n-empty{padding:18px 0}
+.n-empty button{margin:14px 0;display:flex}
+@media(max-width:799px){#bay-switch{margin-bottom:12px}.north-active .heading{padding-top:14px}.north-active #map{height:clamp(285px,38svh,385px)}.north-active #north-map{touch-action:pan-y pinch-zoom}.north-active .leaflet-container .leaflet-control-attribution{font-size:10px}.n-fields select{font-size:16px}}
