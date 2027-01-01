@@ -119,7 +119,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(changeDocs&&changeDocs!==change)source(changeDocs.documentUrl||changeDocs.url,'Revised file')
  for(const c of checks)if(c.status==='failed')source(c.url,'Recheck with issuer')
  for(const b of bids)source(b.addenda,'Addenda')
- for(const b of live)for(const d of b.documents||[])if(/clarification|questions & answers|bid forms|job walk|addend|amend|revis|^campus|attendance sheet|walk sign-in|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
+ for(const b of live)for(const d of b.documents||[])if(/^Caltrans District 4 calendar|clarification|questions & answers|bid forms|job walk|addend|amend|revis|^campus|attendance sheet|walk sign-in|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
  const item=(r.clues||[]).find(c=>c.trade===guide.trade&&c.fieldReview&&c.term&&web(c.source))
  if(item)source(item.source,'Scope evidence')
  source(bids[0]?.source||r.source,'Original notice')

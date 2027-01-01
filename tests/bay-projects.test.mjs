@@ -97,3 +97,15 @@ test('walk registration and alternative visits are separate milestones, with no 
  assert.equal(events(row,Date.parse(board.walk)).length,2)
  assert.deepEqual(events({bids:[],boards:[{...board,stale:true}]},now),[])
 })
+
+test('Caltrans service dates retain the state procurement link and also open the public calendar used for the time',()=>{
+ const url='https://caleprocure.ca.gov/event/2660/04A7689'
+ const record={id:'nbdot-12345678901234567890',title:'Service repairs',agency:'Caltrans',ref:'04A7689',stage:'Bid notice',source:'Caltrans · North Bay district service contracts',url,ownerBid:true,market:'north',city:'North Bay',summary:'Owner bid',deadline:'2027-01-07T14:00:00-08:00'}
+ const [r]=catalog([record])
+ assert.equal(r.source,url)
+ const [e]=events(r,now)
+ assert.equal(e.url,'https://ccop.dot.ca.gov/onestopshop/4')
+ assert.ok(!e.quote)
+ assert.match(r.boards[0].documents[0].label,/04A7689/)
+ assert.equal(catalog([{...record,ref:'04A7688'}])[0].boards[0].verifiedCalendar,undefined)
+})
