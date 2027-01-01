@@ -14,6 +14,7 @@ const transition=(a,b)=>[a||'Unconfirmed',b||'Recheck with issuer'].join(' → '
 const timing=items=>(Array.isArray(items)?items:[]).filter(i=>clock(i?.quoteDeadline)).map(i=>[i.name,clock(i.quoteDeadline)].filter(Boolean).join(' · ')).slice(0,3).join(', ')
 export function updateLines(h){
  const list=[],a=h.before||{},b=h.after||{},changed=k=>h.fields?.includes(k)
+ if(changed('pdfUpdate'))return ['The publisher’s PDF metadata changed at the same link. Compare the current file with your copy.']
  if(h.type==='removed')return ['Listing removed. Confirm its status with the issuer.']
  if(h.type==='new')return ['New listing on the source board.']
  if(changed('disposition')&&b.disposition)list.push('Issuer status · '+b.disposition)
@@ -62,7 +63,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const history=(r.changes||[]).filter(h=>current(h.at,now,30)&&!h.stale).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
  const changes=history.filter(h=>h.type==='removed'||h.fields?.some(f=>relevant.includes(f)||f==='documents'))
  const change=changes[0]
- const changeDocs=changes.find(h=>h.fields?.includes('addenda'))
+ const changeDocs=changes.find(h=>h.fields?.some(f=>f==='addenda'||f==='pdfUpdate'))
  const reviewedAfter=changeDocs&&bids.some(b=>b.checked&&Date.parse(b.checked)>Date.parse(changeDocs.at))
  const revise=changeDocs&&!reviewedAfter
  const changedPrice=changes.find(h=>h.fields?.some(k=>['deadline','tradeRequests','listedDate','noticeDates'].includes(k)))
@@ -119,6 +120,7 @@ export function reviewReason(row,now=Date.now()){
  const pending=!!(row.requests?.length||row.quotes?.length||row.package||boards.some(m=>m.deadline||m.listedDate||m.invitation)||
   bids.some(b=>['open','restricted','qualification','notice'].includes(b.kind)&&(!b.due||Date.parse(b.due)>now)))
  if(!pending)return ''
+ if(row.changes?.some(h=>h.fields?.includes('pdfUpdate')&&!bids.some(b=>Date.parse(b.checked)>Date.parse(h.at))))return 'Compare the replacement PDF'
  if(row.dateWarning)return row.dateWarning
  if(row.warning||row.status==='stale')return 'Recheck the issuer’s notice'
  const sources=[row.catalogCheck,...boards.filter(m=>!m.stale).map(m=>m.revisionCheck)].filter(Boolean)

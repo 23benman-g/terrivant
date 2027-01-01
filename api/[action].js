@@ -152,6 +152,8 @@ export default async function handler(req,res){
     const snap=inventory(),ids=boardLinks(snap,projects(snap,await reviewed()),result)
     for(const r of [...result.records,...result.history])r.catalogId=ids[r.id]
    }
+   delete result.catalogChecks
+   delete result.fileChecks
    return send(200,{...result,unavailable:!!data.unavailable})
   }
   if(action==='start'&&get){
