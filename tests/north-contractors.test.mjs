@@ -120,3 +120,12 @@ test('Napa event types, local times and the project number must agree before add
  assert.equal(assemble(blank(),post({}),events(calendar.slice(1)))[0].walk,undefined)
  assert.equal(assemble(blank(),post({}),events(calendar.concat(calendar.at(-1))))[0].disputed,true)
 })
+
+test('county legal notice validates identity, estimate, schedule and project phone separately from the calendar',()=>{
+ const doc="Published in Napa Valley Register Yountville Library Improvement Project, PW 26-28 ENGINEER'S ESTIMATE: $200,000 REQUIRED BIDDER LICENSE CLASS: Class B DEADLINE FOR QUESTIONS: Tuesday, January 12, 2027, 5:00 pm BID DEADLINE AND OPENING: Tuesday, January 19, 2027, 11:30 am 6516 Washington Street, Yountville demolition of a low wall, replacement of existing lighting fixtures, replacement of existing flooring, specialized moving services procurement and installation of new furniture Liang Chin Su is the project contact and may be reached at (707) 259- 8376. COL-CA-103299"
+ const proof=s=>read('nhylib',s).records[0]
+ assert.equal(proof(doc).phone,true)
+ assert.equal(proof(doc.replace('11:30','12:30')).conflict,true)
+ assert.equal(proof(doc.replace('8376','8377')).phone,false)
+ assert.throws(()=>proof(doc.replace('26-28','26-30')))
+})

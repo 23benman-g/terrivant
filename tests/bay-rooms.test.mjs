@@ -100,6 +100,7 @@ test('SFPUC contractors supply a named route to quote, with only the agency date
  assert.equal(row.market,'peninsula')
  assert.equal(row.listedDate,'2027-01-07')
  assert.equal(row.agencyDay,true)
+ assert.match(row.id,/^sfpu4622-[a-f0-9]{20}$/)
  assert.equal(row.stage,'Sub-bids only')
  assert.equal(row.people[0].email,'estimating@cratusinc.com')
  assert.equal(row.documents.length,2)
