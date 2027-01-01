@@ -1,6 +1,21 @@
 // Match bid scopes separately from a company's own trade classifications.
 // A GC accepting electrical prices is not automatically an electrical contractor.
 export const normalize=value=>String(value??'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()
+// A company link carries its complete name. Do not turn initials into
+// independent substring hits across unrelated trades, addresses and notes.
+const companyKey=value=>normalize(value).replace(/\s+and\s+/g,' ')
+export function companyMatches(companies,query){
+ const q=companyKey(query)
+ if(!q)return companies
+ const exact=companies.filter(c=>companyKey(c.name)===q)
+ if(exact.length)return exact
+ const group=q.match(/(?:^| )([a-z0-9](?: [a-z0-9])+)(?= |$)/)
+ const keyword=(group?q.replace(group[1],' '):q).split(' ').filter(Boolean)
+ return companies.filter(c=>{
+  if(group&&!(' '+companyKey(c.name)+' ').includes(' '+group[1]+' '))return false
+  return keyword.every(t=>c.search.includes(t))
+ })
+}
 const words=value=>normalize(value)
  .replace(/\ba (?:and )?b\b/g,'abcompany')
  .replace(/\b(electrical contractors?|electricians?)\b/g,'electrical')

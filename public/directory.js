@@ -1,4 +1,4 @@
-import {normalize,bidMatches,reminder} from './network-tools.js';
+import {normalize,companyMatches,bidMatches,reminder} from './network-tools.js';
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
@@ -193,8 +193,8 @@ import {normalize,bidMatches,reminder} from './network-tools.js';
     $('#q').placeholder=bidView?'Contractor, trade, city or project':'Company, trade or city';
     $('#q').setAttribute('aria-label','Search by '+$('#q').placeholder.toLowerCase());
     for(const b of document.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',String(b.dataset.panel===panel));
-    matches = companies.filter(row => (panel!=='confirmed'||row.confirmed)&&(!role || row.role===role) && (!trade || row.trades.includes(trade)) &&
-      (!area || row.area===area) && (!bids || row.portal) && (!email || row.email) && q.every(t=>row.search.includes(t)));
+    matches = companyMatches(companies,$('#q').value).filter(row => (panel!=='confirmed'||row.confirmed)&&(!role || row.role===role) && (!trade || row.trades.includes(trade)) &&
+      (!area || row.area===area) && (!bids || row.portal) && (!email || row.email));
     matches.sort(compare);
     document.querySelectorAll('#trade-picks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.trade===trade)));
     for (const box of document.querySelectorAll('.select')) box.classList.toggle('active',!!box.querySelector('select').value);
