@@ -50,8 +50,10 @@ function drawMarket(f){
  const count=amount(item),week=trade?(item.byTrade?.[trade]?.week||0):item.week
  const plural=count===1?'':'s'
  $('market-count').textContent=count+(trade?' deadline'+plural+' mentioning '+trade:' trade deadline'+plural)+' · '+week+' in the next 7 days'
- const stats=[item.portal&&item.portal+' in plan rooms',item.notice&&item.notice+' in notices',item.lead&&item.lead+' by lead time'].filter(Boolean)
- $('market-note').textContent=(trade?'Sourced scope · '+item.cutoffs+' across all trades':(stats.length?stats.join(' · ')+' · ':'')+'All trades')+(p.city?' · Entire market':'')+(data.full?'':' · Full catalog')
+ const parts=[item.portal&&item.portal+' in plan rooms',item.notice&&item.notice+' in notices',item.lead&&item.lead+' calculated from lead times'].filter(Boolean)
+ const breakdown=trade?item.cutoffs+' across all trades':parts.join(' · ')
+ $('market-note').textContent=[p.city?'Entire market':'',view==='brief'?'':breakdown,data.full?'':data.trial?'Includes projects outside your trial':'Includes projects outside the preview'].filter(Boolean).join(' · ')
+ $('market-note').dataset.breakdown=breakdown
  $('market-link').hidden=view==='all'&&f==='tradesonly'
 }
 $('market-link').onclick=()=>{openView('all',false,'tradesonly')}
@@ -359,7 +361,9 @@ function morning(){
  const fresh=active.filter(r=>r.changes.some(h=>h.type==='new'&&current(h.at,now,1)))
  const leads=active.filter(r=>!r.bids.some(b=>b.restrictedContact)&&r.contacts.some(leader))
  const quick=(label,n,k)=>'<button type="button" data-do="narrow" data-id="'+k+'"><span>'+esc(label)+'</span><strong>'+n+'</strong></button>'
- return '<section class="today-counts" aria-label="Your morning brief">'+quick('New in 24h',fresh.length,'newwork')+quick('Quotes today',quoteToday.length,'todayquotes')+quick('Lead contacts',leads.length,'decision')+quick('Changes in 24h',recent.length,'fresh')+'</section>'+
+ const breakdown=$('regions').hidden?'':$('market-note').dataset.breakdown
+ return (breakdown?'<p class="muted">'+esc(marketName(activeMarket())+' · '+breakdown)+'</p>':'')+
+ '<section class="today-counts" aria-label="Your morning brief">'+quick('New in 24h',fresh.length,'newwork')+quick('Quotes today',quoteToday.length,'todayquotes')+quick('Lead contacts',leads.length,'decision')+quick('Changes in 24h',recent.length,'fresh')+'</section>'+
  '<div class="daily">'+(active.some(r=>r.quotes.length)?action('narrow',active.reduce((n,r)=>n+r.quotes.length,0)+' pricing deadlines','quotes','under'):'')+item(dates,dates.length===1?'date in 7 days':'dates in 7 days','week')+item(people,'with project contacts','leads')+
  (walks.length?item(walks,walks.length===1?'meeting or visit':'meetings or visits','walks'):'')+(watched.length?action('watchUpdates',watched.length+' watched changes','','under'):'')+
  (due.length?action('detail','Follow up · '+due[0].name,due[0].id,'under'):'')+'</div>'

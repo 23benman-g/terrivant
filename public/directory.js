@@ -1,3 +1,4 @@
+import {normalize,bidMatches,reminder} from './network-tools.js';
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
@@ -30,7 +31,6 @@
     ['Clark Construction','Prequalify'],
     ['Tilton Pacific Construction','Prequalify']
   ]);
-  const normalize = value => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
   const title = text => text[0].toUpperCase()+text.slice(1);
   function webURL(value) {
     try {
@@ -87,7 +87,7 @@
   function link(url, cls, label, company) {
     const a = element('a',cls,label);
     a.href = url;
-    a.setAttribute('aria-label',label+' · '+company);
+    if(company&&company!==label)a.setAttribute('aria-label',label+' · '+company);
     if (url.startsWith('https://')) {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
@@ -167,6 +167,16 @@
     else cmp = byName(a[mode],b[mode]);
     return cmp || byName(a.name,b.name);
   }
+  function shortcut(){
+    const a=$('#bid-shortcut');
+    const term=[$('#q').value.trim(),$('#trade').value].filter(Boolean).join(' ').slice(0,140);
+    const found=panel==='all'&&term&&!$('#role').value&&!$('#area').value&&!$('#email').checked&&!$('#bids').checked?
+      bidMatches(active(),term):[];
+    a.hidden=!found.length;
+    if(a.hidden)return;
+    a.href='/directory?view=opportunities&q='+encodeURIComponent(term);
+    a.textContent='See '+found.length+' matching bid notice'+(found.length===1?'':'s')+' →';
+  }
   function refine() {
     if ($('#trade').value && fallbackQuery && $('#q').value===fallbackQuery) {
       $('#q').value=(params.get('q')||'').slice(0,140);
@@ -197,6 +207,7 @@
     if (location.pathname+location.search!==url) {
       try { history.replaceState(null,'',url); } catch { /* Filtering works without browser history. */ }
     }
+    shortcut();
     if(bidView){showBids(q);return}
     if(!companies.length){
       form.hidden=true;
@@ -359,10 +370,7 @@
       section.append(note);
       return;
     }
-    const items=active().filter(b=>{
-      const text=normalize([b.buyer,b.title,b.area,...b.cities,...b.trades].join(' '));
-      return tokens.every(t=>text.includes(t));
-    });
+    const items=bidMatches(active(),tokens.join(' '));
     const info=element('div','bid-intro');
     info.append(element('p','', (feed.access==='full'?'Current notices':feed.access==='trial'?'Trial and public notices':'Free public notices')+' · '+items.length+' shown. Check the prime’s instructions before pricing.'),
       link(workLink,'','Find Work →','Subcontractor deadlines'));
@@ -409,9 +417,30 @@
       if(b.description)details.append(element('p','',b.description));
       const refs=element('div','co-links');
       for(const [name,url] of extra)if(webURL(url))refs.append(link(webURL(url),'',name,b.title));
+      if(reminder(b)){
+        const download=element('button','export-time','Download deadline (.ics)');
+        download.type='button';
+        download.setAttribute('aria-label','Download deadline for '+b.title+' · '+b.buyer+' (.ics)');
+        download.onclick=async()=>{
+          download.disabled=true;
+          try{
+            const {calendar}=await import('./exports.js');
+            const now=Date.now(),event=reminder(b,now);
+            if(!event||!active().includes(b)){download.textContent='Refresh to check this date';return}
+            const file=new Blob([calendar([event],now)],{type:'text/calendar;charset=utf-8'});
+            const save=document.createElement('a');
+            save.download='Terrivant-'+b.title.replace(/[^a-z0-9]+/gi,'-').slice(0,56)+'.ics';
+            save.href=URL.createObjectURL(file);
+            document.body.append(save);save.click();save.remove();
+            setTimeout(()=>URL.revokeObjectURL(save.href),60000);
+            download.disabled=false;
+          }catch{download.textContent='Try download again';download.disabled=false}
+        };
+        refs.append(download);
+      }
       details.append(refs);
       entry.append(scope,next,actions);
-      if(b.description||extra.length||notes.length)entry.append(details);
+      if(b.description||refs.childElementCount||notes.length)entry.append(details);
       section.append(entry);
     }
     section.append(element('p','legend','Dates are Pacific. Published invitations don’t indicate a Terrivant partnership. Last source refresh '+stamp.format(Date.parse(feed.at))+' PT.'));
@@ -432,6 +461,7 @@
     finally{loading=false;clearTimeout(timeout)}
     function update(){
       const items=active();
+      shortcut();
       $('#bid-total').textContent=feed.available?String(items.length):'';
       if(panel==='opportunities')showBids(normalize($('#q').value).split(' '));
       if(companies.length){
@@ -466,7 +496,7 @@
     panel=b.dataset.panel;
     if(was===panel)return;
     form.hidden=!companies.length&&panel!=='opportunities';
-    const query=panel==='confirmed'||was==='confirmed'?'':$('#q').value||$('#trade').value;
+    const query=panel==='confirmed'||was==='confirmed'?'':[$('#q').value.trim(),$('#trade').value].filter(Boolean).join(' ').slice(0,140);
     form.reset();fallbackQuery='';$('#q').value=query;
     toggleFilters(false);refine();
   };
