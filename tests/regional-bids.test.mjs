@@ -121,3 +121,48 @@ test('specialty packages keep their own estimating guidance',()=>{
   assert.equal(info.items.length,3)
  }
 })
+import {quoteBriefs} from '../lib/quote-briefs.mjs'
+import {reconcileOwners} from '../lib/issuer-crosscheck.mjs'
+test('the public airport example uses fixed copy and disappears when the notice fails or closes',()=>{
+ const source='SFO · Turner trade package advertisements'
+ const at=new Date(now).toISOString()
+ const row={source,checkedAt:at,deadline:due,url:'https://procurement.opengov.com/portal/sfoconstruction/projects/333193',
+  city:'San Francisco',ref:'10071.76 - TP 114',agency:'Turner Construction Company',invitation:true,
+  quoteBasis:'notice',scopeClues:[{trade:'Roofing'}],email:'no@example.com',summary:'PRIVATE'}
+ const make=(m={},ok=true)=>quoteBriefs({at,sources:[{name:source,ok}],records:[{...row,...m}]},now)
+ const brief=make()[0]
+ assert.equal(brief.market,'peninsula')
+ assert.doesNotMatch(JSON.stringify(brief),/PRIVATE|@/)
+ for(const m of [{stale:true},{disputed:true},{addenda:'changed'},{deadline:at},{ref:'114 B'},{quoteBasis:''}])assert.equal(make(m).length,0)
+ assert.equal(make({},false).length,0)
+})
+test('pricing coverage uses sourced scope only and partitions by market',()=>{
+ const rows=files(parse())
+ rows[0].suggested.push('Fencing')
+ const summary=marketSummary(rows,now)
+ assert.equal(summary.total.byTrade.Plumbing.count,1)
+ assert.equal(summary.regions.south.byTrade.Plumbing.count,1)
+ assert.equal(summary.total.byTrade.Fencing,undefined)
+ assert.equal(summary.total.cutoffs,Object.values(summary.regions).reduce((n,r)=>n+r.cutoffs,0))
+})
+test('an owner revision or inaccessible second source holds both prices',()=>{
+ const source={ok:true,name:'Stockton · WT24050 revisions'}
+ const reference={ref:'WT24050',joinTo:'issuer',ok:true,documents:[],url:'https://www.stocktonca.gov/bid_detail_T22_R1209.php'}
+ const build=()=>[12,13].map(h=>({city:'Stockton',ref:'WT24050',deadline:'2027-01-21T'+h+':00:00-08:00',invitation:true,pricingRule:{minutes:30}}))
+ for(const input of [{source,records:[{...reference,ok:false}]},{source:{...source,ok:false},records:[reference]}]){
+  const rows=build()
+  reconcileOwners(rows,[input],now)
+  assert.ok(rows.every(m=>m.disputed))
+ }
+ const rows=build()
+ reconcileOwners(rows,[{source,records:[reference]}],now)
+ assert.ok(rows.every(m=>m.ownerOpening==='2027-01-21T14:00:00-08:00'&&!m.disputed))
+ assert.notEqual(rows[0].deadline,rows[1].deadline)
+})
+test('all newspaper links use direct canonical URLs',async()=>{
+ const {primeFeeds}=await import('../lib/prime-feeds.mjs')
+ const {adFeeds}=await import('../lib/trade-ads.mjs')
+ const refs=[...primeFeeds,...adFeeds].map(row=>new URL(row[2])).filter(url=>url.hostname==='www.capublicnotice.com')
+ assert.ok(refs.length>=7)
+ for(const url of refs)assert.match(url.pathname,/^\/advert\/-notices_\d+$/)
+})

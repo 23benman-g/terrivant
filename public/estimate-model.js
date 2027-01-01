@@ -9,7 +9,7 @@ export function web(value){
   return u.protocol==='https:'&&!u.username&&!u.password?u.href:''
  }catch{return ''}
 }
-const relevant=['instructions','rule','eligibility','scopeClues','deadline','tradeRequests','addenda','questions','walk','meeting','attendance','listedDate','noticeDates','disposition']
+const relevant=['instructions','rule','eligibility','scopeClues','ownerOpening','deadline','tradeRequests','addenda','questions','walk','meeting','attendance','listedDate','noticeDates','disposition']
 const transition=(a,b)=>[a||'Unconfirmed',b||'Recheck with issuer'].join(' → ')
 const timing=items=>(Array.isArray(items)?items:[]).filter(i=>clock(i?.quoteDeadline)).map(i=>[i.name,clock(i.quoteDeadline)].filter(Boolean).join(' · ')).slice(0,3).join(', ')
 export function updateLines(h){
@@ -28,7 +28,7 @@ export function updateLines(h){
   const old=timing(a.tradeRequests),next=timing(b.tradeRequests)
   list.push(old!==next?'Trade pricing · '+transition(old,next):'Trade invitation changed. Recheck the pricing instructions.')
  }
- for(const [k,name] of [['deadline','Source deadline'],['walk','Site walk'],['meeting','Virtual meeting'],['questions','Questions due'],['listedDate','Published date'],['noticeDates','Notice dates']]){
+ for(const [k,name] of [['deadline','Source deadline'],['ownerOpening','Agency opening'],['walk','Site walk'],['meeting','Virtual meeting'],['questions','Questions due'],['listedDate','Published date'],['noticeDates','Notice dates']]){
   if(!changed(k))continue
   const format=['listedDate','noticeDates'].includes(k)?v=>v:v=>clock(v)
   list.push(name+' · '+transition(format(a[k]),format(b[k])))
@@ -74,7 +74,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const reviewedAfter=changeDocs&&bids.some(b=>b.checked&&Date.parse(b.checked)>Date.parse(changeDocs.at))
  const revise=!priorRound&&changeDocs&&!reviewedAfter
  const changedPrice=changes.find(h=>h.fields?.some(k=>['deadline','tradeRequests','listedDate','noticeDates'].includes(k)))
- const labels=[...new Set([...valid.flatMap(x=>(x.labels||[]).map(s=>x.priorRound?'Earlier RFQ · '+s:s)),...live.map(m=>m.addenda)].filter(Boolean))]
+ const labels=[...new Set([...live.map(m=>m.ownerRevision),...valid.flatMap(x=>(x.labels||[]).map(s=>x.priorRound?'Earlier RFQ · '+s:s)),...live.map(m=>m.addenda)].filter(Boolean))]
  const brief=bids.find(b=>b.note&&/addend|amendment|revisi|extended|postpon/i.test(b.note))
  const activeLine=(h,text)=>!['Site walk','Virtual meeting','Questions due'].some(k=>text.startsWith(k+' · ')&&
   Date.parse(h.after?.[k==='Site walk'?'walk':k==='Virtual meeting'?'meeting':'questions'])<=now)
@@ -119,7 +119,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(changeDocs&&changeDocs!==change)source(changeDocs.documentUrl||changeDocs.url,'Revised file')
  for(const c of checks)if(c.status==='failed')source(c.url,'Recheck with issuer')
  for(const b of bids)source(b.addenda,'Addenda')
- for(const b of live)for(const d of b.documents||[])if(/addend|amend|revis|^campus|attendance sheet|walk sign-in|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
+ for(const b of live)for(const d of b.documents||[])if(/clarification|questions & answers|bid forms|job walk|addend|amend|revis|^campus|attendance sheet|walk sign-in|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
  const item=(r.clues||[]).find(c=>c.trade===guide.trade&&c.fieldReview&&c.term&&web(c.source))
  if(item)source(item.source,'Scope evidence')
  source(bids[0]?.source||r.source,'Original notice')
@@ -137,8 +137,9 @@ export function estimateModel(r,trade='',now=Date.now()){
   const method=b.quoteBasis==='lead'?'Contractor lead time':b.quoteBasis==='notice'?'Published request':'Contractor plan room'
   const passed=b.walk&&Date.parse(b.walk)<=now&&/\bmandatory\b/i.test(b.eligibility||'')&&!/non.mandatory|not mandatory|optional/i.test(b.eligibility)
   if(b.corroborated)source(b.corroborated,b.pricingRule?'Scope reference':'Second notice')
+  if(b.ownerSource)source(b.ownerSource,'Owner schedule')
   const basis=b.pricingRule?b.pricingRule.minutes+' minutes before the listed close of '+clock(b.pricingRule.prime)+'.':b.rule
-  return [method+' · '+basis,passed?'The mandatory walk has passed. Check attendance eligibility before pricing.':'',b.eligibility,b.scopeText?'Listed scope · '+b.scopeText:''].filter(Boolean)
+  return [method+' · '+basis,b.ownerOpening?'Separate agency opening · '+clock(b.ownerOpening):'',passed?'The mandatory walk has passed. Check attendance eligibility before pricing.':'',b.eligibility,b.scopeText?'Listed scope · '+b.scopeText:''].filter(Boolean)
  })
  const finished=['Won','Lost'].includes(r.tracking?.stage)
  const action=finished?'This bid is marked '+r.tracking.stage.toLowerCase()+'. Keep these documents for your records.':

@@ -96,7 +96,7 @@ export function events(r,now){
   const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
   if(upcoming(m.meeting)&&!listed('Virtual pre-bid',m.meeting))list.push({label:'Virtual pre-bid meeting · optional',date:m.meeting,url:m.url})
   if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:m.requiresWalk?'Site visit · mandatory':'Site visit · confirm requirements',date:m.walk,url:m.url})
-  if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.url?.startsWith('https://www.cccplanroom.com/')?m.url:m.documents?.[0]?.url||m.url})
+  if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.questionsURL||(m.url?.startsWith('https://www.cccplanroom.com/')?m.url:m.documents?.[0]?.url||m.url)})
   if(m.invitation||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&

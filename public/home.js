@@ -35,7 +35,7 @@
   if(!r.ok)throw Error()
   return r.json()
  }
- let account={},regional,showBrief
+ let account={},regional,showBrief,pricing
  const trade=$('trade'),scope=$('scope')
  function updateSelection(){
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
@@ -55,6 +55,15 @@
   const counts=regional[value]
   const matches=n=>n===1?' match':' matches'
   scope.textContent=!value?'':counts?'Mapped projects · '+counts.published+' published'+matches(counts.published)+' · '+counts.possible+' possible'+matches(counts.possible):'No mapped projects for this trade. Find work also checks public notices.'
+  const matchesNow=pricing?.byTrade?.[value]
+  if(value&&matchesNow)scope.textContent=matchesNow.count+' active deadline'+(matchesNow.count===1?'':'s')+' with '+value+' scope across California · '+matchesNow.week+' due in 7 days. '+scope.textContent
+  const deadlines=$('deadlines')
+  if(deadlines&&pricing){
+   deadlines.textContent=value?(matchesNow?.count||0):pricing.cutoffs
+   if($('deadline-label'))$('deadline-label').textContent=value?value+' deadlines':'California trade deadlines'
+  }
+  const lookup=deadlines?.closest?.('a')
+  if(lookup)lookup.href='/find-work?'+new URLSearchParams({view:'all',filter:'tradesonly',from:'home',trade:value})
   scope.hidden=!value
  }
  trade.addEventListener('change',updateSelection)
@@ -73,7 +82,9 @@
   const at=Date.parse(h.monitorAt)
   if(!(at>Date.now()-86400000&&at<=Date.now()+60000))return
   if(!Number.isInteger(h.coverage.verifiedTradeCutoffs))return
+  pricing=h.coverage.marketSummary?.total
   $('deadlines').textContent=h.coverage.verifiedTradeCutoffs
+  updateSelection()
   $('checks').textContent=h.healthy+' / '+h.scheduledSources
   $('updated').textContent='Checked '+new Date(at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT'
   $('snapshot').hidden=false

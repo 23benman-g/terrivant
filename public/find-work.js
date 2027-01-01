@@ -36,17 +36,20 @@ function drawMarket(f){
  const item=key?info?.regions?.[key]:info?.total
  $('regions').hidden=!!(!item||['saved','firms'].includes(view))
  if($('regions').hidden)return
- const list=[['','All markets'],...markets].map(([code,name])=>[code,name+' ('+(code?info.regions[code]?.cutoffs||0:info.total.cutoffs)+')'])
+ const trade=p.trade
+ const amount=part=>trade?(part?.byTrade?.[trade]?.count||0):(part?.cutoffs||0)
+ const list=[['','All markets'],...markets].map(([code,name])=>[code,name+' ('+amount(code?info.regions[code]:info.total)+')'])
  const choices=options(list,key)
  if($('market').dataset.choices!==choices){
   $('market').innerHTML=choices
   $('market').dataset.choices=choices
  }
  $('market').value=key
- const plural=item.cutoffs===1?'':'s'
- $('market-count').textContent=item.cutoffs+' trade deadline'+plural+' · '+item.week+' in the next 7 days'
+ const count=amount(item),week=trade?(item.byTrade?.[trade]?.week||0):item.week
+ const plural=count===1?'':'s'
+ $('market-count').textContent=count+(trade?' deadline'+plural+' mentioning '+trade:' trade deadline'+plural)+' · '+week+' in the next 7 days'
  const stats=[item.portal&&item.portal+' in plan rooms',item.notice&&item.notice+' in notices',item.lead&&item.lead+' by lead time'].filter(Boolean)
- $('market-note').textContent=(stats.length?stats.join(' · ')+' · ':'')+'All trades'+(data.full?'':' · Full catalog')
+ $('market-note').textContent=(trade?'Sourced scope · '+item.cutoffs+' across all trades':(stats.length?stats.join(' · ')+' · ':'')+'All trades')+(p.city?' · Entire market':'')+(data.full?'':' · Full catalog')
  $('market-link').hidden=view==='all'&&f==='tradesonly'
 }
 $('market-link').onclick=()=>{openView('all',false,'tradesonly')}
@@ -355,7 +358,11 @@ function previewNotices(f){
   (data.publicNotices||[]).filter(n=>n.expires>Date.now()&&Object.hasOwn(n.scope,p.trade)&&(!p.city||p.city===n.city)):[]
 }
 function noPreviewMatches(f,removeFilter,notices=[]){
- const {title,body}=previewMessage(data,f,p.trade)
+ const message=previewMessage(data,f,p.trade)
+ const chosen=activeMarket()&&data.marketSummary?.regions?.[region]
+ const total=p.trade?chosen?.byTrade?.[p.trade]?.count||0:chosen?.cutoffs
+ const title=chosen&&f==='tradesonly'?marketName(region)+' · '+total+' regional deadline'+(total===1?'':'s'):message.title
+ const body=chosen?(data.trial?'This selection is outside your trial files.':'This selection is outside the free examples.')+' Counts above cover the entire market. Each contractor or trade package can have its own cutoff.':message.body
  const account=esc(accountPath(p,!data.trial))
  const access=data.trial?'Account options':'Check trial eligibility'
  const all=data.trial?'See all trial projects':'See all free projects'
@@ -369,9 +376,9 @@ function noPreviewMatches(f,removeFilter,notices=[]){
   (cards?'<p>These notices are separate from the two free project files. Check current terms with the contractor.</p>'+cards:'<p>'+esc(body)+'</p>')+
   (example?'<p class="deadline-example"><strong>Agency bid due · '+esc(when(example.due))+'</strong><br>'+
    action('timing',example.name,example.id,'under')+'<br>Ask the contractor when trade quotes are due.</p>':'')+
-  removeFilter+'<a class="solid" href="'+esc(mapPath())+'">View coverage map</a>'+
+  removeFilter+(!activeMarket()||region==='east'?'<a class="solid" href="'+esc(mapPath())+'">View East Bay map</a>':action('browse','View free examples','','bordered'))+
   '<a href="'+account+'">'+access+'</a>'+
-  (data.count?action('browse',all,'','under'):'')+'</div>'
+  (data.count&&(!activeMarket()||region==='east')?action('browse',all,'','under'):'')+'</div>'
 }
 function render(){
  const f=$('filter').value
@@ -406,12 +413,12 @@ function render(){
  $('published').hidden=!p.trade||$('quick-trade').hidden
  $('published').setAttribute('aria-pressed',String(p.exact))
  $('published').textContent=p.exact?'✓ Sourced only':'Sourced only'
- const scoped=rows.filter(r=>(!r.signal||p.trade&&(r.direct||r.inferred))&&cityMatch(r,p.city)&&(!p.sector||r.type===p.sector))
+ const scoped=rows.filter(r=>(!activeMarket()||marketOf(r)===region)&&(!r.signal||p.trade&&(r.direct||r.inferred))&&cityMatch(r,p.city)&&(!p.sector||r.type===p.sector))
  const direct=scoped.filter(r=>r.direct).length, possible=scoped.filter(r=>r.inferred).length
  $('scope-line').hidden=!p.trade||['firms','saved'].includes(view)
- const regional=data.regional?.[p.trade]
+ const regional=!activeMarket()&&!p.city&&data.regional?.[p.trade]
  const coverage=regional||{published:direct,possible}
- $('trade-coverage').innerHTML=(regional?'Across the East Bay · ':'')+'<strong>'+Number(coverage.published)+'</strong> sourced · <strong>'+Number(coverage.possible)+'</strong> possible'
+ $('trade-coverage').innerHTML=(regional?'All markets · ':!data.full?'Your selection · ':'')+'<strong>'+Number(coverage.published)+'</strong> sourced · <strong>'+Number(coverage.possible)+'</strong> possible'
  if(p.trade&&regional)$('trade-coverage').insertAdjacentHTML('beforeend','<small>Includes projects and public notices. Scope alone does not confirm an open bid.</small>')
  $('trade-directory').href='/directory'+(p.trade?'?trade='+encodeURIComponent(p.trade):'')
  $('profile').textContent=p.configured?'Preferences':'My trade'
@@ -442,8 +449,9 @@ function render(){
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
- const eligible=(!activeMarket()||region==='east')&&!data.full&&view==='all'&&!n&&(f==='tradesonly'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
- showBrief(data.quoteBriefs,{hidden:!eligible,trade:p.trade,city:p.city,onExpire:render})
+ const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
+ const briefs=(data.quoteBriefs||[]).filter(b=>!activeMarket()||region===(b.market||'east'))
+ showBrief(briefs,{hidden:!eligible,trade:p.trade,city:p.city,onExpire:render})
  const showingBrief=!$('quote-preview').hidden
  $('meta').hidden=onlyPrivate||showingBrief
  $('results').hidden=onlyPrivate
