@@ -19,7 +19,7 @@ export function upcoming(brief,trade,now=Date.now()){
 const focus={
  'Traffic control':'Check the work windows for Walnut Creek, El Sobrante, Richmond and Crockett. Confirm the approval schedule and who supplies dedicated flaggers at each site.',
  'Striping':'Separate temporary markings from the final layout at each meter site. Check maintenance and abrasive removal against section 01 55 26.',
- 'Paving':'A&B lists asphalt concrete paving. Split the four locations into separate mobilizations and verify the pavement repair limits at each site.'
+ 'Paving':'A&B lists asphalt concrete paving. Break out mobilizations by work area and verify the pavement repair limits at each site.'
 }
 function add(parent,name,cls,copy){
  const el=document.createElement(name)
@@ -38,7 +38,8 @@ function draw(b,trade,root){
  add(right,'p','cutoff',b.buyer+(b.id==='santarosa'?' · Listed bid time':' · Submit your quote before'))
  add(right,'time','',moment(b.quote)).dateTime=b.quote
  if(b.opening)add(right,'p','agency','District opening · '+clock.format(new Date(b.opening))+' PT')
- add(right,'p','route',b.timing)
+ add(right,'p','route',b.id==='kennedy'&&!mep.includes(trade)?
+  'Submit through BuildingConnected. Check the project labor agreement, registration and pricing breakdown by building.':b.timing)
  const dates=upcoming(b,trade)
  if(dates.length){
   const times=add(right,'dl','deadlines')

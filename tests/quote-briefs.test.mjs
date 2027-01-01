@@ -96,3 +96,17 @@ test('park comparison vanishes when a prime, addendum, issuer, or lead time chan
   assert.deepEqual(quoteBriefs({...watch,...state},now),[])
  }
 })
+test('only an explicit electrical request can carry the Dec 31 sensor conduit change',()=>{
+ const build=body=>{
+  const results=[['eb','EBMUD construction notices',district],['abwater','EBMUD 2182 · trade request',body]]
+  const merged=assemble(results.map(([key,name,html])=>({source:{name,ok:true},records:parseFeed(key,html,now)})))
+  return quoteBriefs(visible({at,...merged},true,now),now)[0]
+ }
+ const ad=request.replace('Project Details','Project Details Crane/Hoisting, Electrical, Fencing &amp; Gates, Hot tap, Instrumentation &amp; Controls,')
+ const live=build(ad)
+ assert(live.trades.includes('Electrical'))
+ assert.match(live.scope.Electrical,/506\.00-C-075\.3/)
+ assert(live.links.some(([name,url])=>name==='Addendum 3'&&url.endsWith('Addendum%203.pdf')))
+ assert(!build(ad.replace('Electrical','<del>Electrical</del>')).trades.includes('Electrical'))
+ assert(!build(request).trades.includes('Electrical'))
+})

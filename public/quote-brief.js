@@ -50,7 +50,9 @@ function draw(example,box,checked,trade){
  const right=add(part,'div','qb-estimate')
  add(right,'h3','','What to include in your estimate')
  const scope=example.scope?.[trade]
- const items=scope?[scope,example.items[0],example.items[2]]:example.items
+ const items=scope&&example.id==='meters'&&trade==='Electrical'
+  ?[scope,'Separate conduit, wire and device costs. Confirm who supplies the sensors.','Check the new bid form dated December 22 before carrying the total.']
+  :scope?[scope,example.items[0],example.items[2]]:example.items
  for(const item of items){
   const label=add(right,'label')
   const input=add(label,'input')

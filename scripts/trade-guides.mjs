@@ -2,7 +2,7 @@
 // about a particular specification. Live examples come only from /api/preview.
 export const guides=[
  {trade:'Traffic control',area:'Contra Costa County',slug:'traffic-control',title:'Traffic control bids',
-  lead:'A four-site utility job can mean four separate setups. Check the closure windows before you quote a single crew rate.',
+  lead:'Moving a crew between meter sites can cost as much time as setting up a closure. Check each work window before quoting a single day rate.',
   lines:[
    ['Separate the setups','Break out plan preparation, agency review and each mobilization. Price moving the closure between sites separately from keeping it in place.'],
    ['Count shifts, not just days','Build a crew schedule around approved work windows. Check when flaggers, portable message boards and pedestrian detours are required.'],
