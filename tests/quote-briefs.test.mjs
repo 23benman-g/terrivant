@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {parseFeed,assemble} from '../lib/monitor.mjs'
+import {visible} from '../lib/records.mjs'
+import {quoteBriefs} from '../lib/quote-briefs.mjs'
+import {availableBriefs} from '../public/quote-brief.js'
+
+const at='2027-01-01T03:00:00.000Z',now=Date.parse(at),day=86400000
+const title='Water Treatment Plant Effluent Meters and Large Customer Meters Improvements and Circle Regulator Replacement'
+const district='<tr><td>Job</td><td>Spec</td><td>Cost</td><td>Bid Opening Date</td></tr><tr><td>'+title+'</td><td>2182</td><td></td><td>January 13, 2027</td></tr>'
+const request='A&B Construction requests Subcontractor Quotes '+title+' Bid/Contract # 2182 Awarding Agency EBMUD Bid Date 01/13/2027 at 14:00 Project Details Robert Rosas bids@a-bconstruction.net Submit prior to 10:00 AM on the Bid Date.'
+function sample(){
+ const results=[['eb','EBMUD construction notices',district],['abwater','EBMUD 2182 · trade request',request]]
+ const merged=assemble(results.map(([key,name,body])=>({source:{name,ok:true},records:parseFeed(key,body,now)})))
+ return visible({at,...merged},true,now)
+}
+function school(){
+ return {url:'https://www.overaa.com/subcontractor-bids/kennedy-high-school-phase-2-1-final-gmp/',city:'Richmond',
+  source:'Overaa bidding schedule',stage:'Prime bid date',deadline:'2027-02-01T22:00:00.000Z'}
+}
+test('the public quote preview uses parsed bid and request, keeps clocks separate, and emits no private fields',()=>{
+ const w=sample()
+ w.records[0].people=[{name:'Confidential'}]
+ const list=quoteBriefs(w,now)
+ assert.equal(list.length,1)
+ const [b]=list
+ assert.equal(Date.parse(b.quote),Date.parse('2027-01-13T18:00Z'))
+ assert.equal(Date.parse(b.opening)-Date.parse(b.quote),14400000)
+ assert.equal(b.expires,now+day)
+ assert.equal(b.buyer,'A&B Construction')
+ assert.doesNotMatch(JSON.stringify(b),/@|Confidential|Robert Rosas|510-999/)
+ assert.ok(b.links.every(([,url])=>url.startsWith('https://')))
+})
+test('both sources must still agree and be current, including when a date moves',()=>{
+ for(const patch of [{adChecked:false},{stale:true},{disputed:true},{addenda:'1'},{disposition:'closed'},
+  {checkedAt:'2026-12-29'},{checkedAt:'2027-01-02'},{listedDate:'2027-01-14'},{deadline:'2027-01-13T23:00Z'},{tradeRequests:[]}]){
+  const w=sample()
+  Object.assign(w.records[0],patch)
+  assert.deepEqual(quoteBriefs(w,now),[])
+ }
+ for(const patch of [{confirmOnly:true},{source:'https://example.org/'},{primeDeadline:'2027-01-13T21:00Z'},{quoteDeadline:'2027-01-13T22:00Z'}]){
+  const w=sample()
+  Object.assign(w.records[0].tradeRequests[0],patch)
+  assert.deepEqual(quoteBriefs(w,now),[])
+ }
+ for(const i of [0,1]){
+  const w=sample()
+  w.sources[i].ok=false
+  assert.deepEqual(quoteBriefs(w,now),[])
+ }
+ for(const watch of [null,{}, {...sample(),expired:true},{...sample(),unavailable:true}])assert.deepEqual(quoteBriefs(watch,now),[])
+ assert.deepEqual(quoteBriefs(sample(),now+day),[])
+})
+test('no opening-only results, no city leakage and no expired example in Find Work',()=>{
+ const w=sample(),s=school()
+ w.records.push(s)
+ w.sources.push({name:s.source,ok:true})
+ const list=quoteBriefs(w,now)
+ assert.equal(list.length,2)
+ assert.deepEqual(availableBriefs(list,{city:'Walnut Creek',trade:'Electrical'},now),[])
+ assert.equal(availableBriefs(list,{city:'Richmond',trade:'Electrical'},now)[0].id,'kennedy')
+ assert.equal(availableBriefs(list,{home:true,trade:'Striping'},now)[0].id,'meters')
+ assert.deepEqual(availableBriefs(list,{},now+day),[])
+ const [walkthrough]=availableBriefs(list,{home:true},now+day)
+ assert.equal(walkthrough.id,'ramps')
+ assert.equal(walkthrough.quote,undefined)
+ assert.match(walkthrough.change,/item 10.*item 11/)
+ s.addenda='Changed'
+ assert.equal(quoteBriefs(w,now).length,1)
+})
+test('an open tab drops the clock at the trade cutoff, before the owner opening',()=>{
+ const cutoff=Date.parse('2027-01-13T18:00Z')
+ const watch={...sample(),at:new Date(cutoff-3600000).toISOString()}
+ const items=quoteBriefs(watch,cutoff-1)
+ assert.equal(items.length,1)
+ assert.deepEqual(quoteBriefs(watch,cutoff),[])
+ assert.deepEqual(availableBriefs(items,{},cutoff),[])
+})

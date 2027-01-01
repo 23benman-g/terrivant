@@ -1,0 +1,35 @@
+.quote-brief{scroll-margin-top:96px;margin:24px auto 32px;color:var(--carbon);font:16px/1.48 var(--sans);overflow-wrap:anywhere}
+.quote-brief .qb-bar,.quote-brief .qb-buttons,.quote-brief .qb-sources{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap}
+.quote-brief .qb-bar{justify-content:space-between;margin-bottom:12px}
+.quote-brief .qb-kicker,.quote-brief .qb-location{font:600 12px/1.45 var(--sans);color:var(--harbor-dark);letter-spacing:.085em;text-transform:uppercase}
+.quote-brief .qb-kicker::before{content:"";display:inline-block;width:26px;border-top:2px solid var(--bay);margin:0 10px 4px 0}
+.quote-brief .qb-buttons{gap:0 17px}
+.quote-brief .qb-buttons button{font:500 15px/1.35 var(--sans);min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:5px 0;background:none;color:var(--slate);cursor:pointer}
+.quote-brief .qb-buttons button[aria-pressed=true],.quote-brief .qb-buttons button:hover{color:var(--harbor-dark);border-color:var(--harbor)}
+.quote-brief .qb-body{display:grid;grid-template-columns:1fr 1fr;gap:22px 5%;padding:clamp(18px,3vw,36px);border-top:2px solid var(--harbor);background:var(--wash)}
+.quote-brief h2{font:400 clamp(27px,2.65vw,40px)/1.12 var(--serif);letter-spacing:-.03em;color:#183f42;margin:7px 0 18px}
+.quote-brief h3{margin:0 0 5px;color:#183f42;font:600 17px/1.35 var(--sans);letter-spacing:normal}
+.quote-brief p{font:inherit;margin:0}
+.quote-brief .qb-time{display:grid;gap:3px;padding-left:15px;border-left:3px solid var(--bay);margin:0 0 19px;color:var(--harbor-dark)}
+.quote-brief .qb-time strong{font-size:15px;font-weight:600}
+.quote-brief .qb-time time{font-size:clamp(20px,2vw,27px);line-height:1.24;font-weight:550;letter-spacing:-.02em;color:#173f42}
+.quote-brief .qb-time span{font-size:15px;color:var(--carbon)}
+.quote-brief .qb-estimate{align-self:center;padding-left:7%;border-left:1px solid #c9dcdc}
+.quote-brief .qb-estimate label{display:flex;gap:12px;padding:12px 0;align-items:flex-start;cursor:pointer;font:inherit;min-height:44px;margin:0}
+.quote-brief .qb-estimate label+label{border-top:1px solid var(--rule)}
+.quote-brief .qb-estimate input[type=checkbox]{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--harbor-dark);cursor:pointer}
+.quote-brief .qb-sources{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:8px}
+.quote-brief .qb-sources a{display:inline-flex;align-items:center;min-height:44px;color:var(--harbor-dark);font:550 14px/1.4 var(--sans);text-underline-offset:4px;text-decoration:underline}
+.quote-brief .qb-sources small{margin-left:auto;font:400 13px/1.5 var(--sans);color:var(--slate)}
+@media(max-width:780px){
+ .quote-brief{font-size:15px}
+ .quote-brief .qb-body{grid-template-columns:1fr;gap:19px}
+ .quote-brief .qb-estimate{border:0;padding:0}
+ .quote-brief .qb-sources{gap:0 14px}
+ .quote-brief .qb-sources small{margin:7px 0 0;width:100%}
+ .quote-brief .qb-buttons{gap:0 12px}
+ .quote-brief .qb-buttons button{font-size:14px}
+}
+.welcome .maplink[href="#quote-preview"]{color:var(--harbor-dark);font-weight:550;margin-right:18px}
+.welcome #preview-label{display:block;margin-left:0}
+.quote-brief[hidden]{display:none}

@@ -1,6 +1,7 @@
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
 import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
+import {quoteBriefs} from '../lib/quote-briefs.mjs'
 import {tradeNotices} from '../lib/trade-notices.mjs'
 import {availability} from '../lib/availability.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
@@ -92,6 +93,7 @@ export default async function handler(req,res){
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
    if(!full&&!trial)data.publicNotices=tradeNotices(watch)
+   if(!full)data.quoteBriefs=quoteBriefs(watch)
    if(!full){
     // The list of choices is regional. The rows and history stay access-limited.
     data.trades=catalog.trades
@@ -105,10 +107,13 @@ export default async function handler(req,res){
     submissionsUnavailable:!!watch.submissionsUnavailable,manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
   }
   if(action==='preview'&&get){
-   let feed,scope={}
-   try{[feed,scope]=await Promise.all([reviewed(),entitlement(user)])}catch{feed=inventory().feed}
+   let feed,scope={},monitor
+   try{[feed,scope,monitor]=await Promise.all([reviewed(),entitlement(user),signals().catch(()=>null)])}catch{feed=inventory().feed}
    const {full=false,trial=false}=scope
    const data=preview(feed,full,trial,scope.picks)
+   // A monitor outage must leave map and free project access intact.
+   data.quoteBriefs=[]
+   if(monitor)try{data.quoteBriefs=quoteBriefs(guardBoard(visible(monitor,true),feed))}catch{console.warn('Public quote examples unavailable')}
    if(user){
     const [finder,workspace]=await Promise.all([read('finder/'+user.id),full?read('workspace/'+user.id):{}])
     // Trial bookmarks live in Find Work. Paid accounts also have workspace

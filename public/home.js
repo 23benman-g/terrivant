@@ -35,7 +35,7 @@
   if(!r.ok)throw Error()
   return r.json()
  }
- let account={},regional
+ let account={},regional,showBrief
  const trade=$('trade'),scope=$('scope')
  function updateSelection(){
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
@@ -50,6 +50,7 @@
    const anchor=account.mail&&!account.passkey&&!account.trialBlocked&&!account.trialUsed?(account.trialEligible?'#professional':'#entry'):''
    $('offer').href='/account'+query+anchor
   }
+  showBrief?.()
   if(!regional)return
   const counts=regional[value]
   const matches=n=>n===1?' match':' matches'
@@ -77,7 +78,14 @@
   $('updated').textContent='Checked '+new Date(at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT'
   $('snapshot').hidden=false
  }).catch(()=>{})
- read('preview').then(d=>{
+ const preview=read('preview')
+ Promise.all([import('./quote-brief.js'),preview.catch(()=>({}))]).then(([{quotePanel},d])=>{
+  const panel=quotePanel($('quote-preview'))
+  showBrief=()=>panel(d.quoteBriefs,{home:true,trade:trade.value})
+  showBrief()
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)showBrief()})
+ }).catch(()=>{})
+ preview.then(d=>{
   if(d.trial||d.full)$('samples-label').textContent=d.trial?'Your trial':'Professional'
   const cards=d.examples.slice(0,2).map(r=>{
    const a=document.createElement('a')

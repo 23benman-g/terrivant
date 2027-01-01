@@ -5,8 +5,10 @@ import {tradeOptions,resolveScope,syncScope,accountPath,previewMessage,agencyBid
 import {quoteCopy,inquiry,needsTime,packageCheck,packageDraft,referralDraft} from './quote-inquiry.js'
 import {suggest} from './invitation.js'
 import {report} from './exports.js'
+import {quotePanel} from './quote-brief.js'
 
 const $=id=>document.getElementById(id)
+const showBrief=quotePanel($('quote-preview'))
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]))
 const src=(url,name='Source')=>/^https:\/\//i.test(url||'')?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+' ↗</a>':''
 const action=(key,title,id='',cls='',extras='')=>'<button type="button" class="'+cls+'" data-do="'+key+'" data-id="'+esc(id)+'" '+extras+'>'+esc(title)+'</button>'
@@ -394,10 +396,15 @@ function render(){
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
- $('meta').hidden=onlyPrivate
+ const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
+ showBrief(data.quoteBriefs,{hidden:!eligible,trade:p.trade,city:p.city,onExpire:render})
+ const showingBrief=!$('quote-preview').hidden
+ $('meta').hidden=onlyPrivate||showingBrief
  $('results').hidden=onlyPrivate
  const limit=view==='brief'&&!$('query').value&&!f?Math.min(n,3):n
- const notices=n?[]:previewNotices(f)
+ // Keep other matching public notices, without repeating the same invitation.
+ const notices=n?[]:previewNotices(f).filter(notice=>!showingBrief||
+  !data.quoteBriefs?.some(b=>b.expires>Date.now()&&b.links.some(([,url])=>url===notice.url)))
  $('meta').innerHTML='<strong>'+(limit<n?'Top '+limit+' of ':'')+n+' '+(view==='firms'?(n===1?'company':'companies'):view==='changes'?(n===1?'update':'updates'):(n===1?'match':'matches'))+'</strong>'+
  '<span class="muted">'+(view==='firms'?'All locations · published roles':view==='saved'?'Across your shortlist':browseAll?'All trades and locations':criteria())+'</span>'
  const empty=view==='saved'&&!rows.some(r=>r.saved||r.tracking)?'Save an opportunity to put it on your shortlist.':view==='changes'?'No updates match this view.':view==='firms'&&f==='watch'?'Follow a company to track its projects here.':'Try another city or trade, or clear your filters.'
@@ -405,6 +412,7 @@ function render(){
  const gated=!data.full&&['all','early','reports','brief'].includes(view)
  const removeFilter=!n&&view==='all'&&f&&filterRows('').length?action('remove-filter','Show matching work','','bordered'):''
  $('results').innerHTML=n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
+  showingBrief&&!notices.length?'<div class="daily">'+removeFilter+action('browse',data.trial?'View trial projects':'View free projects','','under')+'</div>':
   gated?noPreviewMatches(f,removeFilter,notices):'<div class="zero"><h2>No matches here</h2><p>'+empty+'</p>'+removeFilter+action('browse',data.full?'Browse all opportunities':data.trial?'View trial projects':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
  $('end').innerHTML=(limit<n?action('tab','See all opportunities →','all','bordered'):n>cap?action('more','Show '+Math.min(24,n-cap)+' more','','bordered'):'')+
   (data.full?'<p class="note">'+data.count+' active projects · '+(data.rows.length-data.count)+' additional board listings. Unlinked notices may refer to the same work. Confirm eligibility and addenda with the issuer.</p>':
