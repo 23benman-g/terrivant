@@ -129,6 +129,7 @@ export function estimateModel(r,trade='',now=Date.now()){
   lines.unshift(note)
   source(attendance.url,'Attendance requirements')
  }
+ if(r.scheduleOnlyReview)lines.push('The county index and project notice agree on timing. Recheck scope, contact details and addenda before relying on the rest of the file.')
  const fileStatus=r.fileIncomplete?'PDF comparison incomplete. Open the current documents before pricing.':
   current(r.fileChecked,now,1)?'PDF metadata checked · '+clock(r.fileChecked):''
  const finished=['Won','Lost'].includes(r.tracking?.stage)

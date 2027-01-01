@@ -76,3 +76,17 @@ test('Signed county walk plus Addendum 1 restore only the agency clock while the
  assert.deepEqual(run({},{ref:'135-2504'}).events,[])
  assert.deepEqual(run({},{},'Manual review required').events,[])
 })
+
+import {recoveredCountySource} from '../lib/project-updates.mjs'
+test('Only a matched current county index, detailed conference, specification link and notice restore availability',()=>{
+ const m=attach(detail('bd2384','1/12/27 10:00am','A mandatory pre-bid conference. Meet in the lobby. Immediately following the pre-bid conference on January 12, 2027, there will be an in-person mandatory Job Site Visit at 597 CENTER AVENUE.'))
+ const c={url:m.url,status:'partial',kind:'notice',at,labels:[]}
+ Object.assign(m,{revisionCheck:c,checkedAt:at,documents:[{label:'Specifications'}]})
+ const [b]=file(m).bids
+ assert.equal(recoveredCountySource([b],[m],now),true)
+ for(const v of [{stale:true},{disputed:true},{deadline:''},{attendance:''},{attendanceChecked:false},{documents:[]},{revisionCheck:{...c,status:'failed'}},{revisionCheck:{...c,labels:['Addendum 1']}}]){
+  assert.equal(recoveredCountySource([b],[{...m,...v}],now),false)
+ }
+ assert.equal(recoveredCountySource([{...b,walk:'2027-01-13T10:00:00-08:00'}],[m],now),false)
+ assert.equal(recoveredCountySource([b],[m,m],now),false)
+})
