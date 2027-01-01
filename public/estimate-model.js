@@ -9,7 +9,7 @@ export function web(value){
   return u.protocol==='https:'&&!u.username&&!u.password?u.href:''
  }catch{return ''}
 }
-const relevant=['deadline','tradeRequests','addenda','questions','walk','listedDate','noticeDates','disposition']
+const relevant=['deadline','tradeRequests','addenda','questions','walk','meeting','attendance','listedDate','noticeDates','disposition']
 const transition=(a,b)=>[a||'Unconfirmed',b||'Recheck with issuer'].join(' → ')
 const timing=items=>(Array.isArray(items)?items:[]).filter(i=>clock(i?.quoteDeadline)).map(i=>[i.name,clock(i.quoteDeadline)].filter(Boolean).join(' · ')).slice(0,3).join(', ')
 export function updateLines(h){
@@ -17,6 +17,7 @@ export function updateLines(h){
  if(changed('pdfUpdate'))return ['The publisher’s PDF metadata changed at the same link. Compare the current file with your copy.']
  if(h.type==='removed')return ['Listing removed. Confirm its status with the issuer.']
  if(h.type==='new')return ['New listing on the source board.']
+ if(changed('attendance'))list.push('Meeting instructions updated. Check attendance and sign-in requirements.')
  if(changed('disposition')&&b.disposition)list.push('Issuer status · '+b.disposition)
  if(changed('addenda')){
   const before=a.addenda,after=b.addenda
@@ -26,7 +27,7 @@ export function updateLines(h){
   const old=timing(a.tradeRequests),next=timing(b.tradeRequests)
   list.push(old!==next?'Trade pricing · '+transition(old,next):'Trade invitation changed. Recheck the pricing instructions.')
  }
- for(const [k,name] of [['deadline','Source deadline'],['walk','Site walk'],['questions','Questions due'],['listedDate','Published date'],['noticeDates','Notice dates']]){
+ for(const [k,name] of [['deadline','Source deadline'],['walk','Site walk'],['meeting','Virtual meeting'],['questions','Questions due'],['listedDate','Published date'],['noticeDates','Notice dates']]){
   if(!changed(k))continue
   const format=['listedDate','noticeDates'].includes(k)?v=>v:v=>clock(v)
   list.push(name+' · '+transition(format(a[k]),format(b[k])))
@@ -74,8 +75,8 @@ export function estimateModel(r,trade='',now=Date.now()){
  const changedPrice=changes.find(h=>h.fields?.some(k=>['deadline','tradeRequests','listedDate','noticeDates'].includes(k)))
  const labels=[...new Set([...valid.flatMap(x=>(x.labels||[]).map(s=>x.priorRound?'Earlier RFQ · '+s:s)),...live.map(m=>m.addenda)].filter(Boolean))]
  const brief=bids.find(b=>b.note&&/addend|amendment|revisi|extended|postpon/i.test(b.note))
- const activeLine=(h,text)=>!['Site walk','Questions due'].some(k=>text.startsWith(k+' · ')&&
-  Date.parse(h.after?.[k==='Site walk'?'walk':'questions'])<=now)
+ const activeLine=(h,text)=>!['Site walk','Virtual meeting','Questions due'].some(k=>text.startsWith(k+' · ')&&
+  Date.parse(h.after?.[k==='Site walk'?'walk':k==='Virtual meeting'?'meeting':'questions'])<=now)
  let lines=change?updateLines(change).filter(t=>activeLine(change,t)):[]
  if(changeDocs&&changeDocs!==change)lines.push(...updateLines(changeDocs).filter(s=>/^(Addend|Published|The publisher)/.test(s)))
  if(changedPrice&&changedPrice!==change)lines.push(...updateLines(changedPrice).filter(s=>/^(?:Trade pricing|Source deadline|Notice dates|Published date)/.test(s)))
@@ -112,10 +113,17 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(changeDocs&&changeDocs!==change)source(changeDocs.documentUrl||changeDocs.url,'Revised file')
  for(const c of checks)if(c.status==='failed')source(c.url,'Recheck with issuer')
  for(const b of bids)source(b.addenda,'Addenda')
- for(const b of live)for(const d of b.documents||[])if(/addend|amend|revis|^campus|attendance sheet|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
+ for(const b of live)for(const d of b.documents||[])if(/addend|amend|revis|^campus|attendance sheet|walk sign-in|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
  const item=(r.clues||[]).find(c=>c.trade===guide.trade&&c.fieldReview&&c.term&&web(c.source))
  if(item)source(item.source,'Scope evidence')
  source(bids[0]?.source||r.source,'Original notice')
+ const attendance=live.find(m=>m.attendance&&!m.disposition&&!m.disputed)
+ if(attendance){
+  const past=Date.parse(attendance.walk||attendance.meeting)<=now
+  const note=past&&attendance.eligibility?'The listed meeting has passed. Verify attendance and eligibility before estimating.':attendance.attendance
+  lines.unshift(note)
+  source(attendance.url,'Attendance requirements')
+ }
  const fileStatus=r.fileIncomplete?'PDF comparison incomplete. Open the current documents before pricing.':
   current(r.fileChecked,now,1)?'PDF metadata checked · '+clock(r.fileChecked):''
  const finished=['Won','Lost'].includes(r.tracking?.stage)
@@ -133,7 +141,7 @@ export function estimateModel(r,trade='',now=Date.now()){
   'Confirm who is taking prices and ask for the current plans, addenda and quote cutoff.'
  return {...guide,choices,coverage,fileStatus,action,warning,state,quotes,dates,dayOnly:!priorRound&&!warning&&!stop&&dayOnly?.listedDate,
   lines,changeAt:change?.at,labels,links:[...register],evidence:item?.term?(revise?'Earlier takeoff · Verify against the revision · ':'')+item.term:'',
-  changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
+  changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,attendance?.attendance,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
 }
 
 // A held date is an upcoming solicitation whose schedule cannot be exported.

@@ -83,6 +83,7 @@ export function events(r,now){
  const list=[]
  for(const b of r.bids.filter(b=>['open','restricted','qualification'].includes(b.status))){
   for(const [label,k] of [['Site visit','walk'],['Questions due','questions'],[b.status==='qualification'?'Qualifications due':'Bid due','due']]){
+   if(k==='walk'&&r.boards.some(m=>!m.stale&&m.url===b.source&&m.meeting&&Date.parse(m.meeting)===Date.parse(b[k])))continue
    if(zoned(b[k])&&Date.parse(b[k])>now&&Date.parse(b[k])<=Date.parse(b.due))list.push({label,date:b[k],url:b.source})
   }
  }
@@ -91,8 +92,9 @@ export function events(r,now){
   if(m.stale||!zoned(m.deadline)||Date.parse(m.deadline)<=now)continue
   const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)
   const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
+  if(upcoming(m.meeting)&&!listed('Virtual pre-bid',m.meeting))list.push({label:'Virtual pre-bid meeting · optional',date:m.meeting,url:m.url})
   if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
-  if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
+  if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.url?.startsWith('https://www.cccplanroom.com/')?m.url:m.documents?.[0]?.url||m.url})
   if(m.invitation||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
