@@ -10,3 +10,16 @@ test('coverage reports distinguish listing, detail and register without URLs or 
   {r:{...r,boards:[{partner:true}]},b:false,c:[]}],now)
  assert.deepEqual(gaps,{'Board only · example.gov':1,'Check failed · example.gov':1,'Notice only · example.gov':1,'Unmonitored · example.gov':1})
 })
+
+import {heldSources} from '../lib/coverage-health.mjs'
+import {heldDate,reviewReason} from '../public/estimate-model.js'
+test('Held dates stay actionable without publishing project names, URLs or raw warnings',()=>{
+ const now=Date.parse('2027-01-01T08:00Z')
+ const due='2027-01-06T14:00:00-08:00'
+ const row={dateWarning:'Board and project deadlines differ. Internal text',status:'stale',bids:[{kind:'open',due,source:'https://www.example.gov/secret'}]}
+ assert.equal(heldDate(row,now),true)
+ assert.equal(heldDate(row,Date.parse(due)),false)
+ assert.equal(heldDate({...row,dateWarning:''},now),false)
+ assert.equal(reviewReason(row,now),row.dateWarning)
+ assert.deepEqual(heldSources([row,{...row,partner:true}]),{'Board time · example.gov':1})
+})

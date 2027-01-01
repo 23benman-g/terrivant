@@ -136,9 +136,16 @@ export function estimateModel(r,trade='',now=Date.now()){
   changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
 }
 
+// A held date is an upcoming solicitation whose schedule cannot be exported.
+// Keep it discoverable even when the normal ranking marks it stale.
+export function heldDate(row,now=Date.now()){
+ return !!row.dateWarning&&row.bids.some(b=>['open','restricted','qualification'].includes(b.kind)&&Date.parse(b.due)>now)
+}
+
 // Show review work only when there is a current solicitation or unanswered
 // schedule question. A planning record without a bid isn't an overdue check.
 export function reviewReason(row,now=Date.now()){
+ if(heldDate(row,now))return row.dateWarning
  if(['award','results','closed','cancelled','rejected','early','forecast'].includes(row.status))return ''
  const boards=row.boards||[],bids=row.bids||[]
  if(row.catalogCheck?.priorRound&&!bids.some(b=>Date.parse(b.due)>now)&&!boards.some(m=>m.deadline||m.invitation)&&!row.requests?.length&&!row.package)return ''
