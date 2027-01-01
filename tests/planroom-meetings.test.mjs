@@ -46,3 +46,33 @@ test('A separately published field visit has its own day and stays out of upcomi
  assert.equal(classify(file(m),now).events.length,1)
  assert.equal(detail('bd2376','12/14/26 10:00am',body.replace('December 15','December 16')).meeting,undefined)
 })
+
+import {applySchedule} from '../lib/project-updates.mjs'
+test('Signed county walk plus Addendum 1 restore only the agency clock while the exact evidence remains current',()=>{
+ const source='https://www.cccplanroom.com/projects/2381/details/brookside-cottages-emergency-sleeping-shelters-project-no-135-2505'
+ const deadline='2027-01-27T14:00:00-08:00',old='2027-01-13T14:00:00-08:00'
+ const rev={kind:'register',status:'checked',url:source,at,signature:'67c7fe48a815b154223f18cf',labels:['Addendum 1']}
+ const board={id:'ccc-abc',url:source,deadline,checkedAt:at,title:'Brookside Cottages 135-2505',eligibility:'Mandatory pre-bid meeting.',
+  walkSheet:'https://www.cccplanroom.com/preview/document/2381/26224',revisionCheck:rev}
+ function run(change={},bid={},warning='Review source unavailable'){
+  const r=file({...board,...change})
+  r.warning=warning
+  Object.assign(r.bids[0],{ref:'135-2505',due:old,walk:'2026-12-18T10:00:00-08:00'},bid)
+  applySchedule(r,r.boards,[],now)
+  return classify(r,now)
+ }
+ const r=run()
+ assert.equal(r.status,'restricted')
+ assert.deepEqual(r.events.map(x=>x.date),[deadline])
+ assert.equal(r.quotes.length,0)
+ assert.equal(r.bids[0].originalDue,old)
+ const model=estimateModel(r,'Electrical',now)
+ assert.match(model.lines.join(' '),/item 9/)
+ assert.match(model.links[0][0],/26260/)
+ for(const change of [{walkSheet:''},{deadline:old},{stale:true},{disputed:true},{revisionCheck:{...rev,status:'failed'}},
+  {revisionCheck:{...rev,signature:'new'}},{revisionCheck:{...rev,labels:['Addendum 1','Addendum 2']}}]){
+  assert.deepEqual(run(change).events,[])
+ }
+ assert.deepEqual(run({},{ref:'135-2504'}).events,[])
+ assert.deepEqual(run({},{},'Manual review required').events,[])
+})

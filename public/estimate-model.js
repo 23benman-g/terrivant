@@ -103,6 +103,11 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(!lines.length&&labels.length)lines.push('Listed by the issuer · '+labels.join(', '))
  if(!lines.length&&history.length)lines=updateLines(history[0]).filter(t=>activeLine(history[0],t))
  if(!lines.length)lines.push(scan||check?'No recent revision recorded here. Check the latest notice before pricing.':'No recent change on file. Check the issuer’s documents before pricing.')
+ const reviewed=bids.find(b=>b.reviewedAddendum&&current(b.clockChecked,now,1))
+ if(reviewed&&!warning){
+  lines=[reviewed.reviewedAddendum,...lines.filter(s=>!reviewed.reviewedAddendum.includes(s)&&!s.startsWith('Addendum 1 moved'))]
+  source(reviewed.addenda,'Addendum 1 · county PDF')
+ }
  if(priorRound)lines=['The county’s combined fire station and youth center RFQ is closed. The listed addenda belong to that earlier round.']
  for(const c of valid){
   for(const d of [...(c.documents||[])].reverse())source(d.url,d.label||'Revised document')
@@ -120,7 +125,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const attendance=live.find(m=>m.attendance&&!m.disposition&&!m.disputed)
  if(attendance){
   const past=Date.parse(attendance.walk||attendance.meeting)<=now
-  const note=past&&attendance.eligibility?'The listed meeting has passed. Verify attendance and eligibility before estimating.':attendance.attendance
+  const note=past&&attendance.eligibility&&!reviewed?'The listed meeting has passed. Verify attendance and eligibility before estimating.':attendance.attendance
   lines.unshift(note)
   source(attendance.url,'Attendance requirements')
  }
