@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {catalogWatch} from '../lib/catalog-watch.mjs'
+import {checkRevisions} from '../lib/revision-check.mjs'
+import {applyNoticeClock,publicCheck} from '../lib/project-updates.mjs'
+import {localDate} from '../lib/monitor.mjs'
+import {classify} from '../public/rank.js'
+
+const now=Date.parse('2027-01-01T04:00:00Z')
+const due='2027-01-05T12:00:00-08:00',step=1800000
+const port='https://www.portofoakland.com/business/bids-rfp-center'
+const pdf='https://www.portofoakland.com/wp-content/uploads/2026/11/202611M1-AD-COPY-rev.pdf'
+const portRow=(link,day=5)=>'<tr><td>Notice</td><td><a href="'+link+'">Repair</a></td><td>01/0'+day+'/2027 until 12:00 pm [Pacific Time]</td><td>Current</td></tr>'
+const county='https://gsa.acgov.org/do-business-with-us/contracting-opportunities/'
+const one=(source,id=1,when=due)=>({id,source,bids:[{source,due:when,kind:'open',checked:'2026-12-31'}],boards:[],changes:[],contacts:[],firms:[]})
+const html=body=>new Response(body,{headers:{'Content-Type':'text/html'}})
+const watch=(row,body,previous={},at=now)=>catalogWatch({rows:[row],previous,now:at,request:async()=>html(body)})
+test('Port calendar binds only to the exact bid PDF and carries a verified extension through a transient failure',async()=>{
+ const r=one(pdf),src=portRow(pdf)+portRow(pdf.replace('M1','M2'),7)
+ const a=await watch(r,src)
+ assert.equal(a[1].url,port)
+ assert.equal(a[1].noticeDeadline,due)
+ assert.equal(a[1].baselineDue,due)
+ for(const body of [src+src,src.replace(pdf,'other.pdf'),src.replace('Current','Closed'),src.replace('Pacific Time','Mountain Time')]){
+  const bad=await watch(r,body,a,now+step)
+  assert.equal(bad[1].status,'failed')
+  assert.equal(bad[1].at,a[1].at)
+ }
+ const first=await watch(r,portRow(pdf,6))
+ assert.equal(first[1].conflict,true)
+ const failed=await watch(r,'denied',a,now+step)
+ const b=await watch(r,portRow(pdf,6),failed,now+2*step)
+ r.catalogCheck=publicCheck(b[1])
+ applyNoticeClock(r,b[1],now+2*step)
+ assert.equal(r.bids[0].due,'2027-01-06T12:00:00-08:00')
+ assert.equal(r.bids[0].originalDue,due)
+ assert.equal(classify(r,now+2*step).events.length,1)
+ const unsafe=await catalogWatch({rows:[pdf+'?secret=1',pdf.replace('.com/','.com.invalid/'),pdf.replace('2026','..')].map((url,i)=>one(url,i)),now,request:()=>{throw Error()}})
+ assert.deepEqual(unsafe,{})
+})
+test('Alameda County validates the bid key and accepts only that bid’s public addenda',async()=>{
+ const url=county+'current-bid/?bidid=3256',r=one(url,1,'2027-01-29T14:00:00-08:00')
+ const prefix='https://alamedacountyca.gov/gsaapp/purchasing/bidContent_ftp/rfpDocs/'
+ const page='<link rel="canonical" href="'+county+'current-bid/"><h2>Bid Number RFPQ #23068</h2> Due Date/Time 01/29/2027<br>2:00 PM Contact Person <div>Project Related Documents</div>RFP/Q Addendum '+
+  '<a href="'+prefix+'3256_RFPQ%2323068-RehabilitationAddendum01.pdf">File</a><a href="'+prefix+'3300_WrongAddendum02.pdf">Wrong</a>'
+ const a=await watch(r,page)
+ assert.equal(a[1].kind,'register')
+ assert.deepEqual(a[1].labels,['Addendum 1'])
+ assert.equal(a[1].noticeDeadline,r.bids[0].due)
+ const wrong=await watch(r,page.replaceAll('3256','3355').replace('23068','12345'))
+ assert.equal(wrong[1].status,'failed')
+ const b=await catalogWatch({rows:[r],now,request:async u=>u===url?html('Not available'):html('<tr><td><a href="'+url+'">RFPQ #23068</a></td><td>01/29/2027 2:00 PM</td></tr>')})
+ assert.equal(b[1].kind,'notice')
+ assert.equal(b[1].backup,true)
+ assert.equal(b[1].baselineDue,undefined)
+})
+test('county public works distinguishes a published cutoff from a season and preserves an undated forecast',async()=>{
+ const url='https://www.contracosta.ca.gov/10737/Project'
+ const content='<h1>Notice to Bidders</h1> Director will receive sealed bids through the Public Works Online Planroom until 2:00 p.m. on Tuesday, January 26, 2027.'
+ const a=await watch(one(url,1,'2027-01-26T14:00:00-08:00'),content)
+ assert.equal(a[1].noticeDeadline,'2027-01-26T14:00:00-08:00')
+ const winter='<h1>Project</h1> Bid Due Date: Winter 2027'
+ const b=await watch(one(url),winter)
+ assert.equal(b[1].status,'failed')
+ const c=await watch({id:3,bids:[{kind:'notice',source:url}]},winter)
+ assert.equal(c[3].forecast,true)
+ assert.equal(c[3].noticeDeadline,undefined)
+})
+test('project in an Overaa title is not a field separator and a transient upstream error is retried once',async()=>{
+ const title='Example Project – Improvements For Basins (1) & (2)'
+ const r={title,id:'overaa-basin',url:'https://www.overaa.com/subcontractor-bids/test/',deadline:due}
+ let calls=0
+ await checkRevisions([r],[],now,async()=>{
+  if(!calls++)throw Error('HTTP 503')
+  return 'Bid Details for '+title+' Project '+title+' Owner Agency Bid Time 01/05/2027 12:00 PM Description Details'
+ },AbortSignal.timeout(3000),localDate)
+ assert.equal(calls,2)
+ assert.equal(r.revisionCheck.status,'partial')
+ assert.equal(r.revisionCheck.noticeDeadline,due)
+})

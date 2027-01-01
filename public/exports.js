@@ -28,6 +28,9 @@ const contact=r=>{
 const contactRole=c=>c?.programReferral||c?.reportContact||c?.filingContact||c?.nameMatch||c?.walkAttendee?combine([contactType(c),c.role]):c?.role
 const describe=c=>c?combine([c.name,contactRole(c),c.projectNamed?'Named in project record':c.contractor&&c.office?'Company contact':'',c.phone,c.email]):''
 const team=r=>r.firms.map(f=>combine([f.name,f.person,f.role,f.historic?'Historical':'',f.asOf,url(f.source)])).join(' | ')
+const finished=r=>['Won','Lost'].includes(r.tracking?.stage)
+const schedulable=r=>!finished(r)&&!r.terminal&&!r.dateWarning&&!r.warning
+const upcoming=(e,now)=>/T.+(?:Z|[+-]\d\d:\d\d)$/.test(e.date)&&Date.parse(e.date)>now
 const safe=s=>csvCell(/^\s*[-=+@]/.test(String(s??'').normalize('NFKC'))?"'"+s:s)
 export function csv(rows,now){
  const headings=['Snapshot PT','Project','City','Address','Reference','Type','Stage','Bid status','Score','Score factors','Trade basis','Trade terms','Next action','Dates PT','Contact','Role','Phone','Email','Contact record','Firm and role evidence','Publisher','Record source','Last change','Saved','Scope','Check before bidding','Trade cutoffs PT','Published contact channels','Tracking status','My estimate low USD','My estimate high USD','Document links']
@@ -40,7 +43,7 @@ export function csv(rows,now){
    r.nextStep,dates,c?.name,contactRole(c),c?.phone,c?.email,url(c?.contactSource||c?.source),team(r),
    r.publisher,url(r.source),change&&combine([change.label,change.at]),r.saved?'Yes':'No',r.scope,
    r.bids.map(b=>combine([b.title,b.eligibility,b.note,url(b.source)])).join(' | '),
-   (r.quotes||[]).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),
+   (schedulable(r)?r.quotes||[]:[]).filter(q=>upcoming(q,now)).map(q=>combine([q.label,clock.format(Date.parse(q.date)),url(q.url)])).join(' | '),
    r.contacts.filter(c=>!c.historic&&!c.portalOnly&&!r.bids.some(b=>b.restrictedContact)&&(c.phone||c.email)).map(c=>combine([describe(c),url(c.source),url(c.contactSource),url(c.contractorSource),url(c.routeSource),url(c.bluebook),url(c.nameSource),url(c.notice)])).join(' | '),
    r.tracking?.stage,r.tracking?.qty?r.tracking.qty*r.tracking.low:'',r.tracking?.qty?r.tracking.qty*r.tracking.high:'',
    (r.boards||[]).flatMap(m=>(m.documents||[]).map(d=>url(d.url))).join(' | ')]
@@ -54,6 +57,7 @@ export function pricingSheet(rows,now,kind='quotes'){
  const groups=new Map()
  const pending=kind==='ask'
  for(const row of rows){
+  if(finished(row))continue
   const r=classify(row,now)
   if(r.bids.some(b=>b.restrictedContact)||r.contacts.some(c=>c.portalOnly&&!c.historic))continue
   if(r.package){
@@ -99,9 +103,9 @@ export function pricingSheet(rows,now,kind='quotes'){
 
 export function agenda(rows,now){
  const unique=new Map()
- for(const r of rows)for(const event of r.events){
+ for(const r of rows.filter(schedulable))for(const event of r.events){
+  if(!upcoming(event,now))continue
   const ms=Date.parse(event.date)
-  if(!(ms>now)||!/(Z|[+-]\d\d:?\d\d)$/i.test(event.date))continue
   const href=url(event.url)||url(r.source)
   const key=JSON.stringify([r.id??r.name,event.label,ms,href])
   unique.set(key,{r,label:event.label,ms,href,key})

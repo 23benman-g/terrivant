@@ -88,9 +88,12 @@ export function events(r,now){
  }
  for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:f.priceProposal?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
-  if(!m.stale&&zoned(m.walk)&&Date.parse(m.walk)>now&&Date.parse(m.walk)<Date.parse(m.deadline)&&!list.some(x=>Date.parse(x.date)===Date.parse(m.walk)))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
-  if(!m.stale&&Date.parse(m.questions)>now&&Date.parse(m.questions)<Date.parse(m.deadline))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
-  if(m.invitation||m.stale||!zoned(m.deadline)||Date.parse(m.deadline)<=now||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
+  if(m.stale||!zoned(m.deadline)||Date.parse(m.deadline)<=now)continue
+  const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)
+  const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
+  if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
+  if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.documents?.[0]?.url||m.url})
+  if(m.invitation||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
     m.package.bodyDeadline===m.deadline&&m.package.headingDeadline===m.deadline&&m.package.firm&&
     Date.parse(m.package.opens)<=now&&m.id===r.id&&m.url===r.source&&current(m.checkedAt,now,1)
@@ -99,9 +102,20 @@ export function events(r,now){
  return list.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||Number(!!b.quote)-Number(!!a.quote))
 }
 export function classify(r,now=Date.now()){
- // Never turn a conflicting bulletin or a secondary-only time into a calendar reminder.
- const dates=r.boards.filter(m=>!m.invitation&&!m.stale&&m.deadline).map(m=>Date.parse(m.deadline))
- const conflict=r.bids.length===1&&dates.length&&r.bids[0].due&&!dates.includes(Date.parse(r.bids[0].due))
+ // A matching notice cannot override another conflicting time. Independent
+ // procurements and contractors' earlier invitation clocks stay separate.
+ const bid=r.bids.length===1?r.bids[0]:null
+ const notices=r.boards.filter(m=>!m.invitation&&!m.stale)
+ const conflict=bid?.due&&notices.some(m=>{
+  if(m.deadline)return !zoned(m.deadline)||!zoned(bid.due)||Date.parse(m.deadline)!==Date.parse(bid.due)
+  // A day-only bid notice can contradict a date but never set a time.
+  return m.listedDate&&zoned(bid.due)&&!['Forecast','Trade forecast','Trade package','Sub-bids only'].includes(m.stage)&&
+   m.listedDate!==datePT(Date.parse(bid.due))
+ })
+ const milestone=r.milestoneUnconfirmed||bid&&notices.some(m=>(m.deadline||m.url===bid.source)&&
+  ['walk','questions'].some(k=>m[k]&&bid[k]&&(!zoned(bid[k])||!zoned(m[k])||Date.parse(m[k])!==Date.parse(bid[k]))))
+ const unavailable=r.warning||bid?.source&&r.boards.some(m=>!m.invitation&&m.url===bid.source&&(m.stale||m.detail?.failed))&&
+  !notices.some(m=>m.url===bid.source&&!m.detail?.failed)
  const unconfirmed=r.bids.some(b=>/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))
  const removed=r.changes.some(h=>h.type==='removed'&&!r.boards.some(b=>b.id===h.id)&&h.before?.deadline&&r.bids.some(b=>Date.parse(b.due)===Date.parse(h.before.deadline))&&Date.parse(h.at)>Date.parse(r.bids[0]?.checked||'1970-01-01'))
  const pack=r.package, packageConflict=pack?.conflict
@@ -109,10 +123,19 @@ export function classify(r,now=Date.now()){
  const notice=r.boards.find(m=>!m.stale&&(m.disposition||m.disputed))
  const needsReview=c=>c&&(c.status==='failed'||c.conflict||!current(c.at,now,1))
  const uncertain=needsReview(r.catalogCheck)||r.boards.some(b=>!b.stale&&needsReview(b.revisionCheck))
- const changedTime=r.catalogCheck&&r.changes.some(h=>h.local&&h.fields?.includes('noticeDates')&&
+ const changedTime=r.catalogCheck&&!r.noticeClock&&r.changes.some(h=>h.local&&h.fields?.includes('noticeDates')&&
   !r.bids.some(b=>Date.parse(b.checked)>Date.parse(h.at)))
- const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':changedTime?'The notice date changed. Confirm the new time with the issuer.':uncertain?'The latest document check failed. Confirm the schedule at the source.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
- const statuses=r.bids.map(b=>({...b,status:(notice||conflict||removed||uncertain||changedTime)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
+ const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':
+  packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':
+  removed?'Listing removed from the source board. Confirm availability with the issuer.':
+  conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':
+  milestone?'Confirm the site visit and questions deadline with the issuer before scheduling.':
+  changedTime?'The notice date changed. Confirm the new time with the issuer.':
+  r.catalogCheck?.conflict?'The notice and project dates disagree. Confirm with the issuer.':
+  uncertain?'The latest document check failed. Confirm the schedule at the source.':
+  unavailable?'Source review incomplete. Confirm the schedule with the issuer.':
+  unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
+ const statuses=r.bids.map(b=>({...b,status:(notice||conflict||milestone||unavailable||removed||uncertain||changedTime)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
  const early=['Planned','Proposed','In review'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
