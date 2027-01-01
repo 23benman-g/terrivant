@@ -133,7 +133,7 @@ export function calendar(events,now){
   const title=icalText(combine([label,r.name]))
   lines.push('BEGIN:VEVENT','UID:'+encodeURIComponent(key)+'@terrivant.vercel.app','DTSTAMP:'+stamp(now),
    'DTSTART:'+stamp(ms),'SUMMARY:'+title,'LOCATION:'+icalText(combine([r.address,r.city])),
-   'DESCRIPTION:'+icalText([clock.format(ms),r.nextStep,'Confirm requirements and addenda with the issuer. A prime due date may differ from the trade cutoff.',href].filter(Boolean).join('\n')))
+   'DESCRIPTION:'+icalText([clock.format(ms),r.nextStep,'Snapshot only. Recheck dates and addenda before bidding. A prime due date may differ from the trade cutoff.',href].filter(Boolean).join('\n')))
   if(href)lines.push('URL:'+href)
   const delta=ms-now
   const advance=delta>day?'P1D':delta>3600000?'PT1H':delta>900000?'PT15M':delta>60000?'PT1M':'PT0S'
@@ -173,8 +173,11 @@ export function snapshot(rows,profile,now){
     (firms?'<div>Named firms · '+firms+'</div>':'')+
     (c?'<div>Contact · '+link(c.contactSource||c.source,describe(c))+'</div>':'')+
     (bid?'<p>'+escape(clip(combine([bid.eligibility,bid.note])))+' '+link(bid.source,'Procurement record')+'</p>':'')+
+    '<p><b>Next step</b> · '+escape(brief.action)+'</p>'+
+    (brief.warning?'<p><b>'+escape(brief.warning)+'</b></p>':'')+
     '<p><b>What changed</b> · '+escape(brief.lines.join(' '))+'</p>'+
-    '<b>Estimate checklist · '+escape(brief.trade)+'</b><p>'+escape(brief.basis)+'</p><ul>'+brief.items.map(t=>'<li>'+escape(t)+'</li>').join('')+'</ul><small>'+escape(brief.coverage)+'</small>'+
+    '<b>Estimate checklist · '+escape(brief.trade)+'</b><p>'+escape(brief.basis)+'</p><ul>'+brief.items.map(t=>'<li>'+escape(t)+'</li>').join('')+'</ul><small>'+escape(combine([brief.coverage,brief.fileStatus]))+'</small>'+
+    '<div>'+brief.links.slice(0,6).map(([href,label])=>link(href,label)).join(' / ')+'</div>'+
     '<p><b>'+escape(r.nextStep)+'</b></p>'+link(r.source,r.publisher||'Project source')+'</section>'
   }).join('')
 }

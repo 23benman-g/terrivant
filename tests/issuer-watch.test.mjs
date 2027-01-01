@@ -93,3 +93,44 @@ test('a recovered city listing also restores its public register, without refres
  assert.equal(next.records[0].revisionCheck.status,'checked')
  assert.deepEqual(next.records[0].revisionCheck.labels,['Addendum 1'])
 })
+
+import {estimateModel,reviewReason} from '../public/estimate-model.js'
+import {handoff} from '../public/estimate-panel.js'
+test('Historical county qualification evidence never creates an active bid or review obligation',async()=>{
+ const source='https://www.contracosta.ca.gov/10697/District-3-Youth-Center'
+ const r=one(source,1,null)
+ r.bids[0].kind='notice'
+ const path='/projects/2290/addenda/rfq-fs90-district-3-youth-center-project'
+ const link='<a href="'+path+'">Addenda</a>'
+ const detail='<h1 class="project-name">RFQ - FS90 &amp; District 3 Youth Center Project</h1><div class="item status"><h3>Bidding Closed</h3></div> Bid Date 8/18/26 2:00pm '+link
+ const docs='page-project-addenda '+link+[1,2].map(i=>'<section><button class="section__heading">Addendum '+i+'</button><tr class="file-'+i+'"></tr></section>').join('')
+ const run=body=>catalogWatch({rows:[r],now,request:async url=>html(url.endsWith(path)?docs:body)})
+ const a=(await run(detail))[1]
+ assert.equal(a.priorRound,true)
+ assert.equal(a.noticeDeadline,undefined)
+ assert.deepEqual(a.labels,['Addendum 1','Addendum 2'])
+ r.catalogCheck=publicCheck(a)
+ const row=classify(r,now),m=estimateModel(row,'Concrete',now)
+ assert.equal(m.dates.length+m.quotes.length,0)
+ assert.match(m.coverage,/historical/)
+ assert.match(m.action,/closed/)
+ assert.equal(reviewReason(row,now),'')
+ for(const body of [detail.replace('Bidding Closed','Open'),detail.replace('FS90','FS91'),detail.replace('8/18/26','8/18/27')]){
+  assert.equal((await run(body))[1].status,'failed')
+ }
+})
+test('Estimate copy is scoped to public details and shows the actual time of the register scan',()=>{
+ const r=one(pdf),at=new Date(now).toISOString()
+ Object.assign(r,{name:'Bid',tracking:{low:987654,notes:'do not include'},contacts:[{email:'private@example.com'}],
+  boards:[{checkedAt:at,revisionCheck:{status:'checked',kind:'notice',at}}],catalogCheck:{kind:'register',status:'checked',at:'2027-01-01T02:00:00Z'}})
+ const m=estimateModel(r,'Concrete',now)
+ assert.match(m.coverage,/6:00 PM PT/)
+ const result=handoff(r,m,new Set([0]),now)
+ assert.match(result,/\[x\]/)
+ assert.match(result,/does not update/)
+ assert.doesNotMatch(result,/987654|do not include|private@example/)
+ r.fileIncomplete=true
+ assert.match(estimateModel(r,'Concrete',now).fileStatus,/incomplete/)
+ r.catalogCheck.conflict=true
+ assert.match(estimateModel(r,'Concrete',now).coverage,/incomplete/)
+})

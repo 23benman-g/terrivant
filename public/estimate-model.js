@@ -40,20 +40,25 @@ export function estimateModel(r,trade='',now=Date.now()){
  const choices=[...new Set([guide.trade,...(r.trades||[]),...(r.suggested||[])].filter(Boolean))]
  const boards=r.boards||[],bids=r.bids||[],live=boards.filter(m=>!m.stale&&!m.manualOnly&&!m.partner&&current(m.checkedAt,now,1))
  const checks=[r.catalogCheck,...live.map(b=>b.revisionCheck)].filter(Boolean)
- const valid=checks.filter(c=>c.status!=='failed'&&current(c.at,now,1))
- const failed=checks.some(c=>c.status==='failed'||!current(c.at,now,1))
+ const valid=checks.filter(c=>['partial','checked'].includes(c.status)&&!c.conflict&&current(c.at,now,1))
+ const priorRound=valid.some(c=>c.priorRound)&&!live.some(m=>m.deadline||m.invitation)&&!bids.some(b=>Date.parse(b.due)>now)
+ const failed=checks.length!==valid.length
  const latest=arr=>arr.filter(x=>clock(x)).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]
  const check=latest(valid.map(c=>c.at)),scan=latest(live.map(m=>m.checkedAt))
  const checked=bids.map(b=>b.checked).filter(Boolean).sort().pop()||r.review
+ const lastRegister=latest(valid.filter(c=>c.kind==='register'&&c.status==='checked').map(c=>c.at))
+ const note=valid.some(c=>c.backup)?'Agency calendar checked':valid.some(c=>c.forecast)?'Forecast checked':'Public notice checked'
  const coverage=failed?'Document check incomplete. Verify the source.':
-  check?(valid.some(c=>c.kind==='register')?'Addenda register checked':'Public notice checked')+' · '+clock(check):
+  priorRound?'Closed RFQ · historical register checked · '+clock(lastRegister):
+  lastRegister?'Addenda register checked · '+clock(lastRegister):
+  check?note+' · '+clock(check)+' · Confirm the complete addenda list.':
   scan?'Listing checked · '+clock(scan)+' · Check addenda separately.':
   (boards.some(b=>b.stale)?'Listing check overdue. ':checked?'Record reviewed '+checked+'. ':'')+'Confirm changes at the source.'
  const stop=['award','cancelled','closed','rejected','results','stale'].includes(r.status)
  const warning=r.dateWarning||r.warning||(failed?'Confirm current terms before pricing.':'')
- const upcoming=warning||stop?[]:(r.events||[]).filter(e=>clock(e.date)&&Date.parse(e.date)>now)
+ const upcoming=warning||stop||priorRound?[]:(r.events||[]).filter(e=>clock(e.date)&&Date.parse(e.date)>now)
  const quotes=upcoming.filter(e=>e.quote),dates=upcoming.filter(e=>!e.quote)
- const state=warning?'Check current dates':stop?names[r.status]:r.early?'Planning stage':'Trade cutoff unconfirmed'
+ const state=priorRound?'Earlier qualification closed':warning?'Check current dates':stop?names[r.status]:r.early?'Planning stage':'Trade cutoff unconfirmed'
  const dayOnly=live.find(b=>b.listedDate&&!b.deadline&&!b.disputed&&!b.disposition&&b.stage!=='Forecast')
  const register=new Map()
  function source(href,title){
@@ -65,14 +70,14 @@ export function estimateModel(r,trade='',now=Date.now()){
  const change=changes[0]
  const changeDocs=changes.find(h=>h.fields?.some(f=>f==='addenda'||f==='pdfUpdate'))
  const reviewedAfter=changeDocs&&bids.some(b=>b.checked&&Date.parse(b.checked)>Date.parse(changeDocs.at))
- const revise=changeDocs&&!reviewedAfter
+ const revise=!priorRound&&changeDocs&&!reviewedAfter
  const changedPrice=changes.find(h=>h.fields?.some(k=>['deadline','tradeRequests','listedDate','noticeDates'].includes(k)))
- const labels=[...new Set([...valid.flatMap(x=>x.labels||[]),...live.map(m=>m.addenda)].filter(Boolean))]
+ const labels=[...new Set([...valid.flatMap(x=>(x.labels||[]).map(s=>x.priorRound?'Earlier RFQ · '+s:s)),...live.map(m=>m.addenda)].filter(Boolean))]
  const brief=bids.find(b=>b.note&&/addend|amendment|revisi|extended|postpon/i.test(b.note))
  const activeLine=(h,text)=>!['Site walk','Questions due'].some(k=>text.startsWith(k+' · ')&&
   Date.parse(h.after?.[k==='Site walk'?'walk':'questions'])<=now)
  let lines=change?updateLines(change).filter(t=>activeLine(change,t)):[]
- if(changeDocs&&changeDocs!==change)lines.push(...updateLines(changeDocs).filter(s=>/^Addend/.test(s)))
+ if(changeDocs&&changeDocs!==change)lines.push(...updateLines(changeDocs).filter(s=>/^(Addend|Published|The publisher)/.test(s)))
  if(changedPrice&&changedPrice!==change)lines.push(...updateLines(changedPrice).filter(s=>/^(?:Trade pricing|Source deadline|Notice dates|Published date)/.test(s)))
  if(brief&&(!lines.length||reviewedAfter)&&!revise&&!warning){
   // Use a reviewed instruction only when the current register hasn't moved on.
@@ -97,19 +102,38 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(!lines.length&&labels.length)lines.push('Listed by the issuer · '+labels.join(', '))
  if(!lines.length&&history.length)lines=updateLines(history[0]).filter(t=>activeLine(history[0],t))
  if(!lines.length)lines.push(scan||check?'No recent revision recorded here. Check the latest notice before pricing.':'No recent change on file. Check the issuer’s documents before pricing.')
+ if(priorRound)lines=['The county’s combined fire station and youth center RFQ is closed. The listed addenda belong to that earlier round.']
  for(const c of valid){
   for(const d of [...(c.documents||[])].reverse())source(d.url,d.label||'Revised document')
-  source(c.url,c.kind==='register'&&!c.documents?.some(d=>/register/i.test(d.label))?'Addenda register':'Current notice')
+  if(c.listURL)source(c.listURL,'Agency listing')
+  if(!c.backup)source(c.url,c.priorRound?'Closed RFQ':c.kind==='register'&&c.status==='checked'&&!c.documents?.some(d=>/register/i.test(d.label))?'Addenda register':'Current notice')
  }
  if(change)source(change.documentUrl||change.url,'Change source')
+ if(changeDocs&&changeDocs!==change)source(changeDocs.documentUrl||changeDocs.url,'Revised file')
+ for(const c of checks)if(c.status==='failed')source(c.url,'Recheck with issuer')
  for(const b of bids)source(b.addenda,'Addenda')
- for(const b of live)for(const d of b.documents||[])if(/addend|amend|revis/i.test(d.label))source(d.url,d.label)
+ for(const b of live)for(const d of b.documents||[])if(/addend|amend|revis|^campus|attendance sheet|prequalification notice|^specifications$|^plans$/i.test(d.label))source(d.url,d.label)
  const item=(r.clues||[]).find(c=>c.trade===guide.trade&&c.fieldReview&&c.term&&web(c.source))
  if(item)source(item.source,'Scope evidence')
  source(bids[0]?.source||r.source,'Original notice')
- return {...guide,choices,coverage,warning,state,quotes,dates,dayOnly:!warning&&!stop&&dayOnly?.listedDate,
+ const fileStatus=r.fileIncomplete?'PDF comparison incomplete. Open the current documents before pricing.':
+  current(r.fileChecked,now,1)?'PDF metadata checked · '+clock(r.fileChecked):''
+ const finished=['Won','Lost'].includes(r.tracking?.stage)
+ const action=finished?'This bid is marked '+r.tracking.stage.toLowerCase()+'. Keep these documents for your records.':
+  priorRound?'The design-build RFQ closed. Watch for a new trade invitation before pricing.':
+  warning||r.status==='stale'?'Verify the current closing time and latest addendum with the issuer before committing labor.':
+  stop?'Use this file for past pricing and contacts. Confirm a new invitation before quoting.':
+  revise||r.fileIncomplete?'Compare the latest files against your takeoff. Check revised quantities, alternates and acknowledgment requirements.':
+  r.status==='qualification'?'Check who must prequalify and whether your trade needs a separate application.':
+  r.status==='restricted'||r.requests?.some(x=>x.priceProposal)?'Check attendance and eligibility first. Confirm which qualified prime is accepting your scope.':
+  r.early||r.status==='forecast'?'Save the project and watch for a bid package before spending time on a full estimate.':
+  /^Possible trade|^No source match|^Trade found in previous/.test(guide.basis)?'Check the plans for your trade and confirm that a package is available.':
+  quotes.length?'Confirm the submission channel and latest addendum. Work backward from the contractor’s cutoff.':
+  dates.length?'Ask the bidding prime for its trade cutoff and the latest addendum before using the agency schedule.':
+  'Confirm who is taking prices and ask for the current plans, addenda and quote cutoff.'
+ return {...guide,choices,coverage,fileStatus,action,warning,state,quotes,dates,dayOnly:!priorRound&&!warning&&!stop&&dayOnly?.listedDate,
   lines,changeAt:change?.at,labels,links:[...register],evidence:item?.term?(revise?'Earlier takeoff · Verify against the revision · ':'')+item.term:'',
-  changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),quotes.map(q=>q.date)])}
+  changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
 }
 
 // Show review work only when there is a current solicitation or unanswered
@@ -117,11 +141,13 @@ export function estimateModel(r,trade='',now=Date.now()){
 export function reviewReason(row,now=Date.now()){
  if(['award','results','closed','cancelled','rejected','early','forecast'].includes(row.status))return ''
  const boards=row.boards||[],bids=row.bids||[]
+ if(row.catalogCheck?.priorRound&&!bids.some(b=>Date.parse(b.due)>now)&&!boards.some(m=>m.deadline||m.invitation)&&!row.requests?.length&&!row.package)return ''
  const pending=!!(row.requests?.length||row.quotes?.length||row.package||boards.some(m=>m.deadline||m.listedDate||m.invitation)||
   bids.some(b=>['open','restricted','qualification','notice'].includes(b.kind)&&(!b.due||Date.parse(b.due)>now)))
  if(!pending)return ''
  if(row.changes?.some(h=>h.fields?.includes('pdfUpdate')&&!bids.some(b=>Date.parse(b.checked)>Date.parse(h.at))))return 'Compare the replacement PDF'
  if(row.dateWarning)return row.dateWarning
+ if(row.fileIncomplete)return 'Recheck the original PDF'
  if(row.warning||row.status==='stale')return 'Recheck the issuer’s notice'
  const sources=[row.catalogCheck,...boards.filter(m=>!m.stale).map(m=>m.revisionCheck)].filter(Boolean)
  if(sources.some(c=>c.status==='failed'||!current(c.at,now,1)))return 'Document check incomplete'

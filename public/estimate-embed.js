@@ -32,7 +32,7 @@ function draw(state){
  const {row,node}=state
  if(!row||!node.isConnected||node.closest('dialog:not([open])'))return
  const r=classify(row)
- const mark=JSON.stringify([r.status,r.events,r.dateWarning,r.changes[0]?.at,r.boards.map(b=>b.checkedAt),r.catalogCheck?.at,r.review,r.trades,r.suggested,r.clues])
+ const mark=JSON.stringify([r.status,r.events,r.dateWarning,r.changes[0]?.at,r.boards.map(b=>b.checkedAt),r.catalogCheck?.at,r.catalogCheck?.status,r.fileChecked,r.fileIncomplete,r.review,r.trades,r.suggested,r.clues])
  if(state.mark===mark&&node.querySelector('.ep-title'))return
  state.mark=mark
  estimatePanel(node,r,node.dataset.trade||'')

@@ -6,7 +6,7 @@ const district='https://ccop.dot.ca.gov/onestopshop/4'
 const all='https://ccop.dot.ca.gov/allProjects'
 const job='04A7661',road='04-0X7104'
 const target=(number,url=district,due)=>caltransTarget(url,{ref:number,bids:[{kind:'open',due}]})
-const link=n=>n.startsWith('04A')?'https://caleprocure.ca.gov/event/2660/'+n:
+const link=n=>!n.includes('-')?'https://caleprocure.ca.gov/event/2660/'+n:
  'https://cdotprod.service-now.com/cc?id=cc_advertisement_details&ad_id='+n+'&active=true'
 const anchor=n=>'<a href="'+link(n)+'" target="_blank">'+n+'</a>'
 const date='01/12/2027  2:00PM PST',day='2027-01-20',clock='2027-01-12T14:00:00-08:00'
@@ -85,11 +85,16 @@ test('legacy search references resolve only to the official district index, neve
  assert.equal(legacyDistrict(base+'/Search',{ref:'unknown'}),undefined)
 })
 
-test('narrow title crosswalks require independent scope and location evidence and cannot override conflicting IDs',()=>{
- const alias='https://ccop.dot.ca.gov/search?county=Alameda'
- const row={name:'Berkeley and Albany curb ramps',bids:[{kind:'open',due:'2027-01-13T14:00:00-08:00'}]}
- assert.equal(legacyDistrict(alias,row).number,'04-2Y3014')
- assert.equal(legacyDistrict(alias,{...row,ref:'04A7676'}),undefined)
- assert.equal(legacyDistrict(alias,{name:'Berkeley curb ramps'}),undefined)
- assert.equal(legacyDistrict(alias,{scope:'Alamo, La Gonda to Livorna Road'}).number,road)
+test('Headquarters service contracts require the exact ID, county and verified link',()=>{
+ const url='https://ccop.dot.ca.gov/onestopshop/13'
+ const id='32A0747',t=caltransTarget(url,{ref:id})
+ const page=card(id,'01/14/2027 2:00PM PST')
+ const r=parseCaltrans(page,t)
+ assert.equal(r.noticeDeadline,'2027-01-14T14:00:00-08:00')
+ assert.equal(r.quoteDeadline,undefined)
+ assert.equal(caltransTarget(url,{ref:job}),undefined)
+ assert.equal(caltransTarget(district,{ref:id}),undefined)
+ assert.equal(caltransTarget(url,{name:'Alameda EVSE installation'}),undefined)
+ assert.throws(()=>parseCaltrans(page.replace(id,'32A0748'),t))
+ assert.throws(()=>parseCaltrans(page.replace(link(id),link(job)),t))
 })

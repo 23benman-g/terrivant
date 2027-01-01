@@ -149,7 +149,7 @@ function quoteTools(filter){
  const note=limited&&!pending?'<small>'+(count-limited)+((count-limited)===1?' trade quote':' trade quotes')+' · '+limited+(limited===1?' proposal requires':' proposals require')+' prior attendance</small>':''
  return '<div class="quote-tools"><div><strong>'+title+'</strong>'+note+'</div><div class="btns">'+
   (pending?'':action('narrow',verified?'All pricing':'Verified trades only',verified?'quotes':'tradesonly','under'))+
-  (pending?'':action('quote-ics','Download quote dates (.ics)','','bordered'))+
+  (pending?'':action('quote-ics','Quote dates (.ics snapshot)','','bordered'))+
   action('quote-csv',pending?'Contact list (.csv)':'Quote list (.csv)',pending?'ask':'quotes','bordered')+'</div></div>'
 }
 function openFirms(r){
@@ -162,7 +162,7 @@ function leadCard(r){
  const e=r.quotes[0]||r.events[0],item=r.tracking
  const scope=p.trade&&r.direct?'Published scope':p.trade&&r.inferred?'Possible match':r.package?'Finishes':r.trades[0]||(r.suggested[0]?'Possible '+r.suggested[0]:'')
  const label=ask.length?'Confirm quote time':r.requests.some(f=>f.priceProposal)?'Attendance required':r.requests.some(f=>f.tradeReview)?'Check eligibility':r.quotes.length?'Trade deadline':r.stage==='County RFQ'?'County RFQ':r.stage==='Sub-bids only'?'Sub-bids only':names[r.status]
- const date=r.boards.find(m=>m.listedDate&&!m.deadline&&!m.stale)?.listedDate
+ const date=!r.dateWarning&&!r.warning&&r.boards.find(m=>m.listedDate&&!m.deadline&&!m.stale)?.listedDate
  const person=selectedContact(r)||($('filter').value==='routes'&&r.contacts.find(c=>referralDraft(r,c)))||bestContact(r)
  const reason=$('filter').value==='sourcecheck'?reviewReason(r,now):ask.length?ask.join(' · '):r.dateWarning||(person?.person||person?.programReferral?(person.person||person.name)+' · '+contactType(person):person?.name)||(r.quotes.length?'':r.requests[0]?.name||r.publisher)
  const estimate=r.boards.find(m=>!m.stale&&m.estimate)?.estimate
@@ -310,7 +310,7 @@ function changes(){
  }
  return items.filter(h=>f==='new'?Date.parse(h.at)>p.reviewedAt:f==='saved'?h.r&&(h.r.saved||h.r.tracking||followed(h.r)):f==='deadline'?h.fields?.some(x=>['deadline','listedDate','walk','tradeRequests','questions','noticeDates'].includes(x)):f==='addenda'?h.fields?.includes('addenda'):f==='result'?!!(h.after?.disposition||['award','cancelled','results'].includes(h.r?.status)):true)
  .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(h=>'<div class="line"><small>'+when(h.at)+(h.stale?' · Recheck source':'')+'</small><strong>'+esc(changeText(h))+'</strong><p>'+
- (h.r?action('detail',h.r.name,h.r.id,'under'):esc(h.title))+'</p>'+src(h.url||h.r?.source)+'</div>')
+ (h.r?action('detail',h.r.name,h.r.id,'under'):esc(h.title))+'</p>'+src(h.documentUrl||h.url||h.r?.source)+'</div>')
 }
 function mapPath(city=p.city){
  return '/map?'+new URLSearchParams({trade:p.trade,exact:p.exact?'1':'0',city})
@@ -398,7 +398,7 @@ function render(){
   (view==='all'&&!f&&!$('query').value?'<div class="daily">'+action('narrow','Verified trade quotes','tradesonly','under')+action('narrow','Check dates & addenda','sourcecheck','under')+action('narrow','Quote requests','requests','under')+action('narrow','Confirm quote times','ask','under')+action('narrow','Estimators & project leads','decision','under')+action('narrow','Team referrals','routes','under')+action('narrow','Commercial & multifamily','private','under')+action('tab','Early leads','early','under')+'</div>':'')+
   (view==='saved'&&summary.length?'<div class="daily">'+summary.map(([k,n])=>action('stage',k+' · '+n,k,'under','aria-pressed="'+(f===k)+'"')).join('')+'</div>':'')+
   (view==='changes'?'<div class="btns"><a class="under" href="/find-work?view=changes&amp;filter=addenda">Addenda</a><a class="under" href="/find-work?view=changes&amp;filter=deadline">Date changes</a><a class="under" href="/find-work?view=all&amp;filter=sourcecheck">Needs verification</a>'+action('review','Mark all reviewed','','bordered')+(p.reviewedAt?'<small>Last review · '+when(new Date(p.reviewedAt).toISOString())+'</small>':'')+'</div>':'')+
-  (view==='reports'?'<div class="btns">'+action('export','Print / PDF','print','solid')+action('export','Download CSV','csv')+action('export','Calendar (.ics)','ics')+action('onlySaved','Saved only')+'</div>':'')
+  (view==='reports'?'<div class="btns">'+action('export','Print / PDF','print','solid')+action('export','Download CSV','csv')+action('export','Calendar (.ics snapshot)','ics')+action('onlySaved','Saved only')+'</div>':'')
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
@@ -699,7 +699,7 @@ function detail(r,jump=''){
   (amounts.length?'<div class="block"><strong>'+amounts.map(esc).join(' · ')+'</strong><p>These figures cover the published contract. Enter your own scope under Track work.</p></div>':'')+
   (r.warning?'<p class="block">'+esc(r.warning)+'</p>':'')+packageNote
  const inquiry='<form id="feedback"><label>What should we check?<select name="field">'+options(reviewFields.map(s=>[s,s]),'')+'</select></label><button type="submit" class="bordered">Request review</button><p role="status"></p></form>'
- const log=r.changes.map(h=>'<div class="line">'+esc(changeText(h))+'<small>'+when(h.at)+'</small>'+src(h.url||r.source)+'</div>').join('')
+ const log=r.changes.map(h=>'<div class="line">'+esc(changeText(h))+'<small>'+when(h.at)+'</small>'+src(h.documentUrl||h.url||r.source)+'</div>').join('')
  const rollup=r.referralOnly?'Contacts · referral only':contacts.length?'Contacts ('+contacts.length+')':r.office?'Department referral':'Contact information'
  modal(ask.length?'Confirm quote time':r.requests.some(f=>f.priceProposal)?'Attendance required':r.requests.some(f=>f.tradeReview)?'Check eligibility':r.quotes.length?'Trade deadline':names[r.status],r.name,
   '<p>'+tags([r.city,r.address,r.ref])+(!r.signal?' · <a href="'+esc(mapPath(r.city))+'">View town on map</a>':'')+'</p>'+
@@ -806,8 +806,8 @@ document.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-do]')
  if(!btn||btn.disabled)return
  const {do:op,id}=btn.dataset
- if(['quote-ics','quote-csv','export','pdf'].includes(op)){
-  if(!await updateMarket(true)){toast('Could not check current dates. Refresh before exporting.');return}
+ if(['quote-ics','quote-csv','export','pdf','copy-quote'].includes(op)){
+  if(!await updateMarket(true)){toast('Could not verify the current dates. Refresh and try again.');return}
   recalc();render()
  }
  const r=get(id)
@@ -1115,7 +1115,7 @@ async function updateMarket(force=false){
    $('fresh').textContent=data.healthy+'/'+data.sourceCount+' checks · '+short(data.at)
    $('fresh').classList.toggle('delay',!current(data.at,Date.now(),1)||data.healthy!==data.sourceCount)
    tickProject(true);render()
-   return true
+   return current(data.at,Date.now(),1)
   }catch{
    $('fresh').classList.add('delay')
    $('fresh').textContent='Refresh delayed · Check the issuer'

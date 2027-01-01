@@ -25,3 +25,10 @@ dialog .estimate-panel[data-estimate-id]{scroll-margin-top:145px}
 .estimate-panel .ep-history summary{color:#17565a;font-size:14px;cursor:pointer;padding:4px 0}
 @container(max-width:410px){.estimate-panel .ep-title select{width:100%;margin:6px 0 0}.estimate-panel .ep-time{display:grid}}
 @media(max-width:560px){.estimate-panel{padding:14px;font-size:14px}}
+.estimate-panel .ep-next{margin:0 0 16px;font-size:15px;line-height:1.48;color:#25494b}
+.estimate-panel .ep-next b{color:#145c5f;margin-right:5px}
+.estimate-panel .ep-tools{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:14px;color:#36575a}
+.estimate-panel .ep-tools .ep-copy{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;background:#155f62;color:#fff;border:1px solid #155f62;border-radius:5px;font:600 14px/1.4 var(--sans,system-ui,sans-serif);cursor:pointer}
+.estimate-panel .ep-tools .ep-copy:hover{background:#0a4b4e}
+.estimate-panel .ep-copy:focus-visible{outline:3px solid #178c90;outline-offset:3px}
+.estimate-panel .ep-text{display:block;width:100%;height:150px;padding:10px;box-sizing:border-box;background:white;color:#193e41;font:16px/1.4 var(--sans,system-ui,sans-serif)}
