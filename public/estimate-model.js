@@ -132,6 +132,13 @@ export function estimateModel(r,trade='',now=Date.now()){
  if(r.scheduleOnlyReview)lines.push('The county index and project notice agree on timing. Recheck scope, contact details and addenda before relying on the rest of the file.')
  const fileStatus=r.fileIncomplete?'PDF comparison incomplete. Open the current documents before pricing.':
   current(r.fileChecked,now,1)?'PDF metadata checked · '+clock(r.fileChecked):''
+ const receipts=live.filter(b=>b.invitation&&b.rule&&!b.disputed&&!b.disposition&&quotes.some(q=>q.url===b.url&&Date.parse(q.date)===Date.parse(b.deadline))).map(b=>{
+  const method=b.quoteBasis==='lead'?'Contractor lead time':b.quoteBasis==='notice'?'Published request':'Contractor plan room'
+  const passed=b.walk&&Date.parse(b.walk)<=now&&/\bmandatory\b/i.test(b.eligibility||'')&&!/non.mandatory|not mandatory|optional/i.test(b.eligibility)
+  if(b.corroborated)source(b.corroborated,'Second notice')
+  const basis=b.pricingRule?b.pricingRule.minutes+' minutes before the listed close of '+clock(b.pricingRule.prime)+'.':b.rule
+  return [method+' · '+basis,passed?'The mandatory walk has passed. Check attendance eligibility before pricing.':'',b.eligibility,b.scopeText?'Listed scope · '+b.scopeText:''].filter(Boolean)
+ })
  const finished=['Won','Lost'].includes(r.tracking?.stage)
  const action=finished?'This bid is marked '+r.tracking.stage.toLowerCase()+'. Keep these documents for your records.':
   priorRound?'The design-build RFQ closed. Watch for a new trade invitation before pricing.':
@@ -145,15 +152,16 @@ export function estimateModel(r,trade='',now=Date.now()){
   quotes.length?'Confirm the submission channel and latest addendum. Work backward from the contractor’s cutoff.':
   dates.length?'Ask the bidding prime for its trade cutoff and the latest addendum before using the agency schedule.':
   'Confirm who is taking prices and ask for the current plans, addenda and quote cutoff.'
- return {...guide,choices,coverage,fileStatus,action,warning,state,quotes,dates,dayOnly:!priorRound&&!warning&&!stop&&dayOnly?.listedDate,
+ return {...guide,choices,coverage,fileStatus,receipts,action,warning,state,quotes,dates,dayOnly:!priorRound&&!warning&&!stop&&dayOnly?.listedDate,
   lines,changeAt:change?.at,labels,links:[...register],evidence:item?.term?(revise?'Earlier takeoff · Verify against the revision · ':'')+item.term:'',
-  changeKey:JSON.stringify([r.id,r.ref,r.source,guide.trade,guide.items,labels,attendance?.attendance,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
+  changeKey:JSON.stringify([r.id,receipts,r.ref,r.source,guide.trade,guide.items,labels,attendance?.attendance,change?.at,item?.term,bids.map(b=>[b.due,b.addenda]),upcoming.map(e=>[e.label,e.date,e.url]),warning,[...register],!!r.fileIncomplete])}
 }
 
 // A held date is an upcoming solicitation whose schedule cannot be exported.
 // Keep it discoverable even when the normal ranking marks it stale.
 export function heldDate(row,now=Date.now()){
- return !!row.dateWarning&&row.bids.some(b=>['open','restricted','qualification'].includes(b.kind)&&Date.parse(b.due)>now)
+ return !!row.dateWarning&&(row.bids.some(b=>['open','restricted','qualification'].includes(b.kind)&&Date.parse(b.due)>now)||
+  row.boards?.some(m=>m.disputed&&!m.stale&&(m.listedDate||Date.parse(m.deadline)>now))===true)
 }
 
 // Show review work only when there is a current solicitation or unanswered

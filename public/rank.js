@@ -62,7 +62,9 @@ function requests(r,now){
   if(f.outreach)return !f.quoteDeadline&&r.boards.some(m=>m.id===f.outreach&&!m.stale&&Date.parse(m.deadline)>now)
   if(f.invitation){
    const m=r.boards.find(m=>m.invitation&&!m.stale&&m.url===f.source)
-   if(!m||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
+   if(!m||m.disputed||m.disposition||!zoned(m.deadline)||Date.parse(m.deadline)<=now||live.length&&!live.some(t=>Date.parse(t)>=Date.parse(m.deadline)))return false
+   if(m.quoteBasis&&(!current(m.checkedAt,now,1)||!m.rule||m.detail?.failed||m.revisionCheck?.conflict||
+      m.revisionCheck?.status==='failed'||f.quoteBasis!==m.quoteBasis&&!f.scheduleOnly))return false
    if(f.leadMinutes||m.pricingRule){
     const rule=m.pricingRule
     if(!rule||![30,60].includes(rule.minutes)||!current(m.checkedAt,now,1)||m.addenda||m.disputed||m.disposition||
@@ -87,9 +89,9 @@ export function events(r,now){
    if(zoned(b[k])&&Date.parse(b[k])>now&&Date.parse(b[k])<=Date.parse(b.due))list.push({label,date:b[k],url:b.source})
   }
  }
- for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:f.priceProposal?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
+ for(const f of r.requests||[])if(f.quoteDeadline)list.push({label:(f.priceProposal||f.priorAttendance)?'Subcontract proposal · mandatory visit required':'Quote to '+f.name,date:f.quoteDeadline,url:f.source,quote:true})
  for(const m of r.boards){
-  if(m.stale||!zoned(m.deadline)||Date.parse(m.deadline)<=now)continue
+  if(m.stale||m.disputed||m.disposition||!zoned(m.deadline)||Date.parse(m.deadline)<=now)continue
   const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)
   const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
   if(upcoming(m.meeting)&&!listed('Virtual pre-bid',m.meeting))list.push({label:'Virtual pre-bid meeting · optional',date:m.meeting,url:m.url})
@@ -127,7 +129,7 @@ export function classify(r,now=Date.now()){
  const uncertain=needsReview(r.catalogCheck)||r.boards.some(b=>!b.stale&&needsReview(b.revisionCheck))
  const changedTime=r.catalogCheck&&!r.noticeClock&&r.changes.some(h=>h.local&&h.fields?.includes('noticeDates')&&
   !r.bids.some(b=>Date.parse(b.checked)>Date.parse(h.at)))
- const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':
+ const dateWarning=notice?notice.disputed?notice.stage==='Check timing'?notice.summary:'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':
   packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':
   removed?'Listing removed from the source board. Confirm availability with the issuer.':
   conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':
@@ -168,10 +170,10 @@ export function classify(r,now=Date.now()){
 // Keep the filtered view and both download formats on the same set of requests.
 // The CSV exporter independently revalidates firms when the download starts.
 export function tradePricing(r){
- const excluded=r.requests.filter(f=>f.priceProposal)
+ const excluded=r.requests.filter(f=>f.priceProposal||f.priorAttendance)
  if(!excluded.length)return r
  const allow=q=>!excluded.some(f=>f.source===q.url&&f.quoteDeadline===q.date)
- return {...r,requests:r.requests.filter(f=>!f.priceProposal),firms:r.firms.filter(f=>!f.priceProposal),
+ return {...r,requests:r.requests.filter(f=>!f.priceProposal&&!f.priorAttendance),firms:r.firms.filter(f=>!f.priceProposal&&!f.priorAttendance),
   quotes:r.quotes.filter(allow),events:r.events.filter(e=>!e.quote||allow(e))}
 }
 export const cityMatch=(r,city)=>!city||r.city===city||String(r.city||'').split(/\s*[/,;|]\s*/).includes(city)

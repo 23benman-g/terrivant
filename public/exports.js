@@ -86,7 +86,7 @@ export function pricingSheet(rows,now,kind='quotes'){
  const lines=items.map(({r,ms,f,recipients})=>{
   const joined=xs=>[...new Set(xs.filter(Boolean))].join(' | ')
   const warning=joined([f.eligibility,...r.bids.map(b=>b.eligibility),...r.boards.map(b=>b.eligibility)])
-  const status=pending?'Confirm cutoff':f.priceProposal?'Restricted proposal':'Trade cutoff'
+  const status=pending?'Confirm cutoff':(f.priceProposal||f.priorAttendance)?'Restricted proposal':'Trade cutoff'
   const contacts=joined(recipients.map(p=>{
    const named=p.person&&r.contacts.find(c=>!c.historic&&!c.office&&!c.portalOnly&&c.projectNamed&&c.person===p.person&&c.source===p.source)
    return combine([p.person,p.email||named?.email,p.phone||named?.phone])

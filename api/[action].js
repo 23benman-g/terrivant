@@ -16,7 +16,7 @@ import {boardLinks} from '../lib/channel.mjs'
 import {team} from '../lib/team.mjs'
 import {passkey} from '../lib/passkeys.mjs'
 import {guardBoard} from '../lib/research.mjs'
-import {build,coverage,tradeCoverage,marketQuoteCount,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
+import {build,coverage,tradeCoverage,marketSummary,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,annualReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
 import { deliver,mailReady } from '../lib/digest.mjs'
@@ -104,13 +104,14 @@ export default async function handler(req,res){
     return estimate?send(200,estimate):err(404,'Project unavailable.')
    }
    if(!full&&!trial)data.publicNotices=tradeNotices(watch)
+   data.marketSummary=marketSummary(catalog.rows)
    if(!full)data.quoteBriefs=quoteBriefs(watch)
    if(!full){
     // The list of choices is regional. The rows and history stay access-limited.
     data.trades=catalog.trades
     data.cities=catalog.cities
     data.regional=tradeCoverage(catalog.rows)
-    data.marketQuoteCount=marketQuoteCount(catalog.rows)
+    data.marketQuoteCount=data.marketSummary.total.cutoffs
    }
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile

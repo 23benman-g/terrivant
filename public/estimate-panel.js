@@ -21,6 +21,7 @@ export function handoff(row,m,checks,now){
   if(!clock(e.date)||Date.parse(e.date)<=now)continue
   lines.push((e.label==='Bid due'?'Agency bid due':safeText(e.label))+' · '+clock(e.date))
  }
+ for(const receipt of m.receipts||[])lines.push('',...receipt.map(safeText))
  lines.push('',...m.lines,m.coverage)
  if(m.fileStatus)lines.push(m.fileStatus)
  lines.push('',m.basis)
@@ -48,6 +49,7 @@ export function estimatePanel(el,row,trade='',now=Date.now()){
   '<div class="ep-schedule">'+(m.quotes.length?list(m.quotes,timeRow):'<strong>'+esc(m.state)+'</strong>')+
   (m.warning?'<p class="ep-warn">'+esc(m.warning)+'</p>':'')+
   list(m.dates,timeRow)+(m.dayOnly?'<p>Listed date · '+esc(m.dayOnly)+' · Time unconfirmed</p>':'')+'</div>'+
+  list(m.receipts,items=>'<div class="ep-proof"><strong>'+esc(items[0])+'</strong>'+list(items.slice(1),s=>'<p>'+esc(s)+'</p>')+'</div>')+
   '<p class="ep-next"><b>Next step</b> '+esc(m.action)+'</p>'+
   '<div class="ep-history"><h4>What changed</h4>'+(m.changeAt?'<small>'+esc(clock(m.changeAt))+'</small>':'')+
   list(m.lines,line=>'<p>'+esc(line)+'</p>')+
