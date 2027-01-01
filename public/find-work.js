@@ -469,7 +469,7 @@ function render(){
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
- const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||f==='weekquotes'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
+ const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||f==='weekquotes'||!f&&(p.trade||activeMarket()==='north'))&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
  const briefs=(data.quoteBriefs||[]).filter(b=>(!activeMarket()||region===(b.market||'east'))&&(f!=='weekquotes'||Date.parse(b.quote)<=now+7*day))
  showBrief(briefs,{hidden:!eligible,trade:p.trade,city:p.city,onExpire:render})
  const showingBrief=!$('quote-preview').hidden

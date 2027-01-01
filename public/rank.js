@@ -2,7 +2,7 @@
 export const day=86400000
 export const datePT=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(ms)
 export const current=(date,now,days=7)=>Date.parse(date)<=now&&Date.parse(date)>now-days*day
-export const names={invitation:'Trade invitation',listing:'Date only',open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',planning:'Project record'}
+export const names={invitation:'Trade invitation',listing:'Date only',open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',construction:'Under construction',planning:'Project record'}
 export function stateOf(b,now){
  if(!b?.source||!Object.hasOwn(names,b.kind))return 'unknown'
  if(!['open','restricted'].includes(b.kind))return b.kind
@@ -145,7 +145,7 @@ export function classify(r,now=Date.now()){
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.boards.some(m=>m.invitation)?'invitation':r.boards.some(m=>m.listedDate&&!m.deadline)?'listing':r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
  const item={...r,status,early,bids:statuses,dateWarning}
- if(r.signal&&!stale&&r.boards.some(b=>b.northPlan))item.status=early?'early':'planning'
+ if(r.signal&&!stale&&r.boards.some(b=>b.northPlan))item.status=r.stage==='Construction'?'construction':early?'early':'planning'
  if(r.signal&&!stale&&!dateWarning&&r.boards.some(b=>b.ownerBid&&!b.stale&&!b.disputed&&!b.disposition&&zoned(b.deadline)&&Date.parse(b.deadline)>now))item.status='open'
  if(r.signal&&r.boards.some(m=>!m.stale&&m.reviewed))item.status=r.stage==='Attendance required'?'restricted':'qualification'
  if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}

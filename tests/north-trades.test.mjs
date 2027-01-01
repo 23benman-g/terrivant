@@ -53,3 +53,13 @@ test('FLINT notices cannot create new bids and a changed advertised time puts an
  assert.equal(records[0].disputed,true)
  assert.equal(records[0].deadline,'')
 })
+import {quoteBriefs} from '../lib/quote-briefs.mjs'
+test('North Bay free example drops out on a failed check, stale notice or changed cutoff and omits private contacts',()=>{
+ const item={...build(),checkedAt:new Date(now).toISOString(),quoteBasis:'notice'}
+ const sources=[name,district,'Overaa bidding schedule'].map(name=>({name,ok:true}))
+ function show(r,checks=sources){return quoteBriefs({records:[r],sources:checks,at:item.checkedAt},now)}
+ assert.equal(show(item)[0]?.market,'north')
+ assert.equal(JSON.stringify(show(item)).includes('@overaa'),false)
+ for(const changed of [{stale:true},{disputed:true},{deadline:'2027-01-12T12:00:00-08:00'},{corroborated:''},{ownerSource:''}])assert.deepEqual(show({...item,...changed}),[])
+ for(const s of sources)assert.deepEqual(show(item,sources.filter(x=>x!==s)),[])
+})
