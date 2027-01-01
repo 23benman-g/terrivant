@@ -64,6 +64,17 @@ test('entitled openings require the correct firm, source and fresh written respo
   assert.deepEqual(networkPricing(bad,[row],now),{available:false,items:[]})
  }
 })
+test('a current airport package offers the public SFO index alongside the project-specific portal',()=>{
+ const source='SFO · Turner trade package advertisements'
+ const url='https://procurement.opengov.com/portal/sfoconstruction/projects/333193'
+ const record={url,ref:'10071.76 - TP 114',source,agency:'Turner Construction Company',city:'San Francisco',
+  checkedAt:at,invitation:true,quoteBasis:'notice',scopeClues:[{trade:'Roofing'}],deadline:'2027-01-15T01:00:00Z'}
+ const [item]=networkPricing({at,sources:[{name:source,ok:true}],records:[record]},[],now).items
+ assert.equal(item.links[0][1],url)
+ assert.match(item.links[1][0],/TP 114/)
+ assert.match(item.links[1][1],/sfoconstruction\/project-list\?.*status=open$/)
+ assert.equal(networkPricing({at,sources:[{name:source,ok:false}],records:[record]},[],now).items.length,0)
+})
 test('new trial can select an exact, current East Bay solicitation. No additional file is authorized by a summary',()=>{
  const selected=selectTrial([row],'Electrical','Richmond',now)
  assert.equal(selected.length,1)
