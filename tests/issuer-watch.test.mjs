@@ -78,3 +78,18 @@ test('project in an Overaa title is not a field separator and a transient upstre
  assert.equal(r.revisionCheck.status,'partial')
  assert.equal(r.revisionCheck.noticeDeadline,due)
 })
+
+import {retryCities} from '../lib/monitor.mjs'
+test('a recovered city listing also restores its public register, without refreshing other issuers',async()=>{
+ const source='City of Dublin · municipal bid postings',calls=[]
+ const url='https://www.dublin.ca.gov/Bids.aspx?bidID=17'
+ const request=async u=>{
+  calls.push(u)
+  if(u===url)return html('<meta property="og:url" content="'+url+'"><span class="BidDetailSpec">Roofing</span> Closing Date/Time: 1/12/2027 2:00 PM <div class="relatedDocuments"><a href="/DocumentCenter/View/22">Addendum 1</a></div>')
+  return html('Bid Postings Open Bids<table><tr><td><a href="Bids.aspx?bidID=17">Roofing</a></td><td>Open<br>1/12/2027 2:00 PM</td></tr></table>')
+ }
+ const next=await retryCities([{name:source,ok:false,error:'Source timeout'}],{request,now,previous:[]})
+ assert.equal(calls.length,2)
+ assert.equal(next.records[0].revisionCheck.status,'checked')
+ assert.deepEqual(next.records[0].revisionCheck.labels,['Addendum 1'])
+})
