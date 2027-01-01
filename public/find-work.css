@@ -358,3 +358,24 @@ article.firm{display:block}
 .linked-prices div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:6px 0;border-top:1px solid #d6e9e6}
 .linked-prices button{text-align:left;flex:1 1 250px;overflow-wrap:anywhere}
 .linked-prices span{font-size:14px;font-variant-numeric:tabular-nums}
+
+/* Keep cutoff types and source links visible on narrow phones. */
+#prep{margin:18px 0;background:#f3f9f7;border:1px solid #c2d9d3;border-radius:6px;color:#143c3e}
+#prep summary{display:list-item;padding:14px 17px;cursor:pointer;font-size:15px;line-height:1.6}
+#prep summary span{margin-left:20px;font-size:14px}
+#prep .prep-body{padding:0 18px 18px;border-top:1px solid #d0e1dc;font-size:14px}
+#prep .prep-body h4{font-weight:650;margin:18px 0 7px}
+#prep .prep-warning{border-left:3px solid #b47535;padding:5px 12px;color:#76471f;background:#fff9ee}
+#prep .prep-line{display:grid;grid-template-columns:130px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border-top:1px solid #e0ece8;background:white}
+#prep .prep-line time{font-weight:650;font-variant-numeric:tabular-nums}
+#prep .prep-line :is(small,span){display:block;font-weight:400;color:#51696b}
+#prep .prep-line div{overflow-wrap:anywhere}
+#prep .prep-line button{display:block;min-height:30px;font-size:14px;text-align:left;max-width:100%;overflow-wrap:anywhere;white-space:normal;padding:4px 0}
+#prep .prep-line a{font-weight:600;color:#126766;padding:10px 0}
+@media(max-width:680px){
+ #prep summary span{display:block;margin-left:0}
+ #prep .prep-body{padding:0 10px 12px}
+ #prep .prep-line{grid-template-columns:1fr auto;padding:8px 10px;gap:4px}
+ #prep .prep-line div{grid-column:1/-1;grid-row:2}
+ #prep .prep-line time small{display:inline;margin-left:6px}
+}

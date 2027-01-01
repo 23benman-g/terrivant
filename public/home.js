@@ -35,14 +35,23 @@
   if(!r.ok)throw Error()
   return r.json()
  }
- let account={},regional,showBrief,pricing
+ let account={},regional,showBrief,pricing,northPricing,northCounts
  const trade=$('trade'),scope=$('scope')
  function updateSelection(){
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
   const examples=$('examples')
   if(examples)examples.hidden=!!value
   document.querySelectorAll?.('.more-markets [data-area]')?.forEach(a=>{a.href='/map?'+new URLSearchParams({market:a.dataset.area,trade:value})})
-  if($('north-link'))$('north-link').href='/map?'+new URLSearchParams({market:'north',trade:value})
+  for(const id of ['north-link','view-north'])if($(id))$(id).href='/map?'+new URLSearchParams({market:'north',trade:value})
+  if($('view-quotes')){
+   $('view-quotes').href='/find-work?'+new URLSearchParams({view:'all',filter:'tradesonly',market:'north',from:'home',trade:value})
+   const q=value&&northPricing?(northPricing.byTrade?.[value]?.count||0):value?null:northCounts?.quotes
+   $('view-quotes').textContent=(q!=null?q+' ':'')+(value?value+' quote':'Trade and supply quote')+(q===1?' deadline':' deadlines')+' →'
+  }
+  if($('view-agency')){
+   $('view-agency').href='/map?'+new URLSearchParams({market:'north',trade:value,kind:'agency'})
+   $('view-agency').textContent=(value||!northCounts?'':northCounts.agency+' ')+'Agency bid deadlines →'
+  }
   $('trade-map').href=$('map-link').href='/map'+query
   if(account.trialEnds){
    $('offer').href='/find-work?'+new URLSearchParams({view:'all',from:'trial',trade:account.trialTrade||'',city:account.trialCity||''})
@@ -85,17 +94,19 @@
   if(!(at>Date.now()-86400000&&at<=Date.now()+60000))return
   if(!Number.isInteger(h.coverage.verifiedTradeCutoffs))return
   pricing=h.coverage.marketSummary?.total
+  northPricing=h.coverage.marketSummary?.regions?.north
   $('deadlines').textContent=h.coverage.verifiedTradeCutoffs
   updateSelection()
   $('checks').textContent=h.healthy+' / '+h.scheduledSources
   $('updated').textContent='Checked '+new Date(at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT'
   $('snapshot').hidden=false
  }).catch(()=>{})
- if($('north-summary'))read('north-map').then(({counts})=>{
+ if($('north-summary'))read('north-map').then(({counts,pricing:details})=>{
   if(!counts?.records)return
-  $('north-summary').textContent=counts.records+' current records across the North Bay and nearby Lake County. Review project plans, active construction and bid notices separately.'
-  $('view-quotes').textContent=counts.quotes+' trade quote deadlines →'
-  $('view-agency').textContent=counts.agency+' agency bid deadlines →'
+  northCounts=counts
+  const mix=details?[details.published&&details.published+' published trade',details.supply&&details.supply+' supply only',details.lead&&details.lead+' calculated from a contractor’s lead time'].filter(Boolean).join(' · '):''
+  $('north-summary').textContent=counts.records+' current records across the North Bay and nearby Lake County.'+(mix?' All trades · '+mix+'.':'')
+  updateSelection()
  }).catch(()=>{})
  const preview=read('preview')
  Promise.all([import('./quote-brief.js'),preview.catch(()=>({}))]).then(([{quotePanel},d])=>{

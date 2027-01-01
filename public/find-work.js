@@ -1,5 +1,6 @@
 import {markets,marketOf,marketName} from './markets.js'
 import {bestContact,matchingLead,contactType,leader,firmLeads,todayList,monthlyTotals,trackDates,benchmarks,estimateBand} from './insights.js'
+import {prepSchedule,prepRows} from './bid-prep.js'
 import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
 import {rank,classify,tradePricing,pricingWeek,names,current,datePT,day,cityMatch} from './rank.js'
 import {tradeOptions,resolveScope,syncScope,accountPath,previewMessage,agencyBidExample} from './find-work-filters.js'
@@ -183,6 +184,27 @@ function recalc(){
   r.saved=stored(r);r.tracking=tracked[r.id];r.follow=data.full&&!r.signal?data.due[r.id]||r.tracking?.follow:r.tracking?.follow??data.due[r.id]
   return r
  })
+}
+function prepPanel(filter){
+ if(!data.full&&!data.trial||!['all','saved'].includes(view)||
+   !['','tradesonly','weekquotes','agencytimes','walks','requests','todayquotes'].includes(filter))return ''
+ const {entries,prices,busy}=prepSchedule(results,now,p.trade)
+ if(!entries.length)return ''
+ const dayTitle=ms=>fmt(new Date(ms).toISOString(),{weekday:'short',month:'short',day:'numeric'})
+ const next=entries[0],label=next.price?'Quote':next.kind
+ const summary=[prices+' trade cutoff'+(prices===1?'':'s'),(entries.length-prices)+' prep dates'].join(' · ')
+ const collision=busy.length?'<p class="prep-warning">'+busy.slice(0,3).map(d=>'<b>'+d.prices+' quotes</b> on '+dayTitle(Date.parse(d.date+'T12:00:00-08:00'))).join(' &nbsp; · &nbsp; ')+'. Schedule estimating time ahead.</p>':''
+ let last=''
+ const list=entries.map(({r,e,date,ms,price,kind})=>{
+  const title=last!==date?'<h4>'+dayTitle(ms)+'</h4>':''
+  last=date
+  return title+'<div class="prep-line">'+
+   '<time datetime="'+esc(e.date)+'">'+fmt(e.date,{hour:'numeric',minute:'2-digit'})+'<small>'+esc(kind)+'</small></time>'+
+   '<div><b>'+esc(e.label)+'</b>'+action('timing',r.name,r.id,'under')+'<span>'+esc(r.city)+(p.trade&&!price&&r.inferred?' · Possible match':'')+'</span></div>'+src(e.url,'Source')+'</div>'
+ }).join('')
+ return '<details id="prep"'+($('prep')?.open?' open':'')+'><summary><b>21-day bid planner</b><span>'+esc(summary)+'</span><span>'+esc(label)+' next · '+when(next.e.date)+'</span></summary>'+
+  '<div class="prep-body">'+collision+'<p>Pacific time for these results. Includes questions, walks, meetings and trade pricing. Agency closings stay in the project files. Submitted and finished jobs are omitted.</p>'+
+  action('prep-ics','Export these dates (.ics snapshot)','','bordered')+list+'</div></details>'
 }
 function quoteTools(filter){
  if(filter==='sourcecheck'&&view==='all'){
@@ -467,6 +489,7 @@ function render(){
  const summary=stages.map(stage=>[stage,rows.filter(r=>r.tracking?.stage===stage).length]).filter(x=>x[1])
  $('briefing').innerHTML=(view==='brief'?intro:intro?'<p class="muted">'+intro+'</p>':'')+
   (view==='saved'?monthlyLine()+privatePanel()+(summary.length?performanceLine():'')+(results.length||matchedInvites().some(upcoming)?calendar():''):'')+
+  prepPanel(f)+
   quoteTools(f)+
   (view==='reports'?calendar():'')+
   (view==='all'&&!f&&!$('query').value?'<div class="daily">'+action('narrow','Verified trade quotes','tradesonly','under')+action('narrow','Check dates & addenda','sourcecheck','under')+action('narrow','Quote requests','requests','under')+action('narrow','Confirm quote times','ask','under')+action('narrow','Estimators & project leads','decision','under')+action('narrow','Team referrals','routes','under')+action('narrow','Commercial & multifamily','private','under')+action('tab','Early leads','early','under')+'</div>':'')+
@@ -898,7 +921,7 @@ document.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-do]')
  if(!btn||btn.disabled)return
  const {do:op,id}=btn.dataset
- if(['quote-ics','quote-csv','export','pdf','copy-quote'].includes(op)){
+ if(['prep-ics','quote-ics','quote-csv','export','pdf','copy-quote'].includes(op)){
   if(!await updateMarket(true)){toast('Could not verify the current dates. Refresh and try again.');return}
   recalc();render()
  }
@@ -908,6 +931,10 @@ document.addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(field.value);btn.textContent='Copied'}
   catch{field.focus();field.select();btn.textContent='Text selected · copy manually'}
   return
+ }
+ if(op==='prep-ics'){
+  const plan=prepSchedule(filterRows(),now,p.trade)
+  return exportNow('ics',prepRows(plan))
  }
  if(op==='quote-ics'||op==='quote-csv'){
   recalc()

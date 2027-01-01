@@ -12,7 +12,7 @@
  }
  const el=document.createElement('script')
  if(north)el.type='module'
- el.src=north?'/north-map.js?v=bay2':'/preview.js?v=north1'
+ el.src=north?'/north-map.js?v=bay3':'/preview.js?v=north1'
  el.onerror=()=>{document.getElementById('results').textContent='The project map could not load. Refresh the page or open Find Work above.'}
  document.head.append(el)
 })()

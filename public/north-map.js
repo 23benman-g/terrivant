@@ -1,4 +1,4 @@
-import {centers,outlines} from './north-geography.js?v=bay2'
+import {centers,outlines} from './north-geography.js?v=bay3'
 
 const $=s=>document.querySelector(s)
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -135,9 +135,11 @@ function render(){
  locations=siteMode?visible.slice().sort((a,b)=>(Date.parse(a.date)||Infinity)-(Date.parse(b.date)||Infinity)||a.name.localeCompare(b.name)):
   [...byCity.values()].sort((a,b)=>b.total-a.total||a.city.localeCompare(b.city))
  const unmapped=locations.filter(a=>!pos(a)).reduce((s,a)=>s+(a.total||1),0)
- $('#north-head').textContent=plural(n,'record')+' across '+byCity.size+(byCity.size===1?' area':' areas')+' · '+plural(total(visible,'quotes'),'trade invitation')
+ $('#north-head').textContent=plural(n,'record')+' across '+byCity.size+(byCity.size===1?' area':' areas')+' · '+plural(total(visible,'quotes'),'quote request')
  $('.n-tabs').innerHTML=Object.entries(labels).filter(([kind])=>kind==='all'||total(data.areas,kind)||kind===filter).map(([kind,label])=>'<button data-kind="'+kind+'" aria-pressed="'+(filter===kind)+'">'+label+' · '+total(candidates,kind)+'</button>').join('')
- $('#n-desc').textContent=(data.full?'Source map points where published. Other markers show the area only.':'Area totals are public. Member files include project names and available site locations.')+(trade?' Includes possible trade matches.':'')+(unmapped?' '+unmapped+' without a map point.':'')
+ const mix=data.pricing
+ const terms=mix&&filter==='quotes'&&!city&&!q?[mix.published&&mix.published+' published trade',mix.supply&&mix.supply+' supply only',mix.lead&&mix.lead+' by lead time',mix.nearbyLake&&mix.nearbyLake+' in nearby Lake County'].filter(Boolean).join(' · '):''
+ $('#n-desc').textContent=(terms?terms+'. ':'')+(data.full?'Source map points where published. Other markers show the area only.':'Area totals are public. Member files include project names and available site locations.')+(trade&&filter!=='quotes'?' Includes possible trade matches.':'')+(unmapped?' '+unmapped+' without a map point.':'')
  $('#n-work').href=url(city)
  const state=new URL(location.href)
  for(const [k,v] of Object.entries({city,trade,kind:filter==='all'?'':filter})){if(v)state.searchParams.set(k,v);else state.searchParams.delete(k)}
