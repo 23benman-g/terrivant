@@ -1,10 +1,13 @@
 /* Account form controls inherit the shared coastal theme in pages.css. */
 .sections > * { min-width:0 }
-#filters, #entry, #professional { scroll-margin-top:20px }
+#filters, #entry, #professional, #access { scroll-margin-top:20px }
 #billing-status, #login-match, #trial-help, #match-count {
   font-size:.91rem; margin-top:10px; line-height:1.45; overflow-wrap:anywhere
 }
 #login-match { color:var(--harbor-dark); font-weight:550 }
+#brief-schedule[hidden],#fast-consent[hidden] { display:none }
+#brief-schedule { margin:12px 0 18px 29px }
+#brief-schedule span { color:var(--slate); font-weight:400; font-size:.91rem; line-height:1.45 }
 #fast-consent:not([hidden]) { display:flex; gap:10px; align-items:flex-start; font-weight:440 }
 #priority, #reminder, #enabled {
   flex:none; width:19px; height:19px; padding:0; margin:2px 0 0; accent-color:var(--navy)
@@ -27,3 +30,16 @@ main select:focus-visible { outline:2px solid var(--navy); outline-offset:2px }
   #professional button,#entry button{min-height:44px;white-space:normal}
   #identity,#access,#notice{overflow-wrap:anywhere}
 }
+/* Private source report and optional, editable sign-in source */
+#referral-note{font-size:14px;color:var(--slate);margin:0 0 12px}
+#referral-note summary{cursor:pointer;padding:9px 0;color:var(--harbor-dark)}
+#launch-owner #channels{margin-top:28px;padding:24px 0 0;border-top:1px solid var(--rule)}
+#channel-results{max-width:100%;overflow-x:auto}
+#channel-results table{width:100%;border-collapse:collapse;text-align:right;font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+#channel-results caption{text-align:left;margin:18px 0 6px;font-weight:600}
+#channel-results :is(th,td){border-bottom:1px solid var(--rule);padding:9px 5px}
+#channel-results th:first-child{text-align:left}
+#channel-results tr:first-of-type{background:var(--wash)}
+#professional .kicker span{color:var(--harbor-dark)}
+#channel-results:empty{display:none}
+#channel-results:focus-visible{outline:2px solid var(--harbor-dark)}

@@ -64,3 +64,9 @@ footer{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:14px;padding:38px 0;c
 .more-markets span{margin-right:auto;color:#49646a}
 .more-markets a{color:#08655f;text-underline-offset:4px}
 @media(max-width:650px){.more-markets{gap:8px 17px;margin-bottom:20px}.more-markets span{width:100%}.more-markets a{font-size:.9rem}}
+.guide-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 32px;border-block:1px solid var(--rule);padding:16px 0;margin:10px 0 34px}
+.guide-links strong{font-weight:600;color:#183f42}
+.guide-links div{display:flex;flex-wrap:wrap;gap:0 22px}
+.guide-links a{font-size:15px;line-height:1.35;display:inline-flex;align-items:center;min-height:40px;text-decoration:underline;text-decoration-color:#afcece;text-underline-offset:4px}
+.guide-links>a{font-weight:600}
+.guide-links a:hover{text-decoration-color:currentColor}

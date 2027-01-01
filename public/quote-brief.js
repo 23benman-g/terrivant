@@ -37,7 +37,7 @@ function draw(example,box,checked,trade){
  add(left,'h2','',example.title)
  if(example.quote){
   const stamp=add(left,'div','qb-time')
-  add(stamp,'strong','',example.buyer+' · Quote before')
+  add(stamp,'strong','',example.buyer+(example.id==='santarosa'?' · Listed bid time':' · Quote before'))
   const when=add(stamp,'time','',dateFormat.format(new Date(example.quote))+' · '+time(example.quote))
   when.dateTime=example.quote
   if(example.opening)add(stamp,'span','','District bid opening · '+time(example.opening))

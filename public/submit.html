@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Submit an invitation · Terrivant</title>
-<meta name="description" content="Submit an East or North Bay trade package for review by Terrivant.">
+<title>Invite Bay Area subcontractors to bid for free · Terrivant</title>
+<meta name="description" content="Share a free East Bay or North Bay bid invitation with subcontractors. Copy a trade package template, set the quote cutoff and submit your public notice for review.">
 <link rel="icon" href="/assets/app-icon.svg?v=coastal2">
 <link rel="apple-touch-icon" href="/assets/apple.png?v=coastal2">
 <link rel="preload" href="/assets/coastal-light.woff" as="font" type="font/woff" crossorigin>
@@ -15,12 +15,13 @@
 <link rel="stylesheet" href="/find-work.css">
 <script type="module" src="/submit.js"></script>
 <link rel="stylesheet" href="/navigate.css">
+<script defer src="/referral.js"></script>
 <script defer src="/navigate.js"></script>
 <link rel="canonical" href="https://terrivant.com/submit">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrivant">
-<meta property="og:title" content="Submit an invitation · Terrivant">
-<meta property="og:description" content="Submit an East or North Bay trade package for review by Terrivant.">
+<meta property="og:title" content="Invite Bay Area subcontractors to bid for free · Terrivant">
+<meta property="og:description" content="Prepare an East Bay or North Bay trade package with a free invitation template and submit it for review.">
 <meta property="og:url" content="https://terrivant.com/submit">
 <meta property="og:image" content="https://terrivant.com/assets/orinda.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -53,24 +54,77 @@
 </nav>
 </div></header>
 <main class="submission">
- <div class="kicker">For general contractors</div>
- <h1>Invite subcontractors to bid</h1>
- <p>Share one East or North Bay package per invitation. Terrivant checks the published notice, trade scope and quote cutoff before listing it. There’s no charge to submit.</p>
- <p id="notice" role="status">Checking your account…</p>
- <a id="signin" class="solid" href="/account?returnTo=submit#entry" hidden>Sign in with your work email</a>
- <button id="retry" type="button" class="bordered" hidden>Try again</button>
- <form id="send" hidden>
+ <div class="welcome">
+  <div>
+   <div class="kicker"><span>For general contractors and primes</span></div>
+   <h1>Invite subcontractors to bid</h1>
+   <p>List East Bay and North Bay trade packages for free. Subcontractors can find approved invitations in Find Work and send quotes directly to your estimating team.</p>
+   <div class="access">
+    <a id="signin" class="solid" href="/account?returnTo=submit#entry" hidden>Sign in with your work email</a>
+    <div id="shortcuts" hidden>
+     <a class="solid" href="#intake">Start a trade package</a>
+     <a class="bordered" id="history-link" href="#history" hidden>My invitations</a>
+    </div>
+    <button id="retry" type="button" class="bordered" hidden>Try again</button>
+    <p id="notice" role="status"></p>
+    <noscript>Enable JavaScript to sign in and submit. You can still use the template below.</noscript>
+   </div>
+  </div>
+  <aside aria-labelledby="prepare-title">
+   <h2 id="prepare-title">What to have ready</h2>
+   <ul>
+    <li>A public link to the latest bid notice</li>
+    <li>Trade scope, eligibility and required walks</li>
+    <li>Your cutoff for sub quotes in Pacific time</li>
+    <li>A contact and email you can publish</li>
+   </ul>
+   <button type="button" class="bordered" id="copy-template" hidden>Copy blank template</button>
+   <div id="copy-status" role="status"></div>
+  </aside>
+ </div>
+ <details class="worksheet" id="worksheet">
+  <summary>View invitation template</summary>
+  <p>Copy this into your notes and fill in one line per item. Use the 24-hour clock in Pacific time for sub quotes. After email sign-in, paste the completed template or fill out the form directly.</p>
+  <label for="blank-template">Blank invitation</label>
+  <textarea id="blank-template" rows="9" readonly spellcheck="false">Company:
+Project and package:
+City:
+Trade:
+Scope and requirements:
+Sub quotes due (PT): YYYY-MM-DD HH:MM
+Public invitation URL:
+Estimating contact:
+Quote email:</textarea>
+ </details>
+ <section id="intake" hidden aria-labelledby="intake-title" tabindex="-1">
+  <h2 id="intake-title">Your trade package</h2>
+  <details class="worksheet" id="import-panel">
+   <summary>Paste a completed template</summary>
+   <label for="filled-template">Completed invitation</label>
+   <textarea id="filled-template" spellcheck="false" autocomplete="off" maxlength="3000" rows="9" aria-describedby="import-help"></textarea>
+   <p id="import-help">Use the labels from the blank template. Only empty fields will be filled. Keep private links and passwords out of your invitation.</p>
+   <button type="button" id="fill" class="bordered">Fill empty fields</button>
+   <div id="fill-status" role="status"></div>
+  </details>
+ </section>
+ <form id="send" aria-label="Submit a trade package for review" hidden>
   <label>Company<input name="company" required maxlength="100" autocomplete="organization"></label>
   <label>Project and package<input name="title" required minlength="4" maxlength="130" placeholder="Project name and package number"></label>
   <label>East or North Bay community<select required name="city"></select></label>
   <label>Trade<select required name="trade"></select></label>
   <label class="wide">Scope and requirements<textarea required rows="3" name="scope" minlength="15" maxlength="650" placeholder="Include the work requested, eligibility, mandatory walks and how to submit."></textarea></label>
-  <label>Quotes due, Pacific time<input type="datetime-local" name="due" required><small>Use a future subcontractor deadline within one year.</small></label>
-  <label>Public invitation URL<input name="url" required type="url" maxlength="500" placeholder="https://" pattern="https://.*"><small>Use a public link without a password or private token.</small></label>
-  <label>Estimating contact<input name="person" required maxlength="90"></label>
+  <label>Sub quotes due, Pacific time<input type="datetime-local" name="due" required><small>Use your trade cutoff within the next year. The agency’s deadline may be later.</small></label>
+  <label>Public invitation URL<input name="url" required type="url" maxlength="500" placeholder="https://" pattern="https://.*"><small>Link directly to this package. Check that it opens without a sign-in or private token.</small></label>
+  <label>Estimating contact<input name="person" required maxlength="90" autocomplete="name"></label>
   <label>Business email for quotes<input name="email" required type="email" maxlength="140"></label>
   <label class="wide consent"><input name="confirm" type="checkbox" required>I’m authorized to share this invitation and publish the business contact above. I checked the deadline against the latest addendum.</label>
   <div class="wide"><button class="solid">Submit for review</button></div>
  </form>
- <section id="history" hidden><h2></h2><div id="items"></div></section>
+ <section id="history" hidden aria-labelledby="history-title" tabindex="-1"><h2 id="history-title"></h2><div id="items"></div></section>
+ <section class="review" aria-labelledby="review-title">
+  <h2 id="review-title">What happens after submission?</h2>
+  <p>Only you and Terrivant’s reviewer can see a pending invitation. We check the public notice, scope, contact, latest addenda and trade cutoff before publication.</p>
+  <p>Check the status here or withdraw an invitation if the details change. Listings pause for review after seven days and expire at the quote cutoff.</p>
+  <a href="/find-work?view=all&amp;filter=tradesonly">See trade deadlines in Find Work →</a>
+ </section>
 </main></body></html>

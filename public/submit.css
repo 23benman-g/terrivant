@@ -1,12 +1,48 @@
-main.submission{max-width:960px;margin:clamp(28px,5vw,66px) auto;padding:0 clamp(16px,4vw,48px)}
+main.submission{width:min(1040px,100% - 2 * var(--edge));margin:clamp(28px,5vw,66px) auto;overflow-wrap:anywhere}
 .submission h1{font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.035em;margin:12px 0 18px}
+.submission h2{font-size:clamp(25px,3vw,31px);line-height:1.18}
 .submission p{line-height:1.55;max-width:68ch;margin:10px 0;overflow-wrap:anywhere}
-.submission #notice{color:#205c60;margin-bottom:22px}
+.submission .welcome{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(318px,1fr);gap:clamp(28px,6vw,76px);align-items:start;margin-bottom:25px}
+.submission .welcome>div>p{font-size:clamp(16px,1.6vw,18px);max-width:54ch}
+.submission .access{margin-top:22px}
+.submission #shortcuts{display:flex;flex-wrap:wrap;gap:10px}
+.submission :is(#history,#intake){scroll-margin-top:90px}
+.submission #notice,.submission #copy-status,.submission #fill-status{font-size:14px;color:var(--harbor-dark);line-height:1.5;margin:10px 0 0}
+.submission #copy-status:empty,.submission #fill-status:empty{margin:0}
+.submission aside{padding:clamp(18px,2.4vw,28px);background:var(--wash);border-top:2px solid var(--harbor)}
+.submission ul{list-style:none;margin:16px 0 20px;padding:0}
+.submission li{position:relative;padding-left:24px;margin:9px 0}
+.submission li::before{content:"";position:absolute;left:2px;top:5px;width:10px;height:5px;transform:rotate(-45deg);border-left:2px solid var(--harbor);border-bottom:2px solid var(--harbor)}
+.submission :is(button,.solid,.review a){min-height:44px}
+.submission .bordered{background:white;border-color:#86a7a8;color:var(--harbor-dark)}
+.submission .bordered:hover{background:var(--sea-glass);text-decoration:none}
+.submission .solid:hover{color:white}
+.submission .worksheet{border-block:1px solid var(--rule)}
+.submission .worksheet summary{padding:15px 0;color:var(--harbor-dark);font-size:16px;font-weight:550}
+.submission .worksheet[open]{padding-bottom:20px}
+.submission .worksheet p{color:var(--slate);margin:0 0 16px}
+.submission .worksheet textarea{resize:vertical;margin:6px 0 10px}
+.submission #intake h2{margin-bottom:15px}
+.submission #intake .worksheet{border-bottom:0}
+.submission .review p{max-width:80ch}
+.submission .review a{display:inline-flex;align-items:center;color:var(--harbor-dark);text-decoration:underline;text-underline-offset:4px}
 .submission form{border-block:1px solid var(--rule);padding:24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 24px}
 .submission label{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;font-weight:550}
 .submission :is(input:not([type=checkbox]),textarea,select){color:var(--carbon);padding:10px 12px;border:1px solid #9aaeb0;border-radius:3px;width:100%;min-width:0;font:400 16px/1.4 var(--sans);background:white;appearance:auto;cursor:text}
 .submission select{cursor:pointer}.submission small{font-weight:400}.submission .wide{grid-column:1/-1}
 .submission .consent{display:flex;align-items:flex-start;gap:12px;font-weight:400}.consent input{width:19px;height:19px;flex:none;accent-color:var(--navy)}
-.submission section{margin-top:32px}.submission article{padding:22px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
-.submission article a{color:var(--navy)}.submission .btns{justify-content:flex-start;margin:14px 0 0}
-@media(max-width:650px){.submission form{grid-template-columns:minmax(0,1fr)}}
+.submission section{margin-top:32px}
+.submission article{display:block;padding:22px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.submission article h3{margin:6px 0}
+.submission article a{color:var(--navy);text-decoration:underline;text-underline-offset:4px}
+.submission .btns{justify-content:flex-start;margin:14px 0 0}
+@media(max-width:750px){
+ .submission .welcome{grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:18px}
+ .submission h1{font-size:clamp(34px,8vw,44px);margin-bottom:12px}
+ .submission .access{margin-top:16px}
+ .submission form{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:485px){
+ .submission .solid,.submission .bordered{width:100%}
+ .submission #blank-template{min-height:16em}
+}

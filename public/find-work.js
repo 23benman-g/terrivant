@@ -417,7 +417,7 @@ function noPreviewMatches(f,removeFilter,notices=[]){
  return '<div class="zero"><h2>'+esc(cards?p.trade+' in public notices':title)+'</h2>'+
   (cards?'<p>These notices are separate from the two free project files. Check current terms with the contractor.</p>'+cards:'<p>'+esc(body)+'</p>')+
   (example?'<p class="deadline-example"><strong>Agency bid due · '+esc(when(example.due))+'</strong><br>'+
-   action('timing',example.name,example.id,'under')+'<br>Ask the contractor when trade quotes are due.</p>':'')+
+   action('timing',example.name,example.id,'under')+'<br>Ask the contractor when trade quotes are due.<br><a href="/submit">Estimating this work? List your sub quote deadline for free →</a></p>':'')+
   removeFilter+(['north','peninsula','south','delta'].includes(activeMarket())?'<a class="solid" href="'+esc(mapPath())+'">Explore '+esc(marketName(region))+' map</a>':!activeMarket()||region==='east'?'<a class="solid" href="'+esc(mapPath())+'">View East Bay map</a>':action('browse','View free examples','','bordered'))+
   '<a href="'+account+'">'+access+'</a>'+
   (data.count&&(!activeMarket()||region==='east')?action('browse',all,'','under'):'')+'</div>'
@@ -518,7 +518,9 @@ function render(){
  $('results').innerHTML=n?(lines?lines.slice(0,cap):results.slice(0,Math.min(limit,cap)).map(leadCard)).join(''):
   f==='held'&&view==='all'?'<div class="zero"><h2>No dates on hold in this selection</h2><p>Only upcoming dates in the files you can access are included. Check the latest documents before bidding.</p>'+action('narrow','Check dates & addenda','sourcecheck','bordered')+'</div>':
   f==='sourcecheck'&&view==='all'?'<div class="zero"><h2>No pending source checks here</h2><p>Only current bid files in your selection are included. Confirm the latest documents before submitting.</p>'+action('remove-filter','See all matching files','','bordered')+'</div>':
-  showingBrief&&!notices.length?'<div class="daily">'+removeFilter+action('browse',data.trial?'View trial projects':'View free projects','','under')+'</div>':
+  showingBrief&&!notices.length?'<div class="daily btns">'+removeFilter+
+   (data.trial?'':'<a class="solid" href="'+esc(accountPath(p,true))+'">Check '+(p.trade?esc(p.trade)+' ':'')+'trial eligibility →</a>')+
+   action('browse',data.trial?'View trial projects':p.trade||p.city?'Clear filters and show free files':'View free projects','','under')+'</div>':
   gated?noPreviewMatches(f,removeFilter,notices):'<div class="zero"><h2>No matches here</h2><p>'+empty+'</p>'+removeFilter+action('browse',data.full?'Browse all opportunities':data.trial?'View trial projects':'View free projects','','bordered')+action('config','Edit preferences','','under')+'</div>'
  $('end').innerHTML=(limit<n?action('tab','See all opportunities →','all','bordered'):n>cap?action('more','Show '+Math.min(24,n-cap)+' more','','bordered'):'')+
   (data.full?'<p class="note">'+data.count+' active projects · '+(data.rows.length-data.count)+' additional board listings. Unlinked notices may refer to the same work. Confirm eligibility and addenda with the issuer.</p>':
@@ -825,7 +827,9 @@ function detail(r,jump=''){
   '<section id="project-estimate" data-project="'+esc(r.id)+'"></section>'+
   (latest?fold('requests',clarification?'Confirm the closing time':ask.length?'Contractors and quote times':'Where to send quotes',outreach,jump==='requests'||!jump&&(filter==='ask'||!!clarification)):'')+
   fold('contact',rollup,parties,jump==='contact')+
-  fold('timing','Dates & documents',timeline(r)+'<div class="direct-links">'+evidenceLinks(r)+'</div>'+docs,jump==='timing')+
+  fold('timing','Dates & documents',timeline(r)+'<div class="direct-links">'+evidenceLinks(r)+'</div>'+docs+
+   (!quotes.length&&!restricted&&!r.terminal&&!r.dateWarning&&['east','north'].includes(marketOf(r))&&
+    ['prime','open','scheduled'].includes(r.status)?'<p class="block">Gathering trade prices for this project? <a href="/submit">Prepare a free invitation for review →</a></p>':''),jump==='timing')+
   fold('scope','Scope & contract value',scope)+
   (r.firms.some(f=>f.packageTrade)?fold('pricing','Historical base bids','<p>Published bids include nonresponsive submissions. Award status requires separate confirmation.</p>'+r.firms.filter(f=>f.packageTrade).sort((a,b)=>Number(b.packageTrade===p.trade)-Number(a.packageTrade===p.trade)).map(f=>'<div class="line"><b>'+tags([f.packageTrade,currency(f.amount)])+'</b><p>'+tags([f.name,/Non-responsive/i.test(f.note)?'Nonresponsive':''])+'</p>'+src(f.source,'Bid results')+'</div>').join('')):'')+
   fold('people','Bidders & project team ('+r.firms.length+')','<p class="muted">Plan holders may never submit a bid. Only recorded submissions are labeled as bidders.</p>'+

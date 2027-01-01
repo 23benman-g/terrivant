@@ -9,6 +9,7 @@ import {selectedEstimate,mapSchedule,mapUnavailable,withEstimateMount,withEstima
 import {quoteBriefs} from '../lib/quote-briefs.mjs'
 import {tradeNotices} from '../lib/trade-notices.mjs'
 import {availability} from '../lib/availability.mjs'
+import {observe,acquisition} from '../lib/acquisition.mjs'
 import {trialReminders} from '../lib/trial-reminder.mjs'
 import {sendWelcome} from '../lib/welcome.mjs'
 import {access,beginTrial} from '../lib/access.mjs'
@@ -22,7 +23,7 @@ import {guardBoard} from '../lib/research.mjs'
 import {build,coverage,tradeCoverage,marketSummary,projects,layers,validSettings,reviewedAlerts} from '../lib/discovery.mjs'
 import { read,write,db,mac,equal,prefs } from '../lib/store.mjs'
 import { billing,billingReady,annualReady,testReceipt,sandboxReady,sandboxCheckout } from '../lib/billing.mjs'
-import { deliver,mailReady } from '../lib/digest.mjs'
+import { deliver,digestDue,mailReady } from '../lib/digest.mjs'
 import { waitUntil } from '@vercel/functions'
 import { checkFreshness,inventory,active,reviewed,preview,refresh,signals,visible,initial } from '../lib/records.mjs'
 import { sourceCount } from '../lib/monitor.mjs'
@@ -31,6 +32,14 @@ import { origin,legacyOrigin,requestOrigin,gateway,random,cookie,session,token,a
 export const config={api:{bodyParser:false}}
 const defaultProfile=()=>({name:'My workspace',company:'My company',trade:'General construction',role:'Estimator',digest:true,updates:true,eastBay:{saved:[],seen:[],pipe:{},notes:{},searches:[],due:{},pins:{},hidden:[]}})
 const timeZone='America/Los_Angeles'
+// The aggregate report is production-only. Its availability must never
+// affect sign-in, billing, email preferences or access to project files.
+function milestone(id,event,source){
+ if(process.env.VERCEL_ENV!=='production')return
+ try{waitUntil(observe({id,event,source,read,write,mac}).catch(()=>console.warn('Acquisition metric unavailable')))}
+ catch{console.warn('Acquisition metric deferred')}
+}
+const onPayment=id=>milestone(id,'paid')
 const short=v=>typeof v==='string'&&v.length<=90&&!/[<>\x00-\x1f]/.test(v)
 const getRaw=async req=>{
  const chunks=[]
@@ -44,7 +53,7 @@ async function digest(urgent=false){
  if(!mailReady()||!urgent&&hour!=='07')return {configured:mailReady(),sent:0}
  const accounts=[]
  for(const a of await prefs()){
-  if(!(urgent?a.priority:a.enabled)||!a.email)continue
+  if(!(urgent?a.priority:digestDue(a,now))||!a.email)continue
   const {full,trial,picks}=await entitlement({id:a.id})
   if(full||trial)accounts.push({...a,trial,picks,unsubscribe:stopLink(a.id)})
  }
@@ -60,7 +69,7 @@ async function digest(urgent=false){
  const current=watch.records.filter(m=>!m.disputed&&!m.disposition&&(!m.invitation||allowedQuotes.has(m.url)))
  const records=[...current,...updates]
  for(const a of accounts)if(a.trial)a.trialRecords=trialAlerts(rows,records,a.picks)
- return deliver({accounts,now,records,mark})
+ return deliver({accounts,now,records,mark,readPreference:async id=>(await read('alerts/'+id)).value})
 }
 export default async function handler(req,res){
  const send=(code,value,type='application/json; charset=utf-8')=>{
@@ -219,7 +228,7 @@ export default async function handler(req,res){
    if(get)return page('<form method="post"><button>Unsubscribe from project emails</button></form>')
    const key='alerts/'+id,prev=await read(key)
    if(prev.value&&!await write(key,{...prev.value,enabled:false,priority:false},prev.revision))return err(409,'Please retry.')
-   return page('<p>Daily and priority emails are off.</p><a href="/account">Manage account</a>')
+   return page('<p>Project briefs and priority emails are off.</p><a href="/account">Manage account</a>')
   }
   if(action==='sandbox-events'&&post){
    const receipt=testReceipt(await getRaw(req),req.headers['stripe-signature'])
@@ -230,12 +239,13 @@ export default async function handler(req,res){
    }
    return err(503,'Retry delivery.')
   }
-  if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req)})
+  if(action==='webhook'&&post)return await billing(req,res,{user:null,db,raw:await getRaw(req),onPayment})
+  if(action==='acquisition'&&get)return await acquisition({user,read,send,err})
   if(!get&&(!['POST','PUT'].includes(req.method)||!req.headers.origin||req.headers.origin!==requestOrigin(req)||!req.headers['content-type']?.startsWith('application/json')))return err(403,'Open Terrivant and try again.')
   const raw=get?null:await getRaw(req),body=raw?.length?JSON.parse(raw.toString()):{}
   if(!body||typeof body!=='object'||Array.isArray(body))return err(400,'Invalid request.')
   if(action==='availability'&&(get||post)){
-   return await availability({user,get,body,read,write,send,err,open:billingReady()&&mailReady(),
+   return await availability({user,get,body,read,write,send,err,open:billingReady()&&mailReady(),onRequested:id=>milestone(id,'requested'),
     auth:()=>equal(body.owner,mac('finder/'+user.id))})
   }
   if(action==='submissions'&&(get||post)){
@@ -277,6 +287,7 @@ export default async function handler(req,res){
    const account=await verify(body.code)
    if(!account)return err(401,'This link expired or has already been used.')
    const {context,...identity}=account
+   milestone(identity.id,'verified',context?.source)
    res.setHeader('Set-Cookie',token(identity));return send(200,{ok:true,...context})
   }
   if(action==='logout'&&post){res.setHeader('Set-Cookie',cookie('session','',0));return send(200,{ok:true})}
@@ -290,6 +301,7 @@ export default async function handler(req,res){
      },
      claim:()=>canClaim(req,user,true),
      onStarted:trial=>{
+      milestone(user.id,'trial')
       res.setHeader('Set-Cookie',trialCookie(trial.start))
       waitUntil(sendWelcome(trial).catch(()=>console.warn('Trial welcome delivery failed')))
      }})
@@ -309,9 +321,9 @@ export default async function handler(req,res){
     member:!!user?.owner||rights.member,annual:annualReady(),accountToken:user?.email||user?.owner?mac('finder/'+user.id):undefined,
     trialLimit,trialBlocked,trialEligible:candidate&&!trialBlocked,billing:billingReady()&&mailReady(),mail:mailReady(),
     customer:!!row,portalAvailable:!!row&&billingReady(),
-    alerts:profile?{enabled:profile.enabled,priority:!!profile.priority,city:profile.city,trade:profile.trade}:null})
+    alerts:profile?{enabled:profile.enabled,frequency:profile.frequency??'daily',priority:!!profile.priority,city:profile.city,trade:profile.trade}:null})
   }
-  if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw})
+  if(['checkout','portal','sync'].includes(action))return await billing(req,res,{user,db,raw,onPayment})
   const scope=await entitlement(user)
   if(action==='explorer'&&get&&!scope.full)return redirect(scope.trial?'/find-work?view=all&from=trial':'/account?access=1')
   if(!scope.full&&!(scope.trial&&action==='alerts'&&post))return err(user?403:401,'Professional access required.')
@@ -319,7 +331,9 @@ export default async function handler(req,res){
    if(!equal(body?.owner,mac('finder/'+user.id)))return err(403,'Reload your account before editing alerts.')
    if(!short(body.city)||!short(body.trade)||typeof body.enabled!=='boolean'||((body.enabled||body.priority===true)&&(!mailReady()||!user.email)))return err(422,'A verified email and valid filters are required.')
    const key='alerts/'+user.id,prev=await read(key)
-   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,priority:body.priority===true,
+   const frequency=body.frequency===undefined?(prev.value?.frequency??'daily'):body.frequency
+   if(!['daily','weekly'].includes(frequency))return err(422,'Choose daily or weekly alerts.')
+   const next={id:user.id,email:user.email,city:body.city,trade:body.trade,enabled:body.enabled,frequency,priority:body.priority===true,
     since:prev.value?.priority&&prev.value.city===body.city&&prev.value.trade===body.trade?prev.value.since:Date.now(),lastDay:prev.value?.lastDay}
    return await write(key,next,prev.revision)?send(200,{ok:true}):err(409,'Reload to save your changes.')
   }

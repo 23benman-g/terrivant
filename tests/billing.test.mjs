@@ -261,3 +261,31 @@ test('annual plan is opt-in, rejects incorrect amounts and reconciles a paid yea
  h.subs=[s]
  assert.equal((await h.request('sync'))[1].active,true)
 })
+test('source totals observe only persisted live positive payments, without changing access',async t=>{
+  const h=harness(t)
+  const paid=[]
+  const record=()=>h.request('sync',{}, {onPayment:id=>paid.push(id)})
+  const sample=sub()
+  sample.latest_invoice={status:'paid',livemode:false,currency:'usd',amount_paid:9900}
+  h.subs=[sample]
+  assert.equal((await record())[1].active,true)
+  assert.deepEqual(paid,[])
+  process.env.VERCEL_ENV='production'
+  process.env.STRIPE_SECRET_KEY='sk_live_'+'z'.repeat(24)
+  sample.livemode=sample.items.data[0].price.livemode=sample.latest_invoice.livemode=true
+  try{
+    sample.latest_invoice.amount_paid=0
+    assert.equal((await record())[1].active,true)
+    sample.latest_invoice.amount_paid=9900
+    sample.latest_invoice.status='open'
+    assert.equal((await record())[1].active,false)
+    assert.deepEqual(paid,[])
+    sample.latest_invoice.status='paid'
+    assert.equal((await record())[1].active,true)
+    assert.deepEqual(paid,[user.id])
+    assert.equal((await h.request('sync',{},{onPayment(){throw Error('Unavailable')}}))[1].active,true)
+    h.conflict=true
+    await record()
+    assert.deepEqual(paid,[user.id])
+  }finally{price.livemode=false}
+})

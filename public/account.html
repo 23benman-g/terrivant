@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <title>Account and alerts · Terrivant</title>
-  <meta name="description" content="Manage your Terrivant account, subscription and daily project alerts.">
+  <meta name="description" content="Manage your Terrivant account, subscription, daily or weekly briefs and priority alerts.">
   <link rel="icon" href="/assets/app-icon.svg?v=coastal2">
   <link rel="apple-touch-icon" href="/assets/apple.png?v=coastal2">
   <link rel="preload" href="/assets/coastal-light.woff" as="font" type="font/woff" crossorigin>
@@ -13,8 +13,9 @@
   <link rel="stylesheet" href="/atlas.css">
   <link rel="stylesheet" href="/directory.css">
   <link rel="stylesheet" href="/pages.css">
-  <link rel="stylesheet" href="/account.css?v=launch2">
-  <script defer src="/account.js?v=launch2"></script>
+  <link rel="stylesheet" href="/account.css?v=briefs1">
+  <script defer src="/referral.js"></script>
+  <script defer src="/account.js?v=channels1"></script>
 <link rel="stylesheet" href="/navigate.css">
 <script defer src="/navigate.js"></script>
 <meta name="robots" content="noindex,follow">
@@ -61,6 +62,15 @@
         <h2>Sign in with your work email</h2>
         <p id="login-help">We’ll email you a one-time link. Eligible accounts can start a seven-day trial after signing in.</p>
         <p id="login-match" hidden></p>
+        <details id="referral-note">
+          <summary>How you found Terrivant · optional</summary>
+          <label>Source<select id="acquisition-source">
+            <option value="">Leave blank</option><option value="linkedin">LinkedIn</option>
+            <option value="group">Contractor group</option><option value="partner">Partner</option>
+            <option value="sample">Shared sample</option><option value="search">Search</option><option value="other">Other</option>
+          </select></label>
+          <p class="help">A shared link can fill this in. You can change it or leave it blank. We count verified accounts, requests, trials and first payments by source. This doesn’t sign you up for emails.</p>
+        </details>
         <form id="login"><label>Work email<input type="email" id="email" autocomplete="email" required maxlength="254"></label><button type="submit" id="send-link">Send sign-in link</button></form>
       </section>
       <section id="free" hidden>
@@ -86,7 +96,14 @@
             <label>Area<select id="city" disabled><option value="">All areas</option></select></label>
             <label>Trade<select id="trade" disabled><option value="">All trades</option></select></label>
           </div>
-          <label id="consent" hidden><input type="checkbox" id="enabled">Email me matching project and bid updates in the 7 a.m. Pacific hour when matches are available.</label>
+          <label id="consent" hidden><input type="checkbox" id="enabled" aria-controls="brief-schedule">Email me a daily or weekly brief when projects match my filters.</label>
+          <label id="brief-schedule" hidden>Brief schedule
+            <select id="frequency" disabled>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly on Mondays</option>
+            </select>
+            <span>Briefs go out between 7 and 8 a.m. Pacific.</span>
+          </label>
           <label id="fast-consent" hidden><input type="checkbox" id="priority">Email me priority updates for new trade requests, deadlines within 48 hours, date changes and saved work. We usually check sources every 30 minutes.</label>
           <button type="submit" id="save" disabled>Save on this device</button>
           <a id="watch" href="/find-work?view=all">See matching projects →</a>
@@ -98,6 +115,13 @@
         <p>These contractors requested one email when subscriptions open. Refresh before contacting them and remove each request after sending. No emails are sent automatically.</p>
         <button id="launch-list" type="button">View or refresh requests</button>
         <div id="launch-entries" aria-live="polite"></div>
+        <section id="channels">
+          <h2>Where customers came from</h2>
+          <p>First observed sign-in source per email account. Counts include the last 365 days of tracked accounts, starting when reporting went live.</p>
+          <button id="load-channels" type="button">Show source totals</button>
+          <div id="channel-results" role="region" aria-label="Source totals" tabindex="0" aria-live="polite"></div>
+          <p class="help">Requests count one-time availability opt-ins, including ones later withdrawn. Use the launch list above for current permission. Paid counts each account once after a positive live payment. Totals can include returning customers and don’t measure current subscribers.</p>
+        </section>
       </section>
       <section class="owner"><a href="/api/start" id="owner" hidden>Owner sign-in</a><button id="logout" hidden>Sign out</button></section>
     </div>
@@ -112,7 +136,6 @@
       </ul>
       <p id="annual" hidden>Annual plan · $990 per year · Save $198</p>
       <p id="access" role="status"></p>
-      <p id="billing-status" hidden></p>
       <div id="trial-match" hidden>
         <h3>Match projects to your work</h3>
         <p>We’ll prioritize your trade and area. Where matches are limited, we may include other eligible projects. Your selection is fixed for seven days.</p>
@@ -122,6 +145,7 @@
       </div>
       <label id="trial-notice" hidden><input type="checkbox" id="reminder">Remind me by email one day before my trial ends.</label>
       <button type="button" id="trial" disabled hidden>Start my 7-day trial</button>
+      <p id="billing-status" hidden></p>
       <label id="term" hidden>Billing interval<select id="interval"><option value="month">$99 monthly</option><option value="year">$990 annually</option></select></label>
       <a id="open" href="/app" hidden>Open workspace</a>
       <a id="team" href="/team" hidden>Team board and invitation code</a>

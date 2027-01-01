@@ -372,3 +372,56 @@ test('unavailable browser storage does not lose server alerts or falsely claim a
  assert.match(signed.form.notice.textContent,/Daily alerts are on/)
  assert.equal(signed.requests.at(-1).endpoint,'alerts')
 })
+
+test('weekly briefs require explicit selection, preserve separate priority consent and never come from a link',async()=>{
+ const path='/account?enabled=true&frequency=weekly&priority=true#filters'
+ const page=accountPage(path,trial,{alerts:{ok:true}})
+ await page.ready
+ const f=page.form
+ assert(!f.enabled.checked&&!f.priority.checked&&f.frequency.disabled&&f['brief-schedule'].hidden)
+ assert.equal(f.frequency.value,'daily')
+ assert.equal(page.requests.filter(r=>r.endpoint==='alerts').length,0)
+ f.enabled.checked=true
+ f.enabled.onchange()
+ assert(!f.frequency.disabled&&!f['brief-schedule'].hidden)
+ f.frequency.value='weekly'
+ f.frequency.onchange()
+ assert.match(f['match-count'].textContent,/Weekly on Mondays/)
+ await f.filters.onsubmit(submit)
+ assert.deepEqual(page.requests.at(-1).data,{owner:'demo',city:'Alamo',trade:'Striping',enabled:true,frequency:'weekly',priority:false})
+ assert.match(f.notice.textContent,/Weekly briefs are on for Mondays\. Priority alerts are off/)
+ assert.deepEqual(page.saved(),{city:'Alamo',trade:'Striping'})
+ const alerts={...page.requests.at(-1).data,priority:true}
+ const next=accountPage('/account?frequency=daily&city=Berkeley',{...trial,alerts},{alerts:{ok:true}})
+ await next.ready
+ const g=next.form
+ assert(g.enabled.checked&&g.priority.checked&&!g.frequency.disabled)
+ assert.equal(g.frequency.value,'weekly')
+ assert.equal(g.city.value,'Alamo')
+ assert.match(g['match-count'].textContent,/Weekly on Mondays \+ Priority/)
+ g.frequency.value='daily'
+ g.frequency.onchange()
+ await g.filters.onsubmit(submit)
+ assert.deepEqual(next.requests.at(-1).data,{...alerts,frequency:'daily'})
+ g.enabled.checked=false
+ g.enabled.onchange()
+ assert(g['brief-schedule'].hidden&&g.frequency.disabled&&g.priority.checked)
+ await g.filters.onsubmit(submit)
+ assert.deepEqual(next.requests.at(-1).data,{owner:'demo',city:'Alamo',trade:'Striping',enabled:false,priority:true})
+ assert.match(g.notice.textContent,/Priority alerts are on/)
+})
+
+test('a legacy daily opt-in stays daily and ineligible visitors cannot save a weekly choice',async()=>{
+ const signed=accountPage('/account?frequency=weekly',{...trial,alerts:{enabled:true,trade:'Striping',city:'Alamo'}},{alerts:{ok:true}})
+ await signed.ready
+ assert(signed.form.enabled.checked&&!signed.form.frequency.disabled)
+ assert.equal(signed.form.frequency.value,'daily')
+ for(const account of [{},{...verified,member:false},{...trial,mail:false},{passkey:true}]){
+  const page=accountPage('/account?frequency=weekly&enabled=true',account)
+  await page.ready
+  const f=page.form
+  assert(f.consent.hidden&&f.frequency.disabled&&f['brief-schedule'].hidden&&!f.enabled.checked)
+  await f.filters.onsubmit(submit)
+  assert(!page.requests.some(r=>r.endpoint==='alerts'))
+ }
+})

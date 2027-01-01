@@ -85,7 +85,7 @@ function renderAccount(a,settling){
  const trialLink=workURL(labels(trialFilters),'trial')
  if(trial||a.trialEnds||(a.paid||a.owner)&&(requested.trade||requested.city)){
   const link=document.createElement('a')
-  link.href=a.trialEnds?trialLink:trial?'#professional':workURL(requested)
+  link.href=a.trialEnds?trialLink:trial?'#access':workURL(requested)
   link.textContent=a.trialEnds?'View trial projects →':trial?'Review the 7-day trial →':'See matching projects →'
   $('identity').append(document.createElement('br'),link)
  }
@@ -131,6 +131,28 @@ function configureLaunch(a){
  if(!a.accountToken||a.passkey)return
  if(a.owner){
   $('launch-owner').hidden=false
+  $('load-channels').onclick=()=>busy('load-channels','Loading…',async()=>{
+   const box=$('channel-results')
+   box.replaceChildren()
+   const {rows}=await call('acquisition')
+   const table=document.createElement('table')
+   function line(cells,heading=false){
+    const row=document.createElement('tr')
+    cells.forEach((v,i)=>{
+     const cell=document.createElement(heading||!i?'th':'td')
+     cell.textContent=v
+     if(heading||!i)cell.scope=heading?'col':'row'
+     row.append(cell)
+    })
+    table.append(row)
+   }
+   const caption=document.createElement('caption')
+   caption.textContent='Distinct accounts by source'
+   table.append(caption)
+   line(['Source','Verified','Requests','Trials','Paid'],true)
+   for(const row of rows)line([row.label,row.verified,row.requested,row.trial,row.paid])
+   box.append(table)
+  })
   const list=$('launch-entries')
   function show({requests}){
    list.replaceChildren()
@@ -181,14 +203,22 @@ function configureLaunch(a){
  })
 }
 
+function showSchedule(){
+ const show=canEmail&&$('enabled').checked
+ $('brief-schedule').hidden=!show
+ $('frequency').disabled=!show
+}
 function configureAlerts(a){
  accountToken=a.accountToken
  canEmail=Boolean(a.member&&a.mail&&a.email&&accountToken)
  $('consent').hidden=$('fast-consent').hidden=!canEmail
  $('priority').checked=canEmail&&!!a.alerts?.priority
- $('enabled').checked=canEmail&&!!a.alerts?.enabled
+ $('enabled').checked=canEmail&&a.alerts?.enabled===true
+ $('frequency').value=a.alerts?.frequency==='weekly'?'weekly':'daily'
+ $('enabled').onchange=showSchedule
+ showSchedule()
  $('save').textContent=canEmail?'Save alert preferences':'Save on this device'
- $('delivery').textContent=canEmail?(a.trialEnds?'Trial alerts cover only your selected projects. ':'')+'Choose either email option or both. You can unsubscribe at any time.':!a.mail?'Email delivery is unavailable. You can save filters on this device.':'Email alerts are available during a trial or paid membership with a verified email.'
+ $('delivery').textContent=canEmail?(a.trialEnds?'Trial alerts cover only your selected projects. ':'')+'Priority alerts are separate from your brief. You can unsubscribe at any time.':!a.mail?'Email delivery is unavailable. You can save filters on this device.':'Email alerts are available during a trial or paid membership with a verified email.'
 }
 
 async function loadChoices(a){
@@ -249,7 +279,7 @@ async function loadChoices(a){
    preview(true)
   }
  }
- $('filter-help').textContent='Choose a city and trade to build your daily brief.'
+ $('filter-help').textContent='Choose an area and trade to find matching projects.'
  const mismatch=fields.some(k=>local[k]&&!choices[k].has(local[k]))
  if(mismatch)$('filter-help').textContent='A requested filter is no longer available. Check the area and trade below.'
  if(trial)trialReady()
@@ -257,7 +287,7 @@ async function loadChoices(a){
  function preview(changedFilters=false){
   const current=filters()
   $('watch').href=workURL(current)
-  const email=[$('enabled').checked?'Daily':'',$('priority').checked?'Priority':''].filter(Boolean).join(' + ')
+  const email=[$('enabled').checked?($('frequency').value==='weekly'?'Weekly on Mondays':'Daily'):'',$('priority').checked?'Priority':''].filter(Boolean).join(' + ')
   const state=canEmail?email?email+' email selected':'Email off':'Device only'
   $('match-count').textContent=matching(current)+' · '+state
   if(!$('entry').hidden){
@@ -266,7 +296,8 @@ async function loadChoices(a){
    $('login-match').textContent='Your selection · '+matching(requested)
   }
  }
- $('enabled').onchange=$('priority').onchange=preview
+ $('enabled').onchange=()=>{showSchedule();preview()}
+ $('frequency').onchange=$('priority').onchange=()=>preview()
  preview()
 }
 
@@ -313,9 +344,9 @@ async function init(){
  }
  if((requested.trade||requested.city)&&!$('profile').hidden)$('profile').querySelector('a').href=workURL(requested)
  if(requested.trade||requested.city)$('watch').href=workURL(requested)
- if(verified&&a.trialEligible&&$('notice').hidden)$('professional').scrollIntoView({block:'start'})
- else if(['#filters','#professional','#entry'].includes(location.hash)&&scrollY<10){
-  const id=location.hash==='#entry'&&$('entry').hidden?'professional':location.hash.slice(1)
+ if(verified&&a.trialEligible&&$('notice').hidden)$('access').scrollIntoView({block:'start'})
+ else if(['#filters','#professional','#entry','#access'].includes(location.hash)&&scrollY<10){
+  const id=location.hash==='#entry'&&$('entry').hidden?(a.trialEligible?'access':'professional'):location.hash.slice(1)
   $(id).scrollIntoView({block:'start'})
  }
  await choices
@@ -325,9 +356,13 @@ $('filters').onsubmit=e=>{
  e.preventDefault()
  return busy('save','Saving…',async()=>{
   const selected=filters(),enabled=$('enabled').checked,priority=$('priority').checked
-  if(canEmail)await call('alerts',{owner:accountToken,...selected,enabled,priority})
+  const frequency=$('frequency').value
+  if(canEmail)await call('alerts',{owner:accountToken,...selected,enabled,priority,...(enabled?{frequency}:{})})
   try{localStorage.setItem(key,JSON.stringify(selected))}catch{if(!canEmail)throw Error('Storage is unavailable. Use See matching projects to open these filters.')}
-  msg(canEmail?priority?(enabled?'Daily and priority alerts are on.':'Priority alerts are on. Daily alerts are off.'):enabled?'Daily alerts are on. Priority alerts are off.':'Filters saved. Email alerts are off.':'Saved on this device. Select See matching projects to review your list.')
+  if(!canEmail)return msg('Saved on this device. Select See matching projects to review your list.')
+  if(!enabled)return msg(priority?'Priority alerts are on. Project briefs are off.':'Filters saved. Email alerts are off.')
+  const brief=frequency==='weekly'?'Weekly briefs are on for Mondays.':'Daily alerts are on.'
+  msg(brief+' Priority alerts are '+(priority?'on.':'off.'))
  })
 }
 let lastEmail='',sentAt=0
@@ -336,13 +371,16 @@ $('login').onsubmit=e=>{
  return busy('send-link','Sending…',async()=>{
   const email=$('email').value.trim().toLowerCase()
   if(Date.now()-sentAt<(email===lastEmail?90000:12000))return msg('Please wait a moment before requesting another link. Check your inbox and spam folder.')
-  const result=await call('login',{email,...requested,...(returnTo?{returnTo}:{})})
+  const source=$('acquisition-source').value
+  const result=await call('login',{email,...requested,...(returnTo?{returnTo}:{}),...(source?{source}:{})})
   if(!result.ok)throw Error('Please check your email address and try again.')
+  window.clearTerrivantEntry?.()
   lastEmail=email;sentAt=Date.now()
   msg('Check your inbox for a one-time link. It expires in ten minutes. If it hasn’t arrived, check your spam folder or try again in 90 seconds.')
  })
 }
 function notifySession(){
+ window.clearTerrivantEntry?.()
  // Send no credentials or account details. Other tabs reload from the server.
  try{localStorage.setItem('terrivant.session-change',String(Date.now()))}catch{}
 }
