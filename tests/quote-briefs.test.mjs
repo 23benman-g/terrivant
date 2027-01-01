@@ -76,3 +76,23 @@ test('an open tab drops the clock at the trade cutoff, before the owner opening'
  assert.deepEqual(quoteBriefs(watch,cutoff),[])
  assert.deepEqual(availableBriefs(items,{},cutoff),[])
 })
+test('park comparison vanishes when a prime, addendum, issuer, or lead time changes',()=>{
+ const common={family:'van-buskirk',ref:'WT24050',city:'Stockton',checkedAt:at,invitation:true,quoteBasis:'lead',
+  ownerSource:'https://www.stocktonca.gov/bid_detail_T22_R1209.php',ownerOpening:'2027-01-21T14:00:00-08:00',
+  ownerRevision:'Letter of Clarification No. 1 (12-17-2026)'}
+ const early={...common,agency:'Diede Construction',source:'Diede Construction · currently bidding',url:'https://www.diedeconstruction.com/bidding/',
+  pricingRule:{prime:'2027-01-21T13:00:00-08:00',minutes:60},deadline:'2027-01-21T20:00:00Z',revisionCheck:{count:1}}
+ const late={...common,agency:'Abide Builders',source:'Abide Builders · current bid list',url:'https://abidebuilders.com/bidding/',
+  pricingRule:{prime:common.ownerOpening,minutes:30},deadline:'2027-01-21T21:30:00Z'}
+ const sources=[early.source,late.source,'Stockton · WT24050 revisions'].map(name=>({ok:true,name}))
+ const watch={records:[early,late],sources,at}
+ const [brief]=quoteBriefs(watch,now)
+ assert.equal(brief.quote,early.deadline)
+ assert.equal(brief.market,'valley')
+ assert.match(brief.timing,/1:30 PM/)
+ assert.equal(brief.links.length,3)
+ for(const state of [{records:[early]},{records:[early,late,late]},{sources:sources.slice(0,2)},
+   ...[{revisionCheck:{count:2}},{deadline:late.deadline},{ownerOpening:early.deadline},{disputed:true},{stale:true},{pricingRule:null}].map(p=>({records:[{...early,...p},late]}))]){
+  assert.deepEqual(quoteBriefs({...watch,...state},now),[])
+ }
+})

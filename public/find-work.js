@@ -1,7 +1,7 @@
 import {markets,marketOf,marketName} from './markets.js'
 import {bestContact,matchingLead,contactType,leader,firmLeads,todayList,monthlyTotals,trackDates,benchmarks,estimateBand} from './insights.js'
 import {agenda,performance as performanceTotals,activeRows} from './agenda.js'
-import {rank,classify,tradePricing,names,current,datePT,day,cityMatch} from './rank.js'
+import {rank,classify,tradePricing,pricingWeek,names,current,datePT,day,cityMatch} from './rank.js'
 import {tradeOptions,resolveScope,syncScope,accountPath,previewMessage,agencyBidExample} from './find-work-filters.js'
 import {quoteCopy,inquiry,needsTime,packageCheck,packageDraft,referralDraft} from './quote-inquiry.js'
 import {suggest} from './invitation.js'
@@ -81,8 +81,17 @@ function save(success){
   message('');toast(success+' · Synced')
  }).catch(()=>message('Couldn’t sync these changes. Reload to recover the last saved version.'))
 }
+// Keep the displayed invitation bookmarkable. Only a catalog or board ID
+// belongs in the link. Private invitations and estimator notes stay local.
+function projectLocation(id){
+ const current=new URL(location.href)
+ if(id)current.searchParams.set('project',id)
+ else current.searchParams.delete('project')
+ if(current.href!==location.href)history.replaceState(history.state,'',current)
+}
 function modal(kind,name,html){
  $('sheet-body').innerHTML='<div class="trail"><span class="tag">'+esc(kind)+'</span>'+action('close','Close ×')+'</div><h2 id="sheet-title">'+esc(name)+'</h2>'+html
+ projectLocation($('project-estimate')?.dataset.project)
  if(!$('sheet').open)$('sheet').showModal()
  $('sheet').scrollTop=0
 }
@@ -112,14 +121,14 @@ const filterModes={
  saved:[['','Saved & tracked'],['tracking','All tracked'],...['Watching','Contacted','Bidding','Submitted','Won','Lost'].map(v=>[v,v])],
  firms:[['','All roles'],['staff','Companies with leads'],['competitors','Bidders & awards'],['leads','Plan holders & primes'],['watch','Following']],
  changes:[['','Last 30 days'],['new','Since last review'],['saved','Saved or followed'],['deadline','Date changes'],['addenda','Addenda'],['result','Awards and cancellations']],
- default:[['','All opportunities'],['sourcecheck','Check dates & addenda'],['held','Dates on hold'],['newwork','New work in 24 hours'],['todayquotes','Quotes due today'],['fresh','Changed in 24 hours'],['walks','Meetings and visits in 7 days'],['private','Commercial & multifamily'],['archive','Closed, awards & results'],['planning','Planning'],['award','Award recorded'],['building','In construction'],['bidcontacts','Bid contacts'],['recent','Updated this week'],['packages','Trade packages'],['tradesonly','Verified trade quotes'],['quotes','All pricing deadlines'],['requests','Quote requests'],['ask','Confirm quote times'],['bidders','Documented bids'],['decision','Estimators & project leads'],['assigned','Project-specific leads'],['filings','Filing contacts'],['routes','Planning & team referrals'],['leads','Project contacts'],['open','Open bids'],['bids','Bids & qualifications'],['gc','Prime schedules'],['contractors','Contractor contacts'],['bluebook','Blue Book matches'],['bluepeople','Blue Book people'],['pastfirms','Past contractor records'],['contact','Published contacts'],['direct','Trade mentioned'],['watch','Followed companies'],['week','Dates in 7 days'],['upcoming','Dates in 14 days'],['listing','Listed date only']]
+ default:[['','All opportunities'],['sourcecheck','Check dates & addenda'],['held','Dates on hold'],['newwork','New work in 24 hours'],['todayquotes','Quotes due today'],['weekquotes','Trade quotes in 7 days'],['fresh','Changed in 24 hours'],['walks','Meetings and visits in 7 days'],['private','Commercial & multifamily'],['archive','Closed, awards & results'],['planning','Planning'],['award','Award recorded'],['building','In construction'],['bidcontacts','Bid contacts'],['recent','Updated this week'],['packages','Trade packages'],['tradesonly','Verified trade quotes'],['quotes','All pricing deadlines'],['requests','Quote requests'],['ask','Confirm quote times'],['bidders','Documented bids'],['decision','Estimators & project leads'],['assigned','Project-specific leads'],['filings','Filing contacts'],['routes','Planning & team referrals'],['leads','Project contacts'],['open','Open bids'],['bids','Bids & qualifications'],['gc','Prime schedules'],['contractors','Contractor contacts'],['bluebook','Blue Book matches'],['bluepeople','Blue Book people'],['pastfirms','Past contractor records'],['contact','Published contacts'],['direct','Trade mentioned'],['watch','Followed companies'],['week','Dates in 7 days'],['upcoming','Dates in 14 days'],['listing','Listed date only']]
 }
 function openView(next,initial=false,filter=''){
  view=next;cap=24;browseAll=false;chosenDay='';calendarMonth=''
  const requested=initial?url.searchParams.get('filter'):filter
  $('filter').innerHTML=options(filterModes[view]||filterModes.default,requested)
  if(initial&&requested&&$('filter').value===requested&&!p.trade&&!p.city)browseAll=true
- $('query').value='';$('sort').value=['quotes','tradesonly'].includes(requested)?'due':'fit';$('sort').hidden=['changes','firms'].includes(view)
+ $('query').value='';$('sort').value=['quotes','tradesonly','weekquotes'].includes(requested)?'due':'fit';$('sort').hidden=['changes','firms'].includes(view)
  $('query').placeholder=view==='firms'?'Company, staff, city or project':'Search projects, cities or companies'
  const u=new URL(location.href)
  u.searchParams.set('view',view);u.searchParams.delete('project');if(!initial)u.searchParams.delete('company')
@@ -140,9 +149,9 @@ const bookPerson=c=>!!(c.contractor&&c.bluebook&&c.person&&!c.historic)
 function filterRows(f=$('filter').value){
  const term=$('query').value.trim().toLowerCase()
  const town=term&&view!=='firms'&&data.cities.find(city=>city.toLowerCase()===term)
- const tests={held:r=>heldDate(r,now),sourcecheck:r=>!!reviewReason(r,now),newwork:r=>!r.terminal&&r.changes.some(h=>h.type==='new'&&current(h.at,now,1)),todayquotes:r=>r.quotes.some(q=>datePT(Date.parse(q.date))===datePT(now)),planning:r=>r.early,award:r=>r.status==='award',building:r=>r.stage==='Construction',bidcontacts:r=>r.bids.some(b=>b.source&&(b.contact?.email||b.contact?.phone)),recent:r=>r.recent,fresh:r=>!r.terminal&&r.changes.some(h=>current(h.at,now,1)),walks:r=>!r.terminal&&r.events.some(e=>/visit|meeting/i.test(e.label)&&Date.parse(e.date)<=now+7*day),private:r=>!r.terminal&&/^(Commercial|Multifamily|Mixed-use|Retail|Healthcare|Hospitality|Office|Industrial)$/i.test(r.type),archive:r=>r.terminal,packages:r=>r.requests.length||r.stage==='Sub-bids only'||['scheduled','package'].includes(r.status),week:r=>!r.terminal&&r.events.some(e=>Date.parse(e.date)<=now+7*day),tracking:r=>r.tracking,listing:r=>r.status==='listing',tradesonly:r=>r.quotes.length,quotes:r=>r.quotes.length,requests:r=>r.requests.length,ask:r=>packageCheck(r,now)||r.requests.some(f=>needsTime(r,f)),bidders:r=>r.firms.some(f=>f.role==='Bidder'),leads:r=>r.contacts.some(keyPerson),filings:r=>r.contacts.some(c=>c.filingContact&&!c.nameMatch&&!c.historic),routes:r=>r.contacts.some(c=>referralDraft(r,c))&&!r.contacts.some(c=>!c.historic&&!c.programReferral&&!c.reportContact&&!c.nameMatch&&(c.phone||c.email)),saved:r=>r.saved,open:r=>r.status==='open',bids:bid,gc:r=>r.status==='prime',contractors:r=>r.contacts.some(c=>c.contractor&&!c.historic),bluebook:r=>r.contacts.some(c=>c.bluebook&&!c.historic),bluepeople:r=>r.contacts.some(bookPerson),pastfirms:r=>r.contacts.some(c=>c.contractor&&c.historic),contact:r=>r.contact,direct:r=>p.trade?r.direct:r.trades.length,watch:followed,upcoming:r=>Date.parse(r.due)<=now+14*day}
- const order={fit:byFit,due:(a,b)=>(['quotes','tradesonly'].includes(f)?Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date):byDue(a,b))||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
- const candidates=f==='tradesonly'?rows.map(tradePricing):rows
+ const tests={held:r=>heldDate(r,now),sourcecheck:r=>!!reviewReason(r,now),newwork:r=>!r.terminal&&r.changes.some(h=>h.type==='new'&&current(h.at,now,1)),todayquotes:r=>r.quotes.some(q=>datePT(Date.parse(q.date))===datePT(now)),planning:r=>r.early,award:r=>r.status==='award',building:r=>r.stage==='Construction',bidcontacts:r=>r.bids.some(b=>b.source&&(b.contact?.email||b.contact?.phone)),recent:r=>r.recent,fresh:r=>!r.terminal&&r.changes.some(h=>current(h.at,now,1)),walks:r=>!r.terminal&&r.events.some(e=>/visit|meeting/i.test(e.label)&&Date.parse(e.date)<=now+7*day),private:r=>!r.terminal&&/^(Commercial|Multifamily|Mixed-use|Retail|Healthcare|Hospitality|Office|Industrial)$/i.test(r.type),archive:r=>r.terminal,packages:r=>r.requests.length||r.stage==='Sub-bids only'||['scheduled','package'].includes(r.status),week:r=>!r.terminal&&r.events.some(e=>Date.parse(e.date)<=now+7*day),tracking:r=>r.tracking,listing:r=>r.status==='listing',tradesonly:r=>r.quotes.length,weekquotes:r=>r.quotes.length,quotes:r=>r.quotes.length,requests:r=>r.requests.length,ask:r=>packageCheck(r,now)||r.requests.some(f=>needsTime(r,f)),bidders:r=>r.firms.some(f=>f.role==='Bidder'),leads:r=>r.contacts.some(keyPerson),filings:r=>r.contacts.some(c=>c.filingContact&&!c.nameMatch&&!c.historic),routes:r=>r.contacts.some(c=>referralDraft(r,c))&&!r.contacts.some(c=>!c.historic&&!c.programReferral&&!c.reportContact&&!c.nameMatch&&(c.phone||c.email)),saved:r=>r.saved,open:r=>r.status==='open',bids:bid,gc:r=>r.status==='prime',contractors:r=>r.contacts.some(c=>c.contractor&&!c.historic),bluebook:r=>r.contacts.some(c=>c.bluebook&&!c.historic),bluepeople:r=>r.contacts.some(bookPerson),pastfirms:r=>r.contacts.some(c=>c.contractor&&c.historic),contact:r=>r.contact,direct:r=>p.trade?r.direct:r.trades.length,watch:followed,upcoming:r=>Date.parse(r.due)<=now+14*day}
+ const order={fit:byFit,due:(a,b)=>(['quotes','tradesonly','weekquotes'].includes(f)?Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date):byDue(a,b))||byFit(a,b),contact:(a,b)=>b.contact-a.contact||byFit(a,b),recent:(a,b)=>latest(b)-latest(a)||byFit(a,b)}
+ const candidates=f==='weekquotes'?rows.map(r=>pricingWeek(r,now)):f==='tradesonly'?rows.map(tradePricing):rows
  return candidates.filter(r=>{
   if(activeMarket()&&marketOf(r)!==region)return false
   if(view==='all'&&r.terminal&&!['archive','award','pastfirms','bidders','sourcecheck','held'].includes(f))return false
@@ -177,14 +186,15 @@ function quoteTools(filter){
   if(n)return '<div class="quote-tools"><div><strong>'+n+(n===1?' date on hold':' dates on hold')+'</strong><small>Excluded from your calendar pending verification.</small></div>'+action('narrow','Review held dates','held','bordered')+'</div>'
  }
  if(filter==='held'&&view==='all'&&results.length)return '<div class="daily">'+action('narrow','All date and addenda checks','sourcecheck','under')+'</div>'
- if(!results.length||!['tradesonly','quotes','ask'].includes(filter))return ''
- const pending=filter==='ask',verified=filter==='tradesonly'
+ if(!results.length||!['tradesonly','weekquotes','quotes','ask'].includes(filter))return ''
+ const pending=filter==='ask',weekly=filter==='weekquotes',verified=filter==='tradesonly'||weekly
  const count=results.reduce((n,r)=>n+(pending?openFirms(r).length:r.quotes.length),0)
  const limited=results.reduce((n,r)=>n+r.requests.filter(f=>f.priceProposal||f.priorAttendance).length,0)
  const title=pending?count+(count===1?' contractor to ask':' contractors to ask'):
   count+(verified?(count===1?' trade cutoff':' trade cutoffs'):(count===1?' pricing deadline':' pricing deadlines'))+' across '+results.length+(results.length===1?' bid file':' bid files')
  const note=limited&&!pending?'<small>'+(count-limited)+((count-limited)===1?' trade quote':' trade quotes')+' · '+limited+(limited===1?' proposal requires':' proposals require')+' prior attendance</small>':''
  return '<div class="quote-tools"><div><strong>'+title+'</strong>'+note+'</div><div class="btns">'+
+  (verified?action('quote-window',weekly?'All trade deadlines':'Next 7 days',weekly?'tradesonly':'weekquotes','under'):'')+
   (pending?'':action('narrow',verified?'All pricing':'Verified trades only',verified?'quotes':'tradesonly','under'))+
   (pending?'':action('quote-ics','Quote dates (.ics snapshot)','','bordered'))+
   action('quote-csv',pending?'Contact list (.csv)':'Quote list (.csv)',pending?'ask':'quotes','bordered')+'</div></div>'
@@ -361,8 +371,10 @@ function noPreviewMatches(f,removeFilter,notices=[]){
  const message=previewMessage(data,f,p.trade)
  const chosen=activeMarket()&&data.marketSummary?.regions?.[region]
  const total=p.trade?chosen?.byTrade?.[p.trade]?.count||0:chosen?.cutoffs
- const title=chosen&&f==='tradesonly'?marketName(region)+' · '+total+' regional deadline'+(total===1?'':'s'):message.title
- const body=chosen?(data.trial?'This selection is outside your trial files.':'This selection is outside the free examples.')+' Counts above cover the entire market. Each contractor or trade package can have its own cutoff.':message.body
+ const market=chosen||data.marketSummary?.total
+ const week=p.trade?market?.byTrade?.[p.trade]?.week||0:market?.week||0
+ const title=f==='weekquotes'?marketName(activeMarket())+' · '+week+' trade deadline'+(week===1?'':'s')+' in 7 days':chosen&&f==='tradesonly'?marketName(region)+' · '+total+' regional deadline'+(total===1?'':'s'):message.title
+ const body=chosen||f==='weekquotes'?(data.trial?'This selection is outside your trial files.':'This selection is outside the free examples.')+' Counts above cover the entire market. Each contractor or trade package can have its own cutoff.':message.body
  const account=esc(accountPath(p,!data.trial))
  const access=data.trial?'Account options':'Check trial eligibility'
  const all=data.trial?'See all trial projects':'See all free projects'
@@ -430,7 +442,7 @@ function render(){
  bar.setAttribute('data-filter',f)
  const intro={
   brief:view==='brief'?morning():'',
-  all:({held:'These dates are excluded from your calendar. Open a file to see the reason, then check the issuer’s current notice and addenda before committing to a bid.',sourcecheck:'These bid files have a date conflict, an incomplete check or no confirmed public addenda register. Open the original notice and compare the latest documents before pricing.',tradesonly:'Verified trade cutoffs in Pacific time. Check the scope, addenda and eligibility for each contractor. Attendance-only proposals are listed under All pricing.',filings:'These names appear in earlier applications or project plans. Confirm who still works on the project before sending pricing.',routes:'Use these published offices and report contacts to find the current project team. Open Contacts to prepare a question. A referral does not establish purchasing authority.',ask:'These requests have missing or conflicting times. Open a project to copy a question or prepare an email. Nothing is sent automatically.',decision:'Named estimators, procurement and project leads with published business contacts. Company leads can route questions. Only a project lead has evidence linking the person to this work.',assigned:'Named contacts with a project role and a published phone or email. Check the notice for outreach restrictions.',pastfirms:'Earlier bid rounds, attendance and closed packages. Expand Historical contacts in the project record to see the original evidence.',contractors:'Contractors with project evidence and a published business contact. Check each role and scope before calling.',bluepeople:'Named people at firms matched to The Blue Book. Check each source for the person’s role. Company staff can help route an inquiry even when the project record names only the firm.',bluebook:'Each match links The Blue Book to a firm with a documented project role. Office contacts can help identify the person handling a package.',packages:'Documented subcontractor packages, including scheduled invitations. Exact scopes and cutoff times must be confirmed in the plans and latest addenda.',quotes:'Each contractor sets its own cutoff. Check the invitation for eligibility and addenda. All times are Pacific.',requests:'Contractors requesting prices from trades. Where no trade deadline is listed, ask the estimator before pricing.',bidders:'Documented bids include closed and historical packages. A past bid does not establish current interest.',leads:'Project representatives, applicants, developers and estimating contacts with a published email or phone. Check their role before contacting them.'})[f]||'',
+  all:({held:'These dates are excluded from your calendar. Open a file to see the reason, then check the issuer’s current notice and addenda before committing to a bid.',sourcecheck:'These bid files have a date conflict, an incomplete check or no confirmed public addenda register. Open the original notice and compare the latest documents before pricing.',weekquotes:'Verified trade quotes due within the next seven days, in Pacific time. Check each invitation for addenda and eligibility before submitting.',tradesonly:'Verified trade cutoffs in Pacific time. Check the scope, addenda and eligibility for each contractor. Attendance-only proposals are listed under All pricing.',filings:'These names appear in earlier applications or project plans. Confirm who still works on the project before sending pricing.',routes:'Use these published offices and report contacts to find the current project team. Open Contacts to prepare a question. A referral does not establish purchasing authority.',ask:'These requests have missing or conflicting times. Open a project to copy a question or prepare an email. Nothing is sent automatically.',decision:'Named estimators, procurement and project leads with published business contacts. Company leads can route questions. Only a project lead has evidence linking the person to this work.',assigned:'Named contacts with a project role and a published phone or email. Check the notice for outreach restrictions.',pastfirms:'Earlier bid rounds, attendance and closed packages. Expand Historical contacts in the project record to see the original evidence.',contractors:'Contractors with project evidence and a published business contact. Check each role and scope before calling.',bluepeople:'Named people at firms matched to The Blue Book. Check each source for the person’s role. Company staff can help route an inquiry even when the project record names only the firm.',bluebook:'Each match links The Blue Book to a firm with a documented project role. Office contacts can help identify the person handling a package.',packages:'Documented subcontractor packages, including scheduled invitations. Exact scopes and cutoff times must be confirmed in the plans and latest addenda.',quotes:'Each contractor sets its own cutoff. Check the invitation for eligibility and addenda. All times are Pacific.',requests:'Contractors requesting prices from trades. Where no trade deadline is listed, ask the estimator before pricing.',bidders:'Documented bids include closed and historical packages. A past bid does not establish current interest.',leads:'Project representatives, applicants, developers and estimating contacts with a published email or phone. Check their role before contacting them.'})[f]||'',
   early:'Projects at proposal, review or planning stage with no listed solicitation beyond a forecast. Contact the project team to ask about preconstruction.',
   changes:'Track project updates and bid changes from the past 30 days. An item leaving a board does not establish a cancellation.',
   firms:f==='staff'?'Named leads at companies linked to these projects. Check the contact source for each role. Company referrals can direct you to the project team.':'Track competitors, developers, plan holders and award history. A plan holder has requested documents. That alone does not establish a submitted bid.',
@@ -449,8 +461,8 @@ function render(){
  const lines=view==='firms'?companies():view==='changes'?changes():null
  const n=lines?lines.length:results.length
  const onlyPrivate=view==='saved'&&!n&&!!document.querySelector('.invrow')
- const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
- const briefs=(data.quoteBriefs||[]).filter(b=>!activeMarket()||region===(b.market||'east'))
+ const eligible=!data.full&&view==='all'&&!n&&(f==='tradesonly'||f==='weekquotes'||!f&&p.trade)&&!p.sector&&p.mode!=='early'&&!$('query').value.trim()
+ const briefs=(data.quoteBriefs||[]).filter(b=>(!activeMarket()||region===(b.market||'east'))&&(f!=='weekquotes'||Date.parse(b.quote)<=now+7*day))
  showBrief(briefs,{hidden:!eligible,trade:p.trade,city:p.city,onExpire:render})
  const showingBrief=!$('quote-preview').hidden
  $('meta').hidden=onlyPrivate||showingBrief
@@ -812,7 +824,7 @@ async function changeSaved(r){
 function exportNow(format,source=results){
  try{
   const profile=source.length===1?{...p,trade:chosenTrade(source[0],p.trade)}:p
-  const count=report(source,profile,format)
+  const count=report(source,{...profile,market:marketName(activeMarket())},format)
   toast(count?format==='print'?'Print preview prepared':count+' items exported':format==='ics'?'No upcoming dates in this selection.':'No rows to export.')
  }catch{message('Export unavailable. Try a smaller selection or refresh.')}
 }
@@ -936,7 +948,10 @@ document.addEventListener('click',async e=>{
  if(op==='narrow'&&btn.closest('.quote-tools')){
   $('filter').value=id;$('sort').value='due';cap=24;render();return
  }
- if(op==='narrow'){openView('all');$('filter').value=id;$('sort').value=['quotes','tradesonly','week'].includes(id)?'due':'fit';browseAll=false;render()}
+ if(op==='quote-window'){
+  $('filter').value=id;$('sort').value='due';cap=24;recalc();render()
+ }
+ if(op==='narrow'){openView('all');$('filter').value=id;$('sort').value=['quotes','tradesonly','weekquotes','week'].includes(id)?'due':'fit';browseAll=false;render()}
  if(op==='requests'&&r)detail(r,'requests')
  if(op==='tab')openView(id)
  if(op==='watchUpdates'){openView('changes');browseAll=true;$('filter').value='saved';render()}
@@ -1111,7 +1126,11 @@ async function init(){
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data&&p){tickProject();updateMarket()}})
-$('sheet').addEventListener('close',()=>{if(!$('sheet').open&&$('invform'))$('sheet-body').replaceChildren()})
+$('sheet').addEventListener('close',()=>{
+ if($('sheet').open)return
+ projectLocation()
+ if($('invform'))$('sheet-body').replaceChildren()
+})
 init().catch(()=>{$('summary').textContent='Unable to open Find Work.';$('status').hidden=false;$('status').innerHTML='Refresh this page to try again or open <a href="/signals">Bid watch</a>.'})
 
 setInterval(()=>{

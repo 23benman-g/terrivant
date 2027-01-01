@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {parseFeed,mergeRequests} from '../lib/monitor.mjs'
 import {boardTeams} from '../lib/channel.mjs'
-import {classify,tradePricing} from '../public/rank.js'
+import {classify,tradePricing,pricingWeek} from '../public/rank.js'
 import {contactType,leader} from '../public/insights.js'
 import {pricingSheet} from '../public/exports.js'
 import {inquiry} from '../public/quote-inquiry.js'
@@ -146,4 +146,28 @@ test('Rados matches both SBE records and EBMUD, and never borrows a deadline fro
  assert.equal(run(index.replace('12/21/2026','12/28/2026')).requests.length,0)
  assert.equal(run(index,'2027-01-13T13:00:00-08:00').requests.length,0)
  assert.throws(()=>parseFeed('sbeindex','unavailable',now))
+})
+
+test('the seven day quote view includes the boundary and excludes stale, later and restricted times',()=>{
+ const dates=[-1,0,1,7*86400000,7*86400000+1,20].map(t=>new Date(now+t).toISOString())
+ const firms=dates.map((quoteDeadline,i)=>({quoteDeadline,source:'https://example.org/'+i,priorAttendance:i===5}))
+ const quotes=firms.map(f=>({date:f.quoteDeadline,url:f.source,quote:true}))
+ const r={requests:firms,firms,quotes,events:[...quotes,{label:'Site visit',date:dates[2]}]}
+ const kept=pricingWeek(r,now)
+ assert.deepEqual(kept.quotes,quotes.slice(2,4))
+ assert.deepEqual(kept.requests,firms.slice(2,4))
+ assert.deepEqual(kept.firms,kept.requests)
+ assert.equal(kept.events.length,3)
+ assert.equal(kept.events.at(-1).label,'Site visit')
+ assert.equal(r.requests.length,6)
+})
+test('price exports identify contractor lead time and do not confuse it with the opening',()=>{
+ const entry=parseFeed('abide',abide,now)[0]
+ const r=job({...entry,ownerSource:'https://example.org/forms',ownerRevision:'Letter 1'})
+ const result=pricingSheet([r],now)
+ assert.match(result.content,/Calculated · 30 min before contractor listing/)
+ assert.match(result.content,/example.org\/forms/)
+ assert.match(result.content,/Letter 1/)
+ assert.match(result.content,/1:30 PM/)
+ assert.equal(pricingSheet([pricingWeek(classify(r,now),now)],now).count,0)
 })

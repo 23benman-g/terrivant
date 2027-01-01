@@ -81,7 +81,7 @@ export function pricingSheet(rows,now,kind='quotes'){
    groups.get(key).recipients.push(f)
   }
  }
- const headings=['Project','City','Reference','Contractor or issuer','Status','Quote date PT','Time PT','Invitation contact','Company office for questions','Office source','Eligibility','Instructions','Invitation URL','Documents','Checked','Project link']
+ const headings=['Project','City','Reference','Contractor or issuer','Status','Quote date PT','Time PT','Invitation contact','Company office for questions','Office source','Eligibility','Instructions','Invitation URL','Documents','Checked','Project link','Timing basis','Issuer notice','Issuer revision','Published trade scope']
  const items=[...groups.values()].sort((a,b)=>a.ms-b.ms||a.r.name.localeCompare(b.r.name)||a.f.name.localeCompare(b.f.name))
  const lines=items.map(({r,ms,f,recipients})=>{
   const joined=xs=>[...new Set(xs.filter(Boolean))].join(' | ')
@@ -92,11 +92,15 @@ export function pricingSheet(rows,now,kind='quotes'){
    return combine([p.person,p.email||named?.email,p.phone||named?.phone])
   }))
   const office=r.contacts.find(c=>c.office&&!c.historic&&!c.portalOnly&&!c.person&&c.name===f.name&&c.source===f.source&&url(c.contactSource))
+  const board=r.boards.find(b=>!b.stale&&!b.disputed&&b.url===f.source&&b.agency===f.name)
+  const basis=pending?'Awaiting confirmation':f.leadMinutes?'Calculated · '+f.leadMinutes+' min before contractor listing':
+   f.quoteBasis==='lead'?'Calculated from published lead time':f.quoteBasis==='portal'?'Plan room':f.priceProposal||f.priorAttendance?'Restricted proposal':'Published notice'
+  const scope=joined((r.clues||[]).filter(c=>!c.historic&&!/^Closed work package/i.test(c.term)).map(c=>c.trade))
   return [r.name,r.city,r.ref||r.bids.find(b=>b.ref)?.ref,f.name,status,pending?'':datePT(ms),
    pending?'':new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
    contacts||'See invitation',combine([office?.email,office?.phone]),url(office?.contactSource),warning||(r.status==='restricted'?'Check eligibility in the prime notice.':''),joined(recipients.map(p=>p.note)),
    url(f.source),joined([url(f.instructions),url(f.portal),url(f.walkSheet),url(f.primeSource),url(f.publication)]),f.asOf,
-   'https://terrivant.com/find-work?project='+encodeURIComponent(r.id)]
+   'https://terrivant.com/find-work?project='+encodeURIComponent(r.id),basis,url(board?.ownerSource),board?.ownerRevision,scope]
  })
  return {count:lines.length,content:'\ufeff'+[headings,...lines].map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'}
 }
@@ -128,12 +132,15 @@ function fold(line){
  return result
 }
 export function calendar(events,now){
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Terrivant//East Bay deadlines//EN','CALSCALE:GREGORIAN']
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Terrivant//California deadlines//EN','CALSCALE:GREGORIAN']
  for(const {r,ms,label,href,key} of events){
   const title=icalText(combine([label,r.name]))
+  const quote=r.requests?.find(f=>f.source===href&&Date.parse(f.quoteDeadline)===ms&&label==='Quote to '+f.name)
+  const rule=quote?.leadMinutes?'Calculated from the contractor’s '+quote.leadMinutes+' minute lead time.':null
+  const detail=r.id!=null?'Current file · https://terrivant.com/find-work?project='+encodeURIComponent(r.id):''
   lines.push('BEGIN:VEVENT','UID:'+encodeURIComponent(key)+'@terrivant.vercel.app','DTSTAMP:'+stamp(now),
    'DTSTART:'+stamp(ms),'SUMMARY:'+title,'LOCATION:'+icalText(combine([r.address,r.city])),
-   'DESCRIPTION:'+icalText([clock.format(ms),r.nextStep,'Snapshot only. Recheck dates and addenda before bidding. A prime due date may differ from the trade cutoff.',href].filter(Boolean).join('\n')))
+   'DESCRIPTION:'+icalText([clock.format(ms),rule,quote?.eligibility,quote?.note||r.nextStep,detail,'Snapshot only. Recheck dates and addenda before bidding. A prime due date may differ from the trade cutoff.',href].filter(Boolean).join('\n')))
   if(href)lines.push('URL:'+href)
   const delta=ms-now
   const advance=delta>day?'P1D':delta>3600000?'PT1H':delta>900000?'PT15M':delta>60000?'PT1M':'PT0S'
@@ -153,8 +160,8 @@ export function snapshot(rows,profile,now){
  const days=calendar.slice(0,15)
  const stats=[rows.length+' results',rows.filter(r=>r.status==='open').length+' open bids',
   changed.length+' updated records',calendar.filter(e=>e.ms<=now+7*day).length+' dates in the next seven days']
- return '<div><strong>TERRIVANT &nbsp; / &nbsp; EAST BAY</strong><h1>Weekly work brief</h1>'+
-  escape(combine([profile.trade||'All trades',profile.city||'East Bay',profile.sector||'All project types']))+
+ return '<div><strong>TERRIVANT &nbsp; / &nbsp; CALIFORNIA</strong><h1>Weekly work brief</h1>'+
+  escape(combine([profile.trade||'All trades',profile.city||profile.market||'All markets',profile.sector||'All project types']))+
   '<p>'+escape(clock.format(now))+' · Last seven days through today</p><b>'+escape(combine(stats))+'</b></div>'+
   '<h2>Upcoming dates</h2><p>Pacific time. Confirm addenda and eligibility with the issuer. Prime bid dates and subcontractor quote cutoffs can differ.</p>'+
   (days.map(e=>'<div><b>'+escape(clock.format(e.ms))+'</b> &nbsp; '+escape(e.label)+' &nbsp; '+link(e.href,e.r.name)+'</div>').join('')||'<p>No upcoming dates in these results.</p>')+

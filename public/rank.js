@@ -177,6 +177,15 @@ export function tradePricing(r){
  return {...r,requests:r.requests.filter(f=>!f.priceProposal&&!f.priorAttendance),firms:r.firms.filter(f=>!f.priceProposal&&!f.priorAttendance&&!excluded.some(x=>x.source===f.source&&x.quoteDeadline===f.quoteDeadline)),
   quotes:r.quotes.filter(allow),events:r.events.filter(e=>!e.quote||allow(e))}
 }
+// Preserve other appointment types for the project card. Trim both the
+// on-screen events and the raw firm list reclassified during CSV export.
+export function pricingWeek(row,now=Date.now()){
+ const r=tradePricing(row)
+ const within=date=>Date.parse(date)>now&&Date.parse(date)<=now+7*day
+ const keep=f=>!f.quoteDeadline||within(f.quoteDeadline)
+ return {...r,quotes:r.quotes.filter(q=>within(q.date)),requests:r.requests.filter(keep),
+  firms:r.firms.filter(keep),events:r.events.filter(e=>!e.quote||within(e.date))}
+}
 export const cityMatch=(r,city)=>!city||r.city===city||String(r.city||'').split(/\s*[/,;|]\s*/).includes(city)
 export function rank(r,p={},now=Date.now()){
  const direct=!!p.trade&&r.trades.includes(p.trade),inferred=!!p.trade&&!direct&&r.suggested.includes(p.trade)
@@ -191,7 +200,7 @@ export function rank(r,p={},now=Date.now()){
  const add=(label,n)=>{if(n)points.push([label,n])}
  if(p.trade)add(direct?'Trade in source':inferred?(r.signal?'Estimated board category':'Possible trade by type'):'',direct?30:inferred?10:0)
  else add('All trades selected',15)
- if(city)add(p.city?'In your area':'East Bay',p.city?15:10)
+ if(city)add(p.city?'In your area':'All service areas',p.city?15:10)
  if(sector)add(p.sector?'Project type match':'Any project type',p.sector?10:5)
  add(r.quotes?.length?'Trade cutoff':pack?'Published trade package':active?'Open bid':prime?'Prime schedule':restricted?'Eligibility to check':r.early?'Early stage':'Project lead',r.quotes?.length||active||pack?20:prime?17:restricted?10:r.early?12:terminal?0:5)
  if(contact&&!referralOnly)add('Published contact',10)
