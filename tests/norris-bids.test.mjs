@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseFeed} from '../lib/monitor.mjs'
+import {parseFeed,sourceRead} from '../lib/monitor.mjs'
 import {norrisEvidence,reconcileNorris,linkNorris} from '../lib/norris-bids.mjs'
 import {boardTeams} from '../lib/channel.mjs'
 import {classify} from '../public/rank.js'
@@ -36,6 +36,19 @@ test('a fresh plan-room date and document index are required, including after an
  assert.throws(()=>parseFeed('norrisowner','No content',now))
  assert.throws(()=>parseFeed('norrisquote','Waiting room',now))
  assert.deepEqual(parseFeed('norrisset',detail,Date.parse(date+'T22:00Z')),[])
+})
+test('the county PDF reader rejects a changed document, a foreign host or a different storage object',async()=>{
+ const notice=norrisEvidence[0][2]
+ for(const location of ['https://example.invalid/preview','https://rc-projects.s3.amazonaws.com/12408/unreviewed.pdf','/unknown']){
+  let count=0
+  await assert.rejects(sourceRead(notice,async(url,options)=>{
+   count++
+   assert.equal(options.redirect,'manual')
+   return new Response(null,{status:302,headers:{location}})
+  },new AbortController().signal),/format changed/)
+  assert.equal(count,1)
+ }
+ assert.throws(()=>parseFeed('norrisowner',Buffer.from('%PDF-1.7\nReplaced'),now),/format changed/)
 })
 test('agency, question and meeting clocks remain separate from the named estimator',()=>{
  const rows=sample()
