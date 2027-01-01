@@ -84,3 +84,12 @@ test('legacy search references resolve only to the official district index, neve
  for(const s of ['.other.org/','/search?token=bad','/onestopshop/7','@other.org/','/../login'])assert.equal(legacyDistrict(base+s,{ref:job}),undefined)
  assert.equal(legacyDistrict(base+'/Search',{ref:'unknown'}),undefined)
 })
+
+test('narrow title crosswalks require independent scope and location evidence and cannot override conflicting IDs',()=>{
+ const alias='https://ccop.dot.ca.gov/search?county=Alameda'
+ const row={name:'Berkeley and Albany curb ramps',bids:[{kind:'open',due:'2027-01-13T14:00:00-08:00'}]}
+ assert.equal(legacyDistrict(alias,row).number,'04-2Y3014')
+ assert.equal(legacyDistrict(alias,{...row,ref:'04A7676'}),undefined)
+ assert.equal(legacyDistrict(alias,{name:'Berkeley curb ramps'}),undefined)
+ assert.equal(legacyDistrict(alias,{scope:'Alamo, La Gonda to Livorna Road'}).number,road)
+})
