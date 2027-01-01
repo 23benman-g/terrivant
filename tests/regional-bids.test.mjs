@@ -68,3 +68,56 @@ test('unreviewed or changed binary bid ads cannot produce a verified deadline',(
  assert.deepEqual(parseFeed('adcore13685',Buffer.from('%PDF-1.4 altered'),now),[])
  assert.throws(()=>parseFeed('adcore13685',Buffer.from('login page'),now))
 })
+import {regionalListing} from '../lib/area-boards.mjs'
+import {scheduleEvidence} from '../lib/schedule-evidence.mjs'
+import {invitationReview} from '../lib/revision-check.mjs'
+import {revisionDelta} from '../lib/project-updates.mjs'
+import {estimateScope} from '../public/estimate-scope.js'
+test('index coverage never turns a date without a time into a quote',()=>{
+ const html='<h1>Construction projects filtered by county</h1><table><tr><td><a href="/ca/projects/preview/library-sj">Library Renovation (Sub-Bids Only)</a></td><td>San Jose</td><td>Santa Clara</td><td>01/23/2027</td><td>Building</td></tr></table>'
+ const [m]=parseFeed('regsantaclara',html,now)
+ assert.equal(m.listedDate,'2027-01-23')
+ assert.equal(m.market,'south')
+ assert.equal(m.deadline,'')
+ assert.equal(classify(files([m])[0],now).events.length,0)
+ assert.equal(marketQuoteCount(files([m]),now),0)
+ assert.equal(parseFeed('regsantaclara',html.replace('Santa Clara','Yolo'),now).length,0)
+ assert.equal(regionalListing('CUPCCAA 2027','Davis','Yolo','School'),undefined)
+ assert.equal(regionalListing('Napa High School and Vintage High School Weight Rooms (Sub-Bids Only)','Napa','Napa','School'),undefined)
+})
+test('a public invitation mentions numbered changes without claiming complete plan access',()=>{
+ const check=s=>invitationReview('https://example.com/job',s,now)
+ const initial=check('Acknowledge all addenda.')
+ assert.deepEqual(initial.labels,[])
+ assert.equal(initial.status,'partial')
+ const next=check('ADDENDUM #1 issued. Addendum No. 1 attached.')
+ assert.deepEqual(next.labels,['Addendum 1'])
+ assert.deepEqual(revisionDelta(initial,next).fields,['addenda'])
+ assert.equal(revisionDelta(next,check('Please read addendum 1.')),undefined)
+})
+test('schedules lose reviewed scope on changed time, recipient or city',()=>{
+ const args=['abide','Liberty Ranch HS Concession Building Site Work','Galt','2027-01-12T13:00:00-08:00']
+ const info=scheduleEvidence(...args)
+ assert.ok(info?.scopeClues.some(c=>c.trade==='Electrical'&&c.source===info.url))
+ for(const i of [0,1,2,3]){
+  const edited=[...args];edited[i]+='x'
+  assert.equal(scheduleEvidence(...edited),undefined)
+ }
+})
+test('a required prior walk moves the price out of verified trade-only exports',()=>{
+ const m={...parse()[0],requiresWalk:true,walk:'2027-01-02T17:00:00Z'}
+ const rows=files([m])
+ assert.equal(marketQuoteCount(rows,now),1)
+ const later=Date.parse(m.walk)+60000
+ rows[0].boards[0].checkedAt=new Date(later).toISOString()
+ rows[0].boards[0].revisionCheck.at=new Date(later).toISOString()
+ assert.equal(marketQuoteCount(rows,later),0)
+ assert.equal(classify(rows[0],later).quotes.length,1)
+})
+test('specialty packages keep their own estimating guidance',()=>{
+ for(const trade of ['Fireproofing','Athletic equipment','Scaffolding','Site furnishings']){
+  const info=estimateScope({trades:[trade]},trade)
+  assert.equal(info.trade,trade)
+  assert.equal(info.items.length,3)
+ }
+})

@@ -2,6 +2,23 @@
 // Keep the catalog's sourced / suggested distinction. Project text is not
 // searched for extra trades and no clue quantities or contact data are copied.
 const checks={
+ 'Athletic equipment':[
+  'How many units of each size, finish and mounting type are in this package?',
+  'Who supplies the anchors, blocking, power, controls and structural calculations?',
+  'What access, testing, owner training and closeout documentation are required?'],
+ 'Site furnishings':[
+  'Count each model by location and check the specified finish and approved alternates.',
+  'Confirm base plates, anchors, pads and who handles site restoration.',
+  'Allow for freight, secure storage and access after the paving work.'],
+ Fireproofing:[
+  'Which structural members, hourly ratings and tested assemblies are scheduled?',
+  'Confirm thickness, masking, access, field testing and inspection requirements.',
+  'Who patches penetrations and damage after the other trades finish?'],
+ Scaffolding:[
+  'Measure elevations, working heights, usable widths and loading bays by phase.',
+  'Who provides tie-ins, engineering, protection and inspections?',
+  'Confirm the rental term, relocation costs and daily extension rates.'],
+
  'Acoustical ceilings':[
   'Which rooms need new grid, tile replacement or patching only?',
   'How many border cuts, access panels and spare tiles should the takeoff cover?',

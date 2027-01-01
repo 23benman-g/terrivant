@@ -202,7 +202,8 @@ function leadCard(r){
  const estimate=r.boards.find(m=>!m.stale&&m.estimate)?.estimate
  const amount=r.bids.find(b=>Number.isFinite(b.amount)&&b.amountLabel)
  const value=estimate?'Project estimate '+estimate:amount?amount.amountLabel+' '+currency(amount.amount):''
- const details=item?[item.stage,range(item)]:[scope,value]
+ const walk=r.events.find(e=>e.label==='Site visit · mandatory')
+ const details=item?[item.stage,range(item)]:[scope,value,walk?'Mandatory walk '+short(walk.date):'']
  const area=!r.signal&&r.city?'<a class="town-link" href="'+esc(mapPath(r.city))+'" aria-label="Show '+esc(r.city)+' on map">'+esc(r.city)+'</a>':'<span>'+esc(r.city)+'</span>'
  return '<article class="lead"><div class="subject"><div class="metaLine"><span class="stage">'+esc(label)+'</span>'+area+(details.some(Boolean)?'<span>'+tags(details)+'</span>':'')+'</div><h2>'+action('detail',r.name,r.id)+'</h2>'+
  '<div class="who">'+(r.contact?action('contact','Contacts',r.id,'under'):'')+
@@ -688,6 +689,19 @@ function selectedContact(r){
  }
  if(filter==='filings')return eligible[0]
 }
+function relatedPricing(r){
+ const group=r.boards.find(m=>m.family&&!m.stale&&!m.disputed)?.family
+ if(!group||!r.quotes.length)return ''
+ const peers=rows.filter(x=>x.id!==r.id&&x.quotes.length&&x.boards.some(b=>b.family===group&&!b.stale&&!b.disputed))
+ if(!peers.length)return ''
+ const byPackage=['plant-100-mcallister','clark-sfmta-pehq','sfo-t3-west'].includes(group)
+ const heading=byPackage?'Other packages on this project':'Other contractors asking for prices'
+ const list=peers.sort((a,b)=>Date.parse(a.quotes[0].date)-Date.parse(b.quotes[0].date)).map(x=>{
+  const label=byPackage?x.name.replace(/^UC Law SF - 100 McAllister: /,''):x.requests[0]?.name||x.publisher
+  return '<div>'+action('detail',label,x.id,'under')+'<span>'+esc(when(x.quotes[0].date))+'</span></div>'
+ }).join('')
+ return '<details class="linked-prices"><summary>'+heading+' ('+peers.length+')</summary><p>Each invitation has its own scope, eligibility and delivery instructions. All times are Pacific.</p>'+list+'</details>'
+}
 function detail(r,jump=''){
  const picked=selectedContact(r)
  const contacts=r.contacts.filter(c=>!c.historic).sort((a,b)=>Number(b===picked)-Number(a===picked)||Number(leader(b))-Number(leader(a))||Number(!!keyPerson(b))-Number(!!keyPerson(a)))
@@ -749,6 +763,7 @@ function detail(r,jump=''){
   action('estimate-panel','Estimate checklist ↓',r.id,'under')+
   (data.signed&&inviteState==='ready'?action('add-invite','Add private invitation',r.id,'under'):'')+
   src(r.requests[0]?.source||r.bids[0]?.source||r.source,r.requests.length?'Invitation':'Source')+'</div>'+
+  relatedPricing(r)+
   '<section id="project-estimate" data-project="'+esc(r.id)+'"></section>'+
   (latest?fold('requests',clarification?'Confirm the closing time':ask.length?'Contractors and quote times':'Where to send quotes',outreach,jump==='requests'||!jump&&(filter==='ask'||!!clarification)):'')+
   fold('contact',rollup,parties,jump==='contact')+

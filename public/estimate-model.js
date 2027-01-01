@@ -9,7 +9,7 @@ export function web(value){
   return u.protocol==='https:'&&!u.username&&!u.password?u.href:''
  }catch{return ''}
 }
-const relevant=['deadline','tradeRequests','addenda','questions','walk','meeting','attendance','listedDate','noticeDates','disposition']
+const relevant=['instructions','rule','eligibility','scopeClues','deadline','tradeRequests','addenda','questions','walk','meeting','attendance','listedDate','noticeDates','disposition']
 const transition=(a,b)=>[a||'Unconfirmed',b||'Recheck with issuer'].join(' → ')
 const timing=items=>(Array.isArray(items)?items:[]).filter(i=>clock(i?.quoteDeadline)).map(i=>[i.name,clock(i.quoteDeadline)].filter(Boolean).join(' · ')).slice(0,3).join(', ')
 export function updateLines(h){
@@ -17,6 +17,7 @@ export function updateLines(h){
  if(changed('pdfUpdate'))return ['The publisher’s PDF metadata changed at the same link. Compare the current file with your copy.']
  if(h.type==='removed')return ['Listing removed. Confirm its status with the issuer.']
  if(h.type==='new')return ['New listing on the source board.']
+ if(['instructions','rule','eligibility','scopeClues'].some(changed))list.push('The invitation changed. Compare scope, qualification terms and quote instructions before submitting.')
  if(changed('attendance'))list.push('Meeting instructions updated. Check attendance and sign-in requirements.')
  if(changed('disposition')&&b.disposition)list.push('Issuer status · '+b.disposition)
  if(changed('addenda')){
@@ -48,7 +49,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const check=latest(valid.map(c=>c.at)),scan=latest(live.map(m=>m.checkedAt))
  const checked=bids.map(b=>b.checked).filter(Boolean).sort().pop()||r.review
  const lastRegister=latest(valid.filter(c=>c.kind==='register'&&c.status==='checked').map(c=>c.at))
- const note=valid.some(c=>c.backup)?'Agency calendar checked':valid.some(c=>c.forecast)?'Forecast checked':'Public notice checked'
+ const note=valid.some(c=>c.url?.startsWith('https://app.buildingconnected.com/public/'))?'Public invitation checked':valid.some(c=>c.backup)?'Agency calendar checked':valid.some(c=>c.forecast)?'Forecast checked':'Public notice checked'
  const coverage=failed?'Document check incomplete. Verify the source.':
   priorRound?'Closed RFQ · historical register checked · '+clock(lastRegister):
   lastRegister?'Addenda register checked · '+clock(lastRegister):
@@ -135,7 +136,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const receipts=live.filter(b=>b.invitation&&b.rule&&!b.disputed&&!b.disposition&&quotes.some(q=>q.url===b.url&&Date.parse(q.date)===Date.parse(b.deadline))).map(b=>{
   const method=b.quoteBasis==='lead'?'Contractor lead time':b.quoteBasis==='notice'?'Published request':'Contractor plan room'
   const passed=b.walk&&Date.parse(b.walk)<=now&&/\bmandatory\b/i.test(b.eligibility||'')&&!/non.mandatory|not mandatory|optional/i.test(b.eligibility)
-  if(b.corroborated)source(b.corroborated,'Second notice')
+  if(b.corroborated)source(b.corroborated,b.pricingRule?'Scope reference':'Second notice')
   const basis=b.pricingRule?b.pricingRule.minutes+' minutes before the listed close of '+clock(b.pricingRule.prime)+'.':b.rule
   return [method+' · '+basis,passed?'The mandatory walk has passed. Check attendance eligibility before pricing.':'',b.eligibility,b.scopeText?'Listed scope · '+b.scopeText:''].filter(Boolean)
  })

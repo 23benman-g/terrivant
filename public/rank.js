@@ -95,7 +95,7 @@ export function events(r,now){
   const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)
   const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
   if(upcoming(m.meeting)&&!listed('Virtual pre-bid',m.meeting))list.push({label:'Virtual pre-bid meeting · optional',date:m.meeting,url:m.url})
-  if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:'Site visit · confirm requirements',date:m.walk,url:m.url})
+  if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:m.requiresWalk?'Site visit · mandatory':'Site visit · confirm requirements',date:m.walk,url:m.url})
   if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.url?.startsWith('https://www.cccplanroom.com/')?m.url:m.documents?.[0]?.url||m.url})
   if(m.invitation||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
   const verified=m.package&&!r.bids.length&&!r.contacts.some(c=>c.portalOnly&&!c.historic)&&!m.package.conflict&&!m.manualOnly&&!m.disputed&&!m.disposition&&
@@ -152,6 +152,7 @@ export function classify(r,now=Date.now()){
  if(notice)item.status=/award/i.test(notice.disposition)?'award':/cancel|withdraw/i.test(notice.disposition)?'cancelled':'stale'
  const inactive=['closed','award','results','cancelled','rejected','stale'].includes(item.status)
  item.requests=inactive?[]:requests(item,now).sort((a,b)=>(Date.parse(a.quoteDeadline)||Infinity)-(Date.parse(b.quoteDeadline)||Infinity))
+ item.requests=item.requests.map(f=>item.boards.some(b=>b.requiresWalk&&b.url===f.source&&b.walk&&Date.parse(b.walk)<=now)?{...f,priorAttendance:true}:f)
  const offer=item.requests.find(f=>f.priceProposal)
  if(offer){
   item.status='restricted'
@@ -173,7 +174,7 @@ export function tradePricing(r){
  const excluded=r.requests.filter(f=>f.priceProposal||f.priorAttendance)
  if(!excluded.length)return r
  const allow=q=>!excluded.some(f=>f.source===q.url&&f.quoteDeadline===q.date)
- return {...r,requests:r.requests.filter(f=>!f.priceProposal&&!f.priorAttendance),firms:r.firms.filter(f=>!f.priceProposal&&!f.priorAttendance),
+ return {...r,requests:r.requests.filter(f=>!f.priceProposal&&!f.priorAttendance),firms:r.firms.filter(f=>!f.priceProposal&&!f.priorAttendance&&!excluded.some(x=>x.source===f.source&&x.quoteDeadline===f.quoteDeadline)),
   quotes:r.quotes.filter(allow),events:r.events.filter(e=>!e.quote||allow(e))}
 }
 export const cityMatch=(r,city)=>!city||r.city===city||String(r.city||'').split(/\s*[/,;|]\s*/).includes(city)
