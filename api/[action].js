@@ -1,3 +1,4 @@
+import {workPayload} from '../lib/work-response.mjs'
 import {northMap} from '../lib/north-map.mjs'
 import {northCities} from '../public/markets.js'
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
@@ -85,12 +86,14 @@ export default async function handler(req,res){
    waitUntil(checkFreshness().catch(()=>console.warn('Background refresh did not complete')))
   }
   if(action==='north-map'&&get){
+   const market=url.searchParams.get('market')||'north'
+   if(!['north','peninsula','south','delta'].includes(market))return err(422,'Invalid area.')
    const trade=url.searchParams.get('trade')||''
    if(!short(trade))return err(422,'Invalid trade.')
    const [feed,source,{full}]=await Promise.all([reviewed(),signals(),entitlement(user)])
    const input=await withSubmissions(guardBoard(visible(source,true),feed),read)
    const catalog=build(inventory(),feed,input,true)
-   return send(200,northMap(catalog.rows,{full:!!full,trade,at:input.at}))
+   return send(200,northMap(catalog.rows,{full:!!full,market,trade,at:input.at}))
   }
   if(action==='layers'&&get){
    const trade=url.searchParams.get('trade')||''
@@ -125,8 +128,13 @@ export default async function handler(req,res){
    }
    const workspace=full?(await read('workspace/'+user.id)).value:null
    const profile=workspace?.profile
-   return send(200,{...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
-    submissionsUnavailable:!!watch.submissionsUnavailable,manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}})
+   const payload=workPayload({...data,signed:!!user,owner:user?mac('finder/'+user.id):undefined,
+    submissionsUnavailable:!!watch.submissionsUnavailable,manager:!!user?.owner,pursuits:pursuits(workspace),workspaceRevision:workspace?.revision||0,settings:prefs.value?.settings,version:prefs.value?.version||0,workspace:profile?.eastBay?.saved||[],due:profile?.eastBay?.due||{}},req.headers['accept-encoding'])
+   res.setHeader('Vary','Accept-Encoding')
+   res.setHeader('Content-Type','application/json; charset=utf-8')
+   if(Buffer.isBuffer(payload))res.setHeader('Content-Encoding','gzip')
+   res.statusCode=200
+   return res.end(payload)
   }
   if(action==='preview'&&get){
    let feed,scope={},monitor

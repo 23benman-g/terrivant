@@ -61,7 +61,7 @@ export function estimateModel(r,trade='',now=Date.now()){
  const upcoming=warning||stop||priorRound?[]:(r.events||[]).filter(e=>clock(e.date)&&Date.parse(e.date)>now)
  const quotes=upcoming.filter(e=>e.quote),dates=upcoming.filter(e=>!e.quote)
  const state=priorRound?'Earlier qualification closed':warning?'Check current dates':stop?names[r.status]:r.early?'Planning stage':'Trade cutoff unconfirmed'
- const dayOnly=live.find(b=>b.listedDate&&!b.deadline&&!b.disputed&&!b.disposition&&b.stage!=='Forecast')
+ const dayOnly=live.find(b=>b.listedDate&&!b.agencyDay&&!b.deadline&&!b.disputed&&!b.disposition&&b.stage!=='Forecast')
  const register=new Map()
  function source(href,title){
   const url=web(href)

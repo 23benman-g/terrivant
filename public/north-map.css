@@ -1,5 +1,5 @@
-#bay-switch{display:inline-flex;align-items:center;gap:3px;border:1px solid #c5d3d0;border-radius:6px;background:#f6f9f8;padding:3px;margin-bottom:16px}
-#bay-switch a{display:inline-flex;align-items:center;padding:6px 14px;min-height:34px;border-radius:4px;color:#395958;font-size:.91rem}
+#bay-switch{display:flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:3px;border:1px solid #c5d3d0;border-radius:6px;background:#f6f9f8;padding:3px;margin-bottom:16px}
+#bay-switch a{display:inline-flex;align-items:center;padding:6px 10px;min-height:34px;border-radius:4px;color:#395958;font-size:.91rem}
 #bay-switch a[aria-current]{background:#1e5759;color:white}
 #north-map{height:100%;background:#d7e7e7;font:14px var(--sans)}
 #north-map .leaflet-container a,#north-map .leaflet-bar a{display:block}

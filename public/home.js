@@ -41,6 +41,7 @@
   const value=trade.value,query=value?'?'+new URLSearchParams({trade:value}):''
   const examples=$('examples')
   if(examples)examples.hidden=!!value
+  document.querySelectorAll?.('.more-markets [data-area]')?.forEach(a=>{a.href='/map?'+new URLSearchParams({market:a.dataset.area,trade:value})})
   if($('north-link'))$('north-link').href='/map?'+new URLSearchParams({market:'north',trade:value})
   $('trade-map').href=$('map-link').href='/map'+query
   if(account.trialEnds){

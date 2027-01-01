@@ -2,7 +2,7 @@
 export const day=86400000
 export const datePT=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(ms)
 export const current=(date,now,days=7)=>Date.parse(date)<=now&&Date.parse(date)>now-days*day
-export const names={invitation:'Trade invitation',listing:'Date only',open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',construction:'Under construction',planning:'Project record'}
+export const names={invitation:'Trade invitation',listing:'Date only',open:'Open bid',restricted:'Restricted',qualification:'Qualifications',closed:'Deadline passed',stale:'Recheck required',notice:'Check notice',award:'Award recorded',forecast:'Forecast',cancelled:'Cancelled',rejected:'Bids rejected',results:'Results posted',unknown:'No bid confirmed',prime:'Prime schedule',package:'Trade package',scheduled:'Trade package scheduled',board:'Board notice',early:'Early planning',permit:'Permit issued',construction:'Under construction',planning:'Project record'}
 export function stateOf(b,now){
  if(!b?.source||!Object.hasOwn(names,b.kind))return 'unknown'
  if(!['open','restricted'].includes(b.kind))return b.kind
@@ -95,6 +95,11 @@ export function events(r,now){
   const upcoming=t=>zoned(t)&&Date.parse(t)>now&&Date.parse(t)<Date.parse(m.deadline)
   const listed=(label,t)=>list.some(x=>x.label.startsWith(label)&&Date.parse(x.date)===Date.parse(t))
   if(upcoming(m.meeting)&&!listed('Virtual pre-bid',m.meeting))list.push({label:'Virtual pre-bid meeting · optional',date:m.meeting,url:m.url})
+  if(upcoming(m.walkRegistration)&&!listed('Walk registration',m.walkRegistration))
+   list.push({label:'Walk registration due',date:m.walkRegistration,url:m.walkURL||m.url})
+  if(Array.isArray(m.walkOptions))for(const [i,t] of m.walkOptions.entries()){
+   if(upcoming(t)&&!listed('Site visit',t))list.push({label:'Site visit · option '+(i+1)+' · verify attendance',date:t,url:m.walkURL||m.url})
+  }
   if(upcoming(m.walk)&&!listed('Site visit',m.walk))list.push({label:m.requiresWalk?'Site visit · mandatory':'Site visit · confirm requirements',date:m.walk,url:m.url})
   if(upcoming(m.questions)&&!listed('Questions due',m.questions))list.push({label:'Questions due',date:m.questions,url:m.questionsURL||(m.url?.startsWith('https://www.cccplanroom.com/')?m.url:m.documents?.[0]?.url||m.url)})
   if(m.invitation||list.some(x=>Date.parse(x.date)===Date.parse(m.deadline)))continue
@@ -145,7 +150,7 @@ export function classify(r,now=Date.now()){
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||
   (stale?'stale':pack?packageExpired?'closed':Date.parse(pack.opens)>now?'scheduled':'package':r.signal?r.boards.some(m=>m.invitation)?'invitation':r.boards.some(m=>m.listedDate&&!m.deadline)?'listing':r.stage==='Prime bid date'?'prime':'board':early?'early':'planning')
  const item={...r,status,early,bids:statuses,dateWarning}
- if(r.signal&&!stale&&r.boards.some(b=>b.northPlan))item.status=r.stage==='Construction'?'construction':early?'early':'planning'
+ if(r.signal&&!stale&&r.boards.some(b=>b.northPlan||b.regionalPlan))item.status=r.stage==='Permit issued'?'permit':r.stage==='Construction'?'construction':early?'early':'planning'
  if(r.signal&&!stale&&!dateWarning&&r.boards.some(b=>b.ownerBid&&!b.stale&&!b.disputed&&!b.disposition&&zoned(b.deadline)&&Date.parse(b.deadline)>now))item.status='open'
  if(r.signal&&r.boards.some(m=>!m.stale&&m.reviewed))item.status=r.stage==='Attendance required'?'restricted':'qualification'
  if(r.stage==='Trade forecast'&&!stale){item.status='forecast';item.early=true}
@@ -211,9 +216,11 @@ export function rank(r,p={},now=Date.now()){
  const next=r.events[0],due=next?.date
  const nextStep=r.requests?.find(f=>f.priceProposal||f.tradeReview)?.eligibility||r.contacts.find(c=>c.portalOnly)?.note||(r.status==='listing'?'Confirm the submission time with the issuer before pricing.':pack?'Request the bid invitation from '+r.package.firm+'. Confirm the '+(r.package.conflict?'conflicting cutoff times and ':'')+'exact trade scope and latest addenda.':r.dateWarning?'Confirm the listing and current dates with the issuer.':terminal?r.status==='stale'?'Recheck the issuer before relying on this record.':r.status==='award'?'Check the awarded contractor for remaining packages.':'Look for a reissue or a follow-on package.':
   next?.label==='Agency bid due'?'Check the issuer’s addenda. Ask each bidding contractor when it needs your trade price.':
+  r.boards?.some(m=>m.permit)?r.status==='permit'?'Verify the work remaining with the permit contractor. Ask which packages are still uncommitted.':'Ask who is preparing the estimate and when trade invitations are expected. The application has no quote deadline.':
   r.boards?.some(m=>m.northPlan)&&r.stage==='Construction'?'Confirm the awarded team and remaining packages before estimating.':
   next?.quote?'Send pricing to '+next.label.slice(9)+' before the trade cutoff. Check the latest addenda first.':
   next?.label==='Site visit'?'Check attendance requirements and register for the walk.':
+  next?.label==='Walk registration due'?'Register for a walk and confirm the attendance policy.':
   next?.label==='Questions due'?'Send scope questions before the cutoff.':
   r.requests?.length?'Ask '+r.requests[0].name+' when trade prices must arrive.':
   prime?'Ask the prime for trade plans and an earlier quote cutoff.':
