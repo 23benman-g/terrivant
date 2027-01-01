@@ -1,0 +1,27 @@
+dialog .estimate-panel[data-estimate-id]{scroll-margin-top:145px}
+.estimate-panel{scroll-margin-top:68px;container-type:inline-size;overflow-wrap:anywhere;background:#f4f9f8;border-top:2px solid #197b7e;margin:16px 0 20px;padding:18px 20px 16px;color:#28484a;font:15px/1.48 var(--sans,system-ui,sans-serif);text-align:left}
+.estimate-panel .ep-title,.estimate-panel .ep-time,.estimate-panel .ep-links{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px}
+.estimate-panel .ep-title h3,.estimate-panel .ep-history h4,.estimate-panel .ep-takeoff h4{font:600 16px/1.36 var(--sans,system-ui,sans-serif);text-transform:none;letter-spacing:normal;color:#123e42;margin:0}
+.estimate-panel .ep-title h3{font-size:19px}
+.estimate-panel .ep-title select{font:inherit;border:1px solid #8eb2b1;background:#fff;color:#153e40;border-radius:3px;height:42px;padding:0 9px;width:auto;max-width:100%}
+.estimate-panel .ep-title strong{font:600 15px var(--sans,system-ui,sans-serif)}
+.estimate-panel .ep-schedule{border-left:3px solid #39bcba;padding-left:12px;margin:15px 0}
+.estimate-panel .ep-time{font:inherit;padding:3px 0;gap:1px 12px}
+.estimate-panel .ep-time span{color:#315457;font-size:14px}
+.estimate-panel .ep-history p,.estimate-panel .ep-takeoff p,.estimate-panel .ep-schedule p{font:inherit;margin:5px 0 0;line-height:1.48;color:inherit}
+.estimate-panel .ep-schedule .ep-warn{color:#834511}
+.estimate-panel .ep-history,.estimate-panel .ep-takeoff{padding-top:13px;border-top:1px solid #cadfdc}
+.estimate-panel .ep-takeoff{margin-top:13px}
+.estimate-panel .ep-links{justify-content:start;gap:0 16px;padding:6px 0}
+.estimate-panel .ep-links a,.estimate-panel .ep-time a{font:550 14px/1.45 var(--sans,system-ui,sans-serif);text-decoration:underline;text-underline-offset:3px;color:#0a656b;padding:6px 0}
+.estimate-panel .ep-time a{font-size:15px;padding:0}
+.estimate-panel .ep-takeoff .ep-evidence{font-size:14px;border-left:2px solid #85beba;padding:4px 10px}
+.estimate-panel .ep-takeoff label{font:inherit;color:#263f41;display:flex;gap:11px;padding:10px 0;cursor:pointer;margin:0;align-items:flex-start;min-height:42px;letter-spacing:normal;text-transform:none}
+.estimate-panel .ep-takeoff label+label{border-top:1px solid #dae6e4}
+.estimate-panel .ep-takeoff input[type=checkbox]{margin:2px 0 0;width:18px;height:18px;min-height:18px;padding:0;flex:none;accent-color:#176c71;cursor:pointer}
+.estimate-panel .ep-takeoff input:checked+span{color:#486263;text-decoration:line-through}
+.estimate-panel .ep-history small,.estimate-panel .ep-takeoff small{display:block;font:400 13px/1.45 var(--sans,system-ui,sans-serif);color:#486266;margin:3px 0}
+.estimate-panel .ep-history details{padding:0;margin:0;border:none;background:transparent}
+.estimate-panel .ep-history summary{color:#17565a;font-size:14px;cursor:pointer;padding:4px 0}
+@container(max-width:410px){.estimate-panel .ep-title select{width:100%;margin:6px 0 0}.estimate-panel .ep-time{display:grid}}
+@media(max-width:560px){.estimate-panel{padding:14px;font-size:14px}}

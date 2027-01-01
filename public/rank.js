@@ -9,7 +9,7 @@ export function stateOf(b,now){
  if(!zoned(b.due))return 'notice'
  if(Date.parse(b.due)<=now)return 'closed'
  if(/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))return 'notice'
- if(!current(b.checked,Date.parse(datePT(now))))return 'stale'
+ if(!current(b.checked,Date.parse(datePT(now)))&&!current(b.clockChecked,now,1))return 'stale'
  if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification'
  return b.kind==='restricted'||Date.parse(b.walk)<=now?'restricted':'open'
 }
@@ -23,6 +23,11 @@ function requests(r,now){
  const targets=(live.length?live:r.boards.filter(m=>!m.stale).map(m=>m.deadline)).filter(zoned).map(Date.parse)
  return r.firms.filter(f=>{
   if(f.role!=='Soliciting quotes'||f.historic||!/^https:\/\//.test(f.source)||!current(f.asOf,Date.parse(datePT(now))))return false
+  if(f.explicitProposal)return zoned(f.quoteDeadline)&&Date.parse(f.quoteDeadline)>now&&
+   !r.bids.some(b=>b.restrictedContact)&&r.boards.some(m=>m.url===f.source&&m.source==='Overaa bidding schedule'&&
+   !m.stale&&!m.disputed&&!m.disposition&&current(m.checkedAt,now,1)&&m.revisionCheck?.proposalDeadline===f.quoteDeadline&&
+   current(m.revisionCheck.at,now,1)&&!m.revisionCheck.conflict&&m.revisionCheck.status!=='failed'&&
+   Date.parse(m.deadline)===Date.parse(f.quoteDeadline))
   if(f.verifiedOn){
    const m=r.boards.find(b=>b.id===f.verifiedOn&&!b.stale&&!b.disputed&&!b.disposition)
    const proof=m?.tradeRequests?.find(e=>e.source===f.source&&e.name===f.name&&e.quoteDeadline===f.quoteDeadline)
@@ -102,8 +107,12 @@ export function classify(r,now=Date.now()){
  const pack=r.package, packageConflict=pack?.conflict
  const packageExpired=pack&&(!packageConflict&&Date.parse(pack.bodyDeadline)<=now||datePT(now)>pack.listedDate)
  const notice=r.boards.find(m=>!m.stale&&(m.disposition||m.disputed))
- const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
- const statuses=r.bids.map(b=>({...b,status:(notice||conflict||removed)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
+ const needsReview=c=>c&&(c.status==='failed'||c.conflict||!current(c.at,now,1))
+ const uncertain=needsReview(r.catalogCheck)||r.boards.some(b=>!b.stale&&needsReview(b.revisionCheck))
+ const changedTime=r.catalogCheck&&r.changes.some(h=>h.local&&h.fields?.includes('noticeDates')&&
+  !r.bids.some(b=>Date.parse(b.checked)>Date.parse(h.at)))
+ const dateWarning=notice?notice.disputed?'Notice and index dates disagree. Confirm with the issuer.':'Issuer status changed. Check the notice before pricing.':packageConflict?'Published notice shows conflicting closing times. Confirm the latest BuildingConnected invitation.':removed?'Listing removed from the source board. Confirm availability with the issuer.':conflict?'Board and project deadlines differ. Verify the latest addendum before scheduling.':changedTime?'The notice date changed. Confirm the new time with the issuer.':uncertain?'The latest document check failed. Confirm the schedule at the source.':unconfirmed?'The issuer’s time needs confirmation. Check the notice before scheduling.':''
+ const statuses=r.bids.map(b=>({...b,status:(notice||conflict||removed||uncertain||changedTime)&&['open','restricted','qualification'].includes(stateOf(b,now))?'stale':stateOf(b,now)}))
  const early=['Planned','Proposed','In review'].includes(r.stage)&&statuses.every(b=>b.status==='forecast')
  const stale=r.boards.length>0&&r.boards.every(b=>b.stale)
  const status=['open','restricted','qualification','stale','award','results','closed','cancelled','rejected','notice','forecast'].find(s=>statuses.some(b=>b.status===s))||

@@ -1,4 +1,5 @@
 // Build all three formats on-device. No remote PDF, analytics or calendar service.
+import {estimateModel} from './estimate-model.js'
 import {csvCell, datePT, names, day, classify} from './rank.js'
 import {contactType} from './insights.js'
 import {needsTime,packageCheck} from './quote-inquiry.js'
@@ -160,6 +161,7 @@ export function snapshot(rows,profile,now){
    const firms=r.firms.slice(0,3).map(f=>link(f.source,combine([f.name,f.role,f.asOf]))).join(' / ')
    const change=r.recent&&r.changes[0]
    const bid=r.bids.find(b=>b.status===r.status)
+   const brief=estimateModel(r,profile.trade,now)
    return '<section><b>'+escape(combine([r.score+' pts',label(r),r.city,r.stage,match(r),r.saved?'Saved':'']))+'</b>'+
     '<h2>'+escape(r.name)+'</h2>'+escape(combine([r.ref,r.address]))+
     '<p>'+escape(clip(r.scope))+'</p>'+
@@ -167,6 +169,8 @@ export function snapshot(rows,profile,now){
     (firms?'<div>Named firms · '+firms+'</div>':'')+
     (c?'<div>Contact · '+link(c.contactSource||c.source,describe(c))+'</div>':'')+
     (bid?'<p>'+escape(clip(combine([bid.eligibility,bid.note])))+' '+link(bid.source,'Procurement record')+'</p>':'')+
+    '<p><b>What changed</b> · '+escape(brief.lines.join(' '))+'</p>'+
+    '<b>Estimate checklist · '+escape(brief.trade)+'</b><p>'+escape(brief.basis)+'</p><ul>'+brief.items.map(t=>'<li>'+escape(t)+'</li>').join('')+'</ul><small>'+escape(brief.coverage)+'</small>'+
     '<p><b>'+escape(r.nextStep)+'</b></p>'+link(r.source,r.publisher||'Project source')+'</section>'
   }).join('')
 }

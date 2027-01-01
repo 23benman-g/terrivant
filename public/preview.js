@@ -377,14 +377,15 @@ function sheet(j,keep=false){
  const contact=b?.contact,fit=fitFor(r);
  modal(r.name,areaImage(r,true)+'<div class="line">'+ic('MapPin')+esc(r.address||r.city)+(!r.address||r.address.includes(r.city)?'':', '+esc(r.city))+'</div><p>'+esc(r.scope)+'</p>'+
  (r.flag?'<p class="warn">'+esc(r.flag)+'</p>':'')+
+ '<section data-estimate-id="'+r.id+'" data-trade="'+esc(linkTrade())+'"></section>'+
  '<section class="evidence"><h3>'+esc(bidLabels[state])+'</h3>'+
- (b?'<div class="meta">'+esc(b.agency)+(b.ref?' &nbsp; / &nbsp; '+esc(b.ref):'')+'</div>'+bidSchedule(b).map(([t,d])=>'<div class="date"><span>'+t+'</span><b>'+bidDate(d)+'</b></div>').join('')+
+ (b?'<div class="meta">'+esc(b.agency)+(b.ref?' &nbsp; / &nbsp; '+esc(b.ref):'')+'</div>'+
   '<div class="links">'+link(b.source,'Official notice')+(b.detail&&b.detail!==b.source&&b.detail!==r.source?link(b.detail,'Supporting document'):'')+(b.addenda?link(b.addenda,'Bid documents'):'')+'</div>'+
  (state==='open'?button('calendar:'+j,ic('CalendarPlus')+'Save bid dates','outline'):'')+
- '<p>'+esc(b.note)+'</p><p class="muted">Checked '+bidDay(b.checked)+'. Review the latest addenda before pricing.</p>':'<p>No verified bid notice is on file.</p>')+'</section>'+
+ '<p class="muted">Record reviewed '+bidDay(b.checked)+'. Check the latest bid documents before pricing.</p>':'<p>No verified bid notice is on file.</p>')+'</section>'+
  (fit.step?'<section class="fit"><h3>Subcontractor scope</h3>'+tags(r)+
  '<p>'+esc(state==='open'?fit.step:'Confirm the current procurement status with the issuing agency before preparing a quote.')+'</p>'+
- '<p class="muted">These trade matches come from the scope. No separate subcontractor invitation or quote deadline has been confirmed.</p><a href="/directory">Browse the contractor directory</a></section>':'')+
+ '<p class="muted">Compare the listed scope with the latest invitation and trade cutoff above.</p><a href="/directory">Browse the contractor directory</a></section>':'')+
  (contact?bidPerson(contact,esc):'')+
  '<h3>Project record</h3><p>'+esc([r.publisher,r.date||'Undated',r.ref].filter(Boolean).join(' · '))+'</p>'+(b?.source===r.source?'':link(r.source,'Original source'))+
  '<p class="muted">Pins mark communities. Check the source for the exact site.</p><a class="primary wide" href="'+esc(projectLink(r.id,r.city))+'">Open project details →</a>'+button('save:'+j,ic(isSaved(r)?'BookmarkCheck':'Bookmark')+(isSaved(r)?(data.owner?'Saved to account':'Saved on this device'):'Save project'),'primary wide'),'details');
@@ -671,7 +672,23 @@ document.addEventListener('click',async e=>{
   }else if(!dialog.open&&focused)($('.save[data-do="save:'+i+'"]')||$('#mapLayers')).focus({preventScroll:true})
  }
  if(a==='calendar'){
-  if(bidState(data.examples[i].bids[0])!=='open'){sheet(i,true);return}
+  const file=data.examples[i],before=file.bids[0]
+  try{
+   const res=await fetch('/api/preview',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+   if(!res.ok)throw Error()
+   const latest=await res.json()
+   if(latest.owner!==data.owner||latest.trial!==data.trial||latest.full!==data.full){location.reload();return}
+   const fresh=latest.examples.find(x=>x.id===file.id&&x.ref===file.ref&&x.name===file.name)
+   if(data.examples[i]!==file||!dialog.open||!dialog.querySelector('[data-do="calendar:'+i+'"]'))return
+   if(!fresh)throw Error()
+   Object.assign(file,fresh)
+   const b=fresh.bids[0]
+   if(bidState(b)!=='open'||['due','walk','questions','source','addenda'].some(k=>b[k]!==before[k])){
+    sheet(i,true)
+    dialog.querySelector('h2')?.insertAdjacentHTML('afterend','<p role="alert">The schedule changed. Check the latest dates before downloading.</p>')
+    return
+   }
+  }catch{dialog.querySelector('h2')?.insertAdjacentHTML('afterend','<p role="alert">The schedule could not be verified. No calendar downloaded.</p>');return}
   const url=URL.createObjectURL(new Blob([bidIcs(data.examples[i].bids[0])],{type:'text/calendar'})),el=document.createElement('a');el.href=url;el.download='Terrivant-dates.ics';el.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
  if(a==='group'&&groups[i]){
@@ -721,7 +738,17 @@ async function init(){
      !next.examples.every(r=>Number.isSafeInteger(r.id)&&Array.isArray(r.bids)&&next.regions.some(m=>m.city===r.city&&Array.isArray(m.point))))throw Error();
   if(saving||revision!==saveRevision)return
   if(!first&&(data.owner!==next.owner||data.full!==next.full||data.trial!==next.trial)){location.reload();return}
-  if(!first&&dialog.open)return
+  if(!first&&dialog.open){
+   const button=dialog.querySelector('[data-do^="save:"]')
+   if(!button)return
+   const i=Number(button.dataset.do.split(':')[1]),file=data.examples[i]
+   const fresh=next.examples.find(e=>e.id===file.id&&e.ref===file.ref&&e.name===file.name)
+   if(!fresh){dialog.close();data=next;display(false);return}
+   if(JSON.stringify(file.bids)!==JSON.stringify(fresh.bids)||file.flag!==fresh.flag){
+    Object.assign(file,fresh);sheet(i,true)
+   }
+   return
+  }
   data=next;
   saved=restoreSaves()
   if(first){
@@ -752,4 +779,5 @@ window.addEventListener('storage',e=>{
  if(action)sheet(Number(action.dataset.do.split(':')[1]),true)
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-setInterval(()=>{if(!document.hidden&&!dialog.open&&!$('#find').matches(':focus'))init()},300000);
+setInterval(()=>{if(!document.hidden&&!$('#find').matches(':focus'))init()},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)init()})

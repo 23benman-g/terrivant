@@ -1,6 +1,8 @@
 import {submissions,withSubmissions} from '../lib/submissions.mjs'
 import {notifyPriority} from '../lib/priority.mjs'
 import {trialLimit,trialWork,trialAlerts,selectTrial} from '../lib/trial.mjs'
+import {feedChanges,versionOf} from '../lib/project-updates.mjs'
+import {selectedEstimate,mapSchedule,mapUnavailable,withEstimateMount,withEstimateAssets} from '../lib/estimate-access.mjs'
 import {quoteBriefs} from '../lib/quote-briefs.mjs'
 import {tradeNotices} from '../lib/trade-notices.mjs'
 import {availability} from '../lib/availability.mjs'
@@ -83,15 +85,24 @@ export default async function handler(req,res){
   if(action==='layers'&&get){
    const trade=url.searchParams.get('trade')||''
    if(!short(trade))return err(422,'Invalid trade.')
-   const [doc,scope]=await Promise.all([reviewed(),entitlement(user)])
-   return send(200,layers(inventory(),doc,Date.now(),trade,url.searchParams.get('exact')==='1',scope))
+   const [doc,scope,monitor]=await Promise.all([reviewed(),entitlement(user),signals().catch(()=>null)])
+   const watch=monitor?guardBoard(visible(monitor,true),doc):undefined
+   return send(200,layers(inventory(),doc,Date.now(),trade,url.searchParams.get('exact')==='1',scope,watch))
   }
   if(action==='work'&&get){
    const snap=inventory()
    const [doc,rawWatch,{full,trial,picks},prefs]=await Promise.all([reviewed(),signals(),entitlement(user),user?read('finder/'+user.id):{}])
+   const sourceVersion=versionOf(rawWatch,doc)
+   const accessKey=[sourceVersion,full?'full':trial?'trial':'public',user?mac('poll/'+user.id):'guest'].join('|')
+   if(req.headers['x-terrivant-version']===accessKey&&!url.searchParams.has('estimate'))return send(200,{unchanged:true})
    const watch=await withSubmissions(guardBoard(visible(rawWatch,true),doc),read)
    const catalog=build(snap,doc,watch,true)
    const data=full?catalog:trial?trialWork(catalog,picks):build(snap,doc,watch,false)
+   data.sourceVersion=accessKey
+   if(url.searchParams.has('estimate')){
+    const estimate=selectedEstimate(data,url.searchParams.get('estimate'))
+    return estimate?send(200,estimate):err(404,'Project unavailable.')
+   }
    if(!full&&!trial)data.publicNotices=tradeNotices(watch)
    if(!full)data.quoteBriefs=quoteBriefs(watch)
    if(!full){
@@ -113,7 +124,13 @@ export default async function handler(req,res){
    const data=preview(feed,full,trial,scope.picks)
    // A monitor outage must leave map and free project access intact.
    data.quoteBriefs=[]
-   if(monitor)try{data.quoteBriefs=quoteBriefs(guardBoard(visible(monitor,true),feed))}catch{console.warn('Public quote examples unavailable')}
+   if(monitor)try{
+    const watch=guardBoard(visible(monitor,true),feed)
+    data.quoteBriefs=quoteBriefs(watch)
+    const work=build(inventory(),feed,watch,trial)
+    mapSchedule(data,trial?trialWork(work,scope.picks):work)
+   }catch{mapUnavailable(data);console.warn('Public quote examples unavailable')}
+   else mapUnavailable(data)
    if(user){
     const [finder,workspace]=await Promise.all([read('finder/'+user.id),full?read('workspace/'+user.id):{}])
     // Trial bookmarks live in Find Work. Paid accounts also have workspace
@@ -166,6 +183,7 @@ export default async function handler(req,res){
    const doc=JSON.parse(raw),key='market/reviewed',prior=await read(key)
    if(!Number.isSafeInteger(doc.revision)||!Array.isArray(doc.rows)||!Array.isArray(doc.checks)||doc.rows.some(r=>!Number.isInteger(r.id)||!inventory().anchors[r.city]))return err(422,'Check feed.')
    if(doc.revision<(prior.value?.revision??inventory().feed.revision))return err(409,'Newer revision exists.')
+   doc.estimateHistory=feedChanges(prior.value||inventory().feed,doc,new Date().toISOString())
    if(doc.revision!==prior.value?.revision&&!await write(key,doc,prior.revision))return err(409,'Concurrent update.')
    waitUntil(checkFreshness().catch(()=>console.warn('Review refresh did not complete')))
    return send(200,{revision:doc.revision,active:active(doc).length})
@@ -291,8 +309,8 @@ export default async function handler(req,res){
    }
    return await desk({action,user,post,body,read,write,send,err,defaultProfile,available,auth:()=>equal(body.owner,mac('finder/'+user.id))})
   }
-  if(action==='explorer'&&get)return send(200,inventory().html,'text/html; charset=utf-8')
-  if(action==='explorer-js'&&get)return send(200,inventory().js,'text/javascript; charset=utf-8')
+  if(action==='explorer'&&get)return send(200,withEstimateAssets(inventory().html),'text/html; charset=utf-8')
+  if(action==='explorer-js'&&get)return send(200,withEstimateMount(inventory().js),'text/javascript; charset=utf-8')
   if(action==='shortlist'&&post){
    const {adding,id}=body
    if(!equal(body.owner,mac('finder/'+user.id)))return err(403,'Sign-in changed.')

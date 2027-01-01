@@ -55,7 +55,7 @@ function draw(example,box,checked,trade){
   const label=add(right,'label')
   const input=add(label,'input')
   input.type='checkbox'
-  const key=example.id+'|'+item
+  const key=[example.id,example.quote,example.change,item].join('|')
   input.checked=checked.has(key)
   input.addEventListener('change',()=>input.checked?checked.add(key):checked.delete(key))
   add(label,'span','',item)
@@ -82,7 +82,7 @@ export function quotePanel(root){
   const list=opts.hidden?[]:availableBriefs(briefs,opts)
   const end=Math.min(...list.filter(b=>b.quote).map(b=>Math.min(b.expires,Date.parse(b.quote))))
   if(Number.isFinite(end))timer=setTimeout(opts.onExpire||(()=>render(briefs,opts)),Math.max(1,end-Date.now()+1))
-  const signature=JSON.stringify([opts.trade,list.map(b=>[b.id,b.expires])])
+  const signature=JSON.stringify([opts.trade,list.map(b=>[b.id,b.expires,b.quote,b.change])])
   if(signature===last)return
   last=signature
   if(previousTrade!==opts.trade)selected=''

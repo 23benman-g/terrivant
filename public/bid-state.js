@@ -10,7 +10,7 @@ const bidState=(b,now=Date.now())=>{
  if(due<=now)return 'closed';
  if(/malformed time|time unconfirmed|conflicting times/i.test(b.note||''))return 'notice';
  const day=pacificDate.format(now);
- if(!Number.isFinite(checked)||day<b.checked||Date.parse(day)-checked>=7*86400000)return 'stale';
+ if((!Number.isFinite(checked)||day<b.checked||Date.parse(day)-checked>=7*86400000)&&!(Date.parse(b.clockChecked)<=now&&Date.parse(b.clockChecked)>now-86400000))return 'stale';
  if(['Request for qualifications','Prequalification'].includes(b.method))return 'qualification';
  if(b.kind==='restricted'||Date.parse(b.walk)<=now)return 'restricted';
  return 'open'

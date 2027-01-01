@@ -81,9 +81,17 @@
  const preview=read('preview')
  Promise.all([import('./quote-brief.js'),preview.catch(()=>({}))]).then(([{quotePanel},d])=>{
   const panel=quotePanel($('quote-preview'))
-  showBrief=()=>panel(d.quoteBriefs,{home:true,trade:trade.value})
+  let latest=d.quoteBriefs,lastCheck=Date.now()
+  showBrief=()=>panel(latest,{home:true,trade:trade.value})
+  const verify=async()=>{
+   if(document.hidden||Date.now()-lastCheck<60000)return
+   lastCheck=Date.now()
+   try{latest=(await read('preview')).quoteBriefs}catch{latest=[]}
+   showBrief()
+  }
+  setInterval(verify,300000)
   showBrief()
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)showBrief()})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){showBrief();verify()}})
  }).catch(()=>{})
  preview.then(d=>{
   if(d.trial||d.full)$('samples-label').textContent=d.trial?'Your trial':'Professional'
